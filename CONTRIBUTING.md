@@ -8,7 +8,8 @@ Thanks for your interest! Phlame is a spare-time passion project under
 - **Open an issue first** before creating a pull request.
 - Read [CONTEXT.md](./CONTEXT.md) (architecture tour) and skim
   [PLAN.md](./PLAN.md) — it lists milestones and open questions, and is the best
-  place to find something to work on.
+  place to find something to work on. Items that are ready to build are written up
+  as tickets in [docs/plans/](./docs/plans/README.md), each scoped to one PR.
 - Check [docs/decisions/](./docs/decisions/README.md) before proposing structural
   changes — most "why don't you just..." questions are answered there.
   New decisions of consequence get a new ADR, agreed in the issue first.

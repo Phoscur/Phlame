@@ -3,6 +3,7 @@
 Living plan for Phlame — written for Phoscur + AI agents, not a public roadmap.
 Milestones, no dates (spare-time project; Easter has a POC tradition, nothing binding).
 Update this file as work lands; move settled questions into [docs/decisions/](docs/decisions/README.md).
+An item ready to build becomes a ticket in [docs/plans/](docs/plans/README.md).
 
 ## North star
 
@@ -231,6 +232,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         a settings route behind the empire middleware, a checkbox in the session
         dropdown (i18n), `ph-tick-slider` renders only when on; e2e flips it on first.
   - [ ] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
+        ([ticket](docs/plans/save-store-behind-one-interface.md))
         (replaces the late "corrupt = 401"); file backend = today's `Data` trimmed,
         localStorage backend new (M3 groundwork).
   - [ ] P2 — server: `sessionHelper` → session middleware for all routes (fixes the
