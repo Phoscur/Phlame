@@ -3,6 +3,7 @@
 Living plan for Phlame — written for Phoscur + AI agents, not a public roadmap.
 Milestones, no dates (spare-time project; Easter has a POC tradition, nothing binding).
 Update this file as work lands; move settled questions into [docs/decisions/](docs/decisions/README.md).
+An item ready to build becomes a ticket in [docs/plans/](docs/plans/README.md).
 
 ## North star
 
