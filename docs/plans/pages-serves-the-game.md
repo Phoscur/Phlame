@@ -42,7 +42,7 @@ opened in a browser is no universe yet.
 
 **Out:**
 
-- A domain of its own. That is Phoscur's decision and changes nothing here.
+- A domain of its own. That is the maintainer's decision and changes nothing here.
 - A save moving between two universes. ADR 0011 leaves that until after 1.0.
 
 ## Acceptance
@@ -52,6 +52,6 @@ opened in a browser is no universe yet.
 - [ ] A red static e2e stops the deploy, shown once on a branch.
 - [ ] The workflow file names no owner and no repository.
 
-Phoscur turns Pages on once, under Settings, Pages, Source: GitHub Actions.
+The maintainer turns Pages on once, under Settings, Pages, Source: GitHub Actions.
 
 ## Outcome

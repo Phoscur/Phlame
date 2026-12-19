@@ -311,9 +311,17 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 
 ## Milestone 3 — Static-first release (1.0)
 
-The way to a game anyone can open, in the order the tickets block each other: the build finds
-its entry and saves get one store, then the browser keeps the save, then Pages serves it. The
-component catalog runs beside that and comes before any restyle.
+The way to a game anyone can open, one ticket at a time, in this order:
+
+1. [The build finds its entry](docs/plans/static-build-finds-its-entry.md)
+2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
+3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
+4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), the base for
+   a restyle
+5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
+6. [A cancel is a log entry](docs/plans/cancel-is-a-log-entry.md)
+7. [A save leaves as a file](docs/plans/save-leaves-and-comes-back.md), which lets two players
+   compare games
 
 - [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
@@ -326,6 +334,25 @@ component catalog runs beside that and comes before any restyle.
       ([ticket](docs/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [ ] Polish: light theme (Tailwind 4 is stable now), i18n completeness, e2e core flows.
+
+## Matches — two players before multiplayer
+
+Two players can compete today without a shared universe, because a game is its genesis and its
+log. Both start from the same genesis, each writes a build list, both play the same number of
+ticks, and `verify` replays each side. The console is enough to play one (`npx tsx
+tools/console/main.ts`).
+
+First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
+
+| build list                            | metal  | crystal | energy |
+| ------------------------------------- | ------ | ------- | ------ |
+| solar, metal, crystal, solar, metal   | 304585 | 94830   | +58    |
+| metal, metal, crystal, crystal, solar | 126016 | 86921   | −114   |
+
+- [ ] Agree on what wins a match. The trial compared stocks; the game itself has no goal yet.
+- [ ] Two players who never see each other's list until both are in.
+- [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
+- [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
 
 ## 2.0 vision — Combat, trade, shared universes
 

@@ -32,8 +32,8 @@ The only thing like a catalog is in the game itself. `App` in `src/app/app.eleme
 an `app-htmx-playground` block, so every player sees a row of eight bare icons and a button that
 calls `/sum`.
 
-A restyle needs one page that shows every component in every state. hyphe's kanban board has
-one, and its jade design was judged on it.
+A restyle needs one page that shows every component in every state, so that a new look can be
+judged before it reaches the game.
 
 ## Decisions
 
