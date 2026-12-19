@@ -89,6 +89,7 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [ ] `npm run build` still fails on the missing `src/app/index.html` entry
       (pre-existing; ties into the M3 static build story).
+      ([ticket](docs/plans/static-build-finds-its-entry.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 
@@ -265,6 +266,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         in e2e, incl. cookie-less catch-all requests minting surplus sessions).
         Cancel is still client-only (follow-up: refunds are M2 anyway — and a
         sandbox rebase resurrects cancelled commands until cancel is a log entry).
+        ([ticket](docs/plans/cancel-is-a-log-entry.md))
   - [x] Timewarp v1 (2026-09, [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)):
         the slider backdates orders into the unobserved window above the empire's
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the
@@ -309,10 +311,19 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 
 ## Milestone 3 — Static-first release (1.0)
 
+The way to a game anyone can open, in the order the tickets block each other: the build finds
+its entry and saves get one store, then the browser keeps the save, then Pages serves it. The
+component catalog runs beside that and comes before any restyle.
+
 - [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
+      ([ticket](docs/plans/browser-keeps-the-save.md))
 - [ ] Full static build deployed (GitHub Pages class hosting).
+      ([ticket](docs/plans/pages-serves-the-game.md))
+- [ ] Component catalog: every element in every state on one page, the base for a restyle.
+      ([ticket](docs/plans/components-show-in-a-catalog.md))
 - [ ] Save sharing v1: export/import (JSON file, maybe URL-encoded genesis+log).
+      ([ticket](docs/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [ ] Polish: light theme (Tailwind 4 is stable now), i18n completeness, e2e core flows.
 
