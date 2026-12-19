@@ -16,6 +16,24 @@ Settled direction (see ADRs): static-first deployment with shareable saves
 timeline ([0002](docs/decisions/0002-lazy-realtime-economy.md) — `zeit.json` + "o.d."
 catch-up formalized, not per-session time).
 
+### What a player plays for
+
+Growth. A player gathers as much as possible, builds what makes gathering faster, and later trades:
+first between planets of their own, then with allies.
+
+- **1.0 is an economy game and nothing else.** The best save is the one whose economy **produced** the
+  most by a given tick. Produced, not left in stock: what was invested counts, and hoarding wins
+  nothing.
+- **There is an optimum, and finding it is the game.** For one planet, a short list and a fixed tick a
+  program can find it by search. The design question is what keeps the best answer from being the
+  same every time. Ideas, none of them decided:
+  - **The horizon decides.** Buildings that cost a fortune and speed everything up only pay off late,
+    so the best list for 1,000 ticks is a poor one for 10,000.
+  - **No two starts are alike.** A genesis with its own deposits makes a memorised list useless.
+  - **More planets, each good at something**, with transports that cost time and energy.
+  - **Choices that exclude each other**, so two good players end up with different empires.
+- **Armies, alliances and battles come after 1.0**: see the 2.0 vision.
+
 ## Milestone 0 — Nail the foundations (before features)
 
 Small decisions that get expensive to change once actions & persistence formats spread:
@@ -349,7 +367,10 @@ First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
 | solar, metal, crystal, solar, metal   | 304585 | 94830   | +58    |
 | metal, metal, crystal, crystal, solar | 126016 | 86921   | −114   |
 
-- [ ] Agree on what wins a match. The trial compared stocks; the game itself has no goal yet.
+- [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
+      whether metal, crystal and liquid weigh the same.
+- [ ] Let a program search the best build list for one planet, at two different horizons. If both
+      horizons give the same list, balancing (Milestone 2) comes before everything else.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
@@ -426,6 +447,14 @@ checkpoint).
 - Stake-gated universes (2.0+, ADR 0013): a sun in certain β/γ universes requires
   holding ADA in a designated Cardano stake pool — entry cost via read-only chain
   query at universe-signature time, no tokens/NFTs. Strictly off the critical path.
+
+- A save that exists only once (2.0+): old saves could be worth something, even traded, if the Ω
+  universe never admits the same one twice. Comparing logs is not enough, because one extra harmless
+  order makes a copy look different. The stronger rule is to let each **genesis** enter once: it is
+  spent on entry, like an unspent output in a UTxO ledger, and whatever was played on top of it
+  afterwards has no second way in. One Ω server can keep that list by itself. A chain earns its
+  place only when several servers must agree on the list and none of them is trusted. Whether saves
+  may be traded for value also reopens ADR 0013, which keeps chains and tokens out until 2.0.
 
 ## Doc upkeep
 
