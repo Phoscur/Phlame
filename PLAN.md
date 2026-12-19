@@ -24,14 +24,19 @@ first between planets of their own, then with allies.
 - **1.0 is an economy game and nothing else.** The best save is the one whose economy **produced** the
   most by a given tick. Produced, not left in stock: what was invested counts, and hoarding wins
   nothing.
-- **There is an optimum, and finding it is the game.** For one planet, a short list and a fixed tick a
-  program can find it by search. The design question is what keeps the best answer from being the
-  same every time. Ideas, none of them decided:
-  - **The horizon decides.** Buildings that cost a fortune and speed everything up only pay off late,
-    so the best list for 1,000 ticks is a poor one for 10,000.
-  - **No two starts are alike.** A genesis with its own deposits makes a memorised list useless.
-  - **More planets, each good at something**, with transports that cost time and energy.
-  - **Choices that exclude each other**, so two good players end up with different empires.
+- **It is a strategy game: several strategies compete, and none of them always wins.** As long as
+  empires do not touch each other, one best build list exists for every start, a program can find it,
+  and the rest is bookkeeping. Growing numbers alone are an idle game without a decision in it. What
+  can make strategies compete, none of it decided:
+  - **A shared market.** The price of what everyone mines falls, so the best plan depends on what the
+    others do. It needs no war, so it fits an economy game. The opponents can be saved logs replayed
+    beside the player's own, which works from static files.
+  - **An end nobody knows exactly.** Investing late wins a long game and loses a short one.
+  - **Choices that exclude each other**, so that a specialist, an early grower and a hoarder are
+    really different empires.
+  - **Starts with different deposits**, so a memorised list is worth little.
+- **A game has an end.** A match over a fixed span has a winner and can be played again, better. The
+  endless idle game stays as the place to try things.
 - **Armies, alliances and battles come after 1.0**: see the 2.0 vision.
 
 ## Milestone 0 — Nail the foundations (before features)
@@ -369,8 +374,9 @@ First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
 
 - [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
       whether metal, crystal and liquid weigh the same.
-- [ ] Let a program search the best build list for one planet, at two different horizons. If both
-      horizons give the same list, balancing (Milestone 2) comes before everything else.
+- [ ] Test the strategies before building them: let a program play every short build list against
+      every other. A rule is good when no list beats all the others; today's rules are expected to
+      fail this, since the sides do not affect each other.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
