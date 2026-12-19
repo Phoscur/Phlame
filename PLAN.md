@@ -28,15 +28,13 @@ first between planets of their own, then with allies.
   empires do not touch each other, one best build list exists for every start, a program can find it,
   and the rest is bookkeeping. Growing numbers alone are an idle game without a decision in it. What
   can make strategies compete, none of it decided:
-  - **A shared market.** The price of what everyone mines falls, so the best plan depends on what the
-    others do. It needs no war, so it fits an economy game. The opponents can be saved logs replayed
-    beside the player's own, which works from static files.
   - **An end nobody knows exactly.** Investing late wins a long game and loses a short one.
   - **Choices that exclude each other**, so that a specialist, an early grower and a hoarder are
     really different empires.
   - **Starts with different deposits**, so a memorised list is worth little.
 - **A game has an end.** A match over a fixed span has a winner and can be played again, better. The
   endless idle game stays as the place to try things.
+- **Trade between players comes after 1.0** and is a setting of the universe, see the 2.0 vision.
 - **Armies, alliances and battles come after 1.0**: see the 2.0 vision.
 
 ## Milestone 0 — Nail the foundations (before features)
@@ -327,9 +325,15 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 - [ ] Special buildings (build-faster etc.), better assets/building images.
 - [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
       transports = paired actions on two entities — first cross-entity consistency test).
-- [ ] Balancing pass — fresh balance, deliberately moving away from UGamela (decided
-      2026-07; [docs/artifacts/ugamela-loader.json](docs/artifacts/ugamela-loader.json)
-      is historical reference only). Where the tables live (code vs data) is still open
+- [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
+      UGamela-era buildings and numbers. The four live buildings already carry them, and the rest
+      of the tree is in the comment in `src/app/engine/phelopments.ts`. It stays frozen, so every
+      new balance is measured against it with the same build lists.
+- [ ] Every rule that can differ is a switch in the `Phormulae`, never an `if` on the environment.
+      The switch is then part of the Phingerprint (ADR 0011): two universes with different switches
+      are different universes, and a replay knows which rules it ran under.
+- [ ] Balancing pass — the game's own balance still moves away from UGamela (decided 2026-07), as a
+      second preset beside `classic`. Where the tables live (code vs data) is still open
       and feeds the rules hash (ADR 0011).
 
 ## Milestone 3 — Static-first release (1.0)
@@ -389,6 +393,16 @@ time + rules versioning land first).
 - Ships, ships, ships — fleets, trade (order, deliver & pickup), combat. Early entity
   and scenario sketches (Moon, Shipyard, Fleet missions, Galaxy/Solarsystem events)
   survive in [docs/artifacts/actions.md](docs/artifacts/actions.md).
+- Trade, as a setting each universe picks. Each step works without the next one:
+  1. **Letters.** A message board and transports. Players agree in words and deliver on trust, so
+     a broken promise is part of the game.
+  2. **Crossed deliveries.** Both sides accept one swap. Both cargos are locked at that moment and
+     both transports leave, so either both arrive or neither does. No trustee holds anything: it
+     is one log entry that concerns two empires.
+  3. **A market.** Offers stand open to everyone and the swap of step 2 runs by itself. Prices are
+     ratios between resources.
+  4. **A currency.** Only worth adding when swapping directly gets in the way. A resource may
+     become money on its own before that.
 - Shared encrypted snapshots in common data repos; action collision resolution;
   timewarp detection after espionage (replay someone's log to audit it).
 - P2P universes: α (every repo its own universe), Ω (anything compatible), β/γ forks;
