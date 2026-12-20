@@ -420,13 +420,15 @@ time + rules versioning land first).
   makes defence and timing worth something, and lets a fighting empire live off a building one.
   The genre also shows how it goes wrong: the same weak planets are farmed again and again until
   their players give up, and then the abandoned planets are farmed on. Raiding should stay a
-  strategy without driving players out. What can do that, none of it decided, each a switch of the
-  universe:
-  - A repeated raid on the same planet brings less each time.
-  - Part of the stock is safe, so a raided player can always rebuild.
-  - Far stronger empires cannot attack a beginner, or gain little from it.
-  - Allies may defend, and a raided player can hit back at a fleet on its way home.
-  - Abandoned planets are fair game, so raiders have a target that hurts nobody.
+  strategy without driving players out, and by rules that make sense inside the world: a raid does
+  not bring less merely because it is the third one.
+  - **Beginners are protected.** A new empire cannot be attacked at first. Open: until when, and
+    whether far stronger empires stay barred after that.
+  - **Fleets can be intercepted**, above all on the way home with their loot. A raid is then a risk
+    for the raider too, and allies have something to do.
+  - Idea: distance costs fuel and time, so a planet that was just emptied is not worth the flight.
+  - Open: what becomes of an abandoned planet. Producing forever with nobody there to maintain it
+    does not make sense.
 - Shared encrypted snapshots in common data repos; action collision resolution;
   timewarp detection after espionage (replay someone's log to audit it).
 - P2P universes: α (every repo its own universe), Ω (anything compatible), β/γ forks;
