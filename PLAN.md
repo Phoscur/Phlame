@@ -16,6 +16,31 @@ Settled direction (see ADRs): static-first deployment with shareable saves
 timeline ([0002](docs/decisions/0002-lazy-realtime-economy.md) — `zeit.json` + "o.d."
 catch-up formalized, not per-session time).
 
+### What a player plays for
+
+Growth. A player gathers as much as possible, builds what makes gathering faster, and later trades:
+first between planets of their own, then with allies.
+
+- **1.0 is an economy game and nothing else.** The best save is the one whose economy **produced** the
+  most by a given tick. Produced, not left in stock: what was invested counts, and hoarding wins
+  nothing.
+- **It is a strategy game: several strategies compete, and none of them always wins.** As long as
+  empires do not touch each other, one best build list exists for every start, a program can find it,
+  and the rest is bookkeeping. Growing numbers alone are an idle game without a decision in it. What
+  can make strategies compete, none of it decided:
+  - **An end nobody knows exactly.** Investing late wins a long game and loses a short one.
+  - **Choices that exclude each other**, so that a specialist, an early grower and a hoarder are
+    really different empires. Officers are the clearest case, see Milestone 2.
+  - **Starts with different deposits**, so a memorised list is worth little.
+- **A game has an end.** A match over a fixed span has a winner and can be played again, better. The
+  endless idle game stays as the place to try things.
+- **Trade between players comes after 1.0** and is a setting of the universe, see the 2.0 vision.
+- **Armies, alliances and battles come after 1.0**, and are where most of the room for strategy
+  opens up, because there empires finally touch each other: see the 2.0 vision.
+- **Real money buys no advantage.** Comfort, such as a build queue or an overview of all planets,
+  belongs to every player. Nothing that changes an empire happens outside its log, so a replay
+  explains every save.
+
 ## Milestone 0 — Nail the foundations (before features)
 
 Small decisions that get expensive to change once actions & persistence formats spread:
@@ -89,6 +114,7 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [ ] `npm run build` still fails on the missing `src/app/index.html` entry
       (pre-existing; ties into the M3 static build story).
+      ([ticket](docs/plans/static-build-finds-its-entry.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 
@@ -265,6 +291,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         in e2e, incl. cookie-less catch-all requests minting surplus sessions).
         Cancel is still client-only (follow-up: refunds are M2 anyway — and a
         sandbox rebase resurrects cancelled commands until cancel is a log entry).
+        ([ticket](docs/plans/cancel-is-a-log-entry.md))
   - [x] Timewarp v1 (2026-09, [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)):
         the slider backdates orders into the unobserved window above the empire's
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the
@@ -299,22 +326,73 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 
 - [ ] Tech/research: activate `PhelopmentRequirement.dependencies` (the `isSatisfied` TODO),
       decide tech-as-phelopment vs own entity (open question 5).
-- [ ] Special buildings (build-faster etc.), better assets/building images.
+- [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs
+      resources that are then missing elsewhere.
+- [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets
+      another condition, picks exactly one, for example for mines, for research or for energy. The
+      pick rules the others out, which is what makes it a strategy. Open: whether it is final, and
+      which conditions open it. The pick is an action in the log.
 - [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
       transports = paired actions on two entities — first cross-entity consistency test).
-- [ ] Balancing pass — fresh balance, deliberately moving away from UGamela (decided
-      2026-07; [docs/artifacts/ugamela-loader.json](docs/artifacts/ugamela-loader.json)
-      is historical reference only). Where the tables live (code vs data) is still open
+- [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
+      UGamela-era buildings and numbers. The four live buildings already carry them, and the rest
+      of the tree is in the comment in `src/app/engine/phelopments.ts`. It stays frozen, so every
+      new balance is measured against it with the same build lists.
+- [ ] Every rule that can differ is a switch in the `Phormulae`, never an `if` on the environment.
+      The switch is then part of the Phingerprint (ADR 0011): two universes with different switches
+      are different universes, and a replay knows which rules it ran under.
+- [ ] Balancing pass — the game's own balance still moves away from UGamela (decided 2026-07), as a
+      second preset beside `classic`. Where the tables live (code vs data) is still open
       and feeds the rules hash (ADR 0011).
 
 ## Milestone 3 — Static-first release (1.0)
 
+The way to a game anyone can open, one ticket at a time, in this order:
+
+1. [The build finds its entry](docs/plans/static-build-finds-its-entry.md)
+2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
+3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
+4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), the base for
+   a restyle
+5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
+6. [A cancel is a log entry](docs/plans/cancel-is-a-log-entry.md)
+7. [A save leaves as a file](docs/plans/save-leaves-and-comes-back.md), which lets two players
+   compare games
+
 - [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
+      ([ticket](docs/plans/browser-keeps-the-save.md))
 - [ ] Full static build deployed (GitHub Pages class hosting).
+      ([ticket](docs/plans/pages-serves-the-game.md))
+- [ ] Component catalog: every element in every state on one page, the base for a restyle.
+      ([ticket](docs/plans/components-show-in-a-catalog.md))
 - [ ] Save sharing v1: export/import (JSON file, maybe URL-encoded genesis+log).
+      ([ticket](docs/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [ ] Polish: light theme (Tailwind 4 is stable now), i18n completeness, e2e core flows.
+
+## Matches — two players before multiplayer
+
+Two players can compete today without a shared universe, because a game is its genesis and its
+log. Both start from the same genesis, each writes a build list, both play the same number of
+ticks, and `verify` replays each side. The console is enough to play one (`npx tsx
+tools/console/main.ts`).
+
+First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
+
+| build list                            | metal  | crystal | energy |
+| ------------------------------------- | ------ | ------- | ------ |
+| solar, metal, crystal, solar, metal   | 304585 | 94830   | +58    |
+| metal, metal, crystal, crystal, solar | 126016 | 86921   | −114   |
+
+- [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
+      whether metal, crystal and liquid weigh the same.
+- [ ] Test the strategies before building them: let a program play every short build list against
+      every other. A rule is good when no list beats all the others; today's rules are expected to
+      fail this, since the sides do not affect each other.
+- [ ] Two players who never see each other's list until both are in.
+- [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
+- [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
 
 ## 2.0 vision — Combat, trade, shared universes
 
@@ -324,6 +402,33 @@ time + rules versioning land first).
 - Ships, ships, ships — fleets, trade (order, deliver & pickup), combat. Early entity
   and scenario sketches (Moon, Shipyard, Fleet missions, Galaxy/Solarsystem events)
   survive in [docs/artifacts/actions.md](docs/artifacts/actions.md).
+- Trade, as a setting each universe picks. Each step works without the next one:
+  1. **Letters.** A message board and transports. Players agree in words and deliver on trust, so
+     a broken promise is part of the game.
+  2. **Crossed deliveries.** Both sides accept one swap. Both cargos are locked at that moment and
+     both transports leave, so either both arrive or neither does. No trustee holds anything: it
+     is one log entry that concerns two empires.
+  3. **A market.** Offers stand open to everyone and the swap of step 2 runs by itself. Prices are
+     ratios between resources.
+  4. **A currency.** Only worth adding when swapping directly gets in the way. A resource may
+     become money on its own before that.
+
+  What a swap costs is for the players to settle, by haggling or by the market. An alliance may
+  then favour its own members and shut others out: protectionism is a strategy too.
+
+- Raiding: a fleet attacks a planet and carries off part of its stock. It gives hoarding a risk,
+  makes defence and timing worth something, and lets a fighting empire live off a building one.
+  The genre also shows how it goes wrong: the same weak planets are farmed again and again until
+  their players give up, and then the abandoned planets are farmed on. Raiding should stay a
+  strategy without driving players out, and by rules that make sense inside the world: a raid does
+  not bring less merely because it is the third one.
+  - **Beginners are protected.** A new empire cannot be attacked at first. Open: until when, and
+    whether far stronger empires stay barred after that.
+  - **Fleets can be intercepted**, above all on the way home with their loot. A raid is then a risk
+    for the raider too, and allies have something to do.
+  - Idea: distance costs fuel and time, so a planet that was just emptied is not worth the flight.
+  - Open: what becomes of an abandoned planet. Producing forever with nobody there to maintain it
+    does not make sense.
 - Shared encrypted snapshots in common data repos; action collision resolution;
   timewarp detection after espionage (replay someone's log to audit it).
 - P2P universes: α (every repo its own universe), Ω (anything compatible), β/γ forks;
@@ -388,6 +493,14 @@ checkpoint).
 - Stake-gated universes (2.0+, ADR 0013): a sun in certain β/γ universes requires
   holding ADA in a designated Cardano stake pool — entry cost via read-only chain
   query at universe-signature time, no tokens/NFTs. Strictly off the critical path.
+
+- A save that exists only once (2.0+): old saves could be worth something, even traded, if the Ω
+  universe never admits the same one twice. Comparing logs is not enough, because one extra harmless
+  order makes a copy look different. The stronger rule is to let each **genesis** enter once: it is
+  spent on entry, like an unspent output in a UTxO ledger, and whatever was played on top of it
+  afterwards has no second way in. One Ω server can keep that list by itself. A chain earns its
+  place only when several servers must agree on the list and none of them is trusted. Whether saves
+  may be traded for value also reopens ADR 0013, which keeps chains and tokens out until 2.0.
 
 ## Doc upkeep
 
