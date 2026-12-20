@@ -30,12 +30,16 @@ first between planets of their own, then with allies.
   can make strategies compete, none of it decided:
   - **An end nobody knows exactly.** Investing late wins a long game and loses a short one.
   - **Choices that exclude each other**, so that a specialist, an early grower and a hoarder are
-    really different empires.
+    really different empires. Officers are the clearest case, see Milestone 2.
   - **Starts with different deposits**, so a memorised list is worth little.
 - **A game has an end.** A match over a fixed span has a winner and can be played again, better. The
   endless idle game stays as the place to try things.
 - **Trade between players comes after 1.0** and is a setting of the universe, see the 2.0 vision.
-- **Armies, alliances and battles come after 1.0**: see the 2.0 vision.
+- **Armies, alliances and battles come after 1.0**, and are where most of the room for strategy
+  opens up, because there empires finally touch each other: see the 2.0 vision.
+- **Real money buys no advantage.** Comfort, such as a build queue or an overview of all planets,
+  belongs to every player. Nothing that changes an empire happens outside its log, so a replay
+  explains every save.
 
 ## Milestone 0 — Nail the foundations (before features)
 
@@ -322,7 +326,12 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 
 - [ ] Tech/research: activate `PhelopmentRequirement.dependencies` (the `isSatisfied` TODO),
       decide tech-as-phelopment vs own entity (open question 5).
-- [ ] Special buildings (build-faster etc.), better assets/building images.
+- [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs
+      resources that are then missing elsewhere.
+- [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets
+      another condition, picks exactly one, for example for mines, for research or for energy. The
+      pick rules the others out, which is what makes it a strategy. Open: whether it is final, and
+      which conditions open it. The pick is an action in the log.
 - [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
       transports = paired actions on two entities — first cross-entity consistency test).
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
@@ -403,6 +412,21 @@ time + rules versioning land first).
      ratios between resources.
   4. **A currency.** Only worth adding when swapping directly gets in the way. A resource may
      become money on its own before that.
+
+  What a swap costs is for the players to settle, by haggling or by the market. An alliance may
+  then favour its own members and shut others out: protectionism is a strategy too.
+
+- Raiding: a fleet attacks a planet and carries off part of its stock. It gives hoarding a risk,
+  makes defence and timing worth something, and lets a fighting empire live off a building one.
+  The genre also shows how it goes wrong: the same weak planets are farmed again and again until
+  their players give up, and then the abandoned planets are farmed on. Raiding should stay a
+  strategy without driving players out. What can do that, none of it decided, each a switch of the
+  universe:
+  - A repeated raid on the same planet brings less each time.
+  - Part of the stock is safe, so a raided player can always rebuild.
+  - Far stronger empires cannot attack a beginner, or gain little from it.
+  - Allies may defend, and a raided player can hit back at a fleet on its way home.
+  - Abandoned planets are fair game, so raiders have a target that hurts nobody.
 - Shared encrypted snapshots in common data repos; action collision resolution;
   timewarp detection after espionage (replay someone's log to audit it).
 - P2P universes: α (every repo its own universe), Ω (anything compatible), β/γ forks;
