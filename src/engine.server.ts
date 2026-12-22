@@ -1,18 +1,11 @@
 import { injectable, inject, Injector } from '@joist/di';
-import type { GenesisJSON, SaveJSON, SaveSettingsJSON } from '@phlame/engine';
+import type { GenesisJSON, SaveSettingsJSON } from '@phlame/engine';
 import { Zeit, Zeitgeber } from './app/signals/zeitgeber';
 import { ConsoleDebug, Debug } from './app/debug.element';
-import { Data, NanoID, SessionCorruptError } from './data.server';
-import { empireID, phlameID } from './app/engine/ids';
-import {
-  PhelopmentIdentifier,
-  EmpireEntity,
-  EmpireService,
-  fromGenesis,
-  genesisFor,
-  phormulae,
-  ResourceIdentifier,
-} from './app/engine';
+import { Data, fileSaveStore, NanoID } from './data.server';
+import { SAVE_STORE, SessionCorruptError } from './save-store';
+import { empireID, generateID, phlameID } from './app/engine/ids';
+import { EmpireEntity, EmpireService, fromGenesis, genesisFor, phormulae } from './app/engine';
 
 type SID = NanoID;
 
@@ -28,13 +21,9 @@ interface SessionMeta {
   genesis: GenesisJSON;
   settings: SaveSettingsJSON;
 }
-export interface PersistedSession {
-  sid: SID;
-  /** the whole v2 save: genesis + empire under the universe Phingerprint (ADR 0011/0020) */
-  save: SaveJSON<ResourceIdentifier, PhelopmentIdentifier>;
-}
 @injectable({
   providers: [
+    [SAVE_STORE, { factory: fileSaveStore }],
     [
       Debug,
       {
@@ -58,6 +47,7 @@ export class EngineService {
   #logger = inject(Debug);
   #zeit = inject(Zeitgeber);
   #persistence = inject(Data);
+  #saves = inject(SAVE_STORE);
   #empire = inject(EmpireService);
   /** the runtime environment (set in start()); gates the dev-only verify-on-load */
   #environment = 'dev';
@@ -101,15 +91,14 @@ export class EngineService {
    * Load a session and return its empire DIRECTLY - callers must hold on to the
    * returned reference: the EmpireService singleton's `current` can be swapped by a
    * parallel request at any await point (session middleware rework pending, PLAN M1).
-   * @throws NotFoundError|SessionCorruptError (`code` 404/401, see data.server.ts)
+   * @throws NotFoundError|SessionCorruptError|SaveSchemaError (`code` 404/401, see save-store.ts)
    */
   async loadEmpire(sid: string): Promise<EmpireEntity> {
     const logger = this.#logger();
-    const persistence = this.#persistence();
-    const { save } = await persistence.loadSession(sid);
-    // v2 only: a v1 file (`{ sid, zeit, empire }`) has no `version`/genesis and its birth
-    // tick is unrecoverable, so it cannot be replayed - ADR 0011 lets pre-1.0 saves break.
-    if (save?.version !== 2 || save.universe !== phormulae.phingerprint) {
+    // the store refuses anything but a v2 save (a v1 file has no genesis, its birth tick is
+    // unrecoverable - ADR 0011 lets pre-1.0 saves break); the universe is the engine's call
+    const save = await this.#saves().load(sid);
+    if (save.universe !== phormulae.phingerprint) {
       throw new SessionCorruptError(`Session ${sid} is not a v2 save for this universe`);
     }
     logger.log('Loading session:', sid);
@@ -143,8 +132,7 @@ export class EngineService {
 
   async generateSession() {
     const zeit = this.#zeit();
-    const persistence = this.#persistence();
-    const sid = persistence.generateID();
+    const sid = generateID();
     // empire and planet share the session's stem, typed by prefix (see ids.ts)
     const session = this.createSession(sid, empireID(sid), phlameID(sid), zeit.tick);
     this.#sessions.set(sid, { genesis: session.genesis, settings: session.settings });
@@ -159,20 +147,16 @@ export class EngineService {
    * empire (see empire.middleware.ts) without threading immutable birth data through.
    */
   async saveSession({ sid, empire }: { sid: SID; empire: EmpireEntity }) {
-    const persistence = this.#persistence();
     const meta = this.#sessions.get(sid);
     if (!meta) {
       throw new Error(`Cannot save session ${sid}: not loaded or generated`);
     }
-    await persistence.saveSession({
-      sid,
-      save: {
-        version: 2,
-        universe: phormulae.phingerprint,
-        genesis: meta.genesis,
-        settings: meta.settings,
-        empire: empire.toJSON(),
-      },
+    await this.#saves().save(sid, {
+      version: 2,
+      universe: phormulae.phingerprint,
+      genesis: meta.genesis,
+      settings: meta.settings,
+      empire: empire.toJSON(),
     });
     this.#logger().log(this.time.timeMS, 'Saved session:', sid);
   }
