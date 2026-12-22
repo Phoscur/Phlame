@@ -1,8 +1,15 @@
 import { mkdir, readFile, stat, writeFile } from 'fs/promises';
 import { join } from 'path';
+import type { Injector } from '@joist/di';
 import { Zeit } from './app/signals/zeitgeber';
-import { PersistedSession } from './engine.server';
 import { generateID as nanoid, NANOID_ALPHABET, NANOID_LENGTH } from './app/engine/ids';
+import {
+  NotFoundError,
+  parseSave,
+  SessionCorruptError,
+  type PhlameSave,
+  type SaveStore,
+} from './save-store';
 
 const SID_REGEX = new RegExp(`^[${NANOID_ALPHABET}]{${NANOID_LENGTH}}$`);
 
@@ -11,18 +18,9 @@ export function isValidSID(sid: string): boolean {
   return SID_REGEX.test(sid);
 }
 
-class NotFoundError extends Error {
-  public readonly code = 404;
-}
-/** exported so the engine can reject a non-v2 or replay-mismatched save with the same 401 */
-export class SessionCorruptError extends Error {
-  public readonly code = 401;
-}
-
 /**
  * Basic Data Persistence (File)
- * Sessions are stored in ./data/session/${environment}-${sid}.json
- * Zeit is stored in ./data/zeit.json
+ * Zeit is stored in ./data/zeit.json; sessions go through `FileSaveStore` below.
  * TODO? use an ORM or at least sqlite?
  */
 export class Data {
@@ -31,10 +29,6 @@ export class Data {
 
   get zeitFile() {
     return join(Data.FOLDER, 'zeit.json');
-  }
-
-  sessionFileNameByID(sid: string) {
-    return join(Data.FOLDER, 'session', `${this.environment}-${sid}.json`);
   }
 
   constructor(public environment: string) {}
@@ -57,20 +51,6 @@ export class Data {
     await this.save(this.zeitFile, zeit);
   }
 
-  async saveSession(session: PersistedSession) {
-    if (!isValidSID(session.sid)) {
-      throw new NotFoundError(`Invalid session ID`);
-    }
-    await this.save(this.sessionFileNameByID(session.sid), session);
-  }
-
-  async sessionExists(sid: NanoID) {
-    if (!isValidSID(sid)) {
-      return false;
-    }
-    return this.exists(this.sessionFileNameByID(sid));
-  }
-
   async save(fileName: string, data: object) {
     await writeFile(fileName, JSON.stringify(data, null, 2));
   }
@@ -79,18 +59,11 @@ export class Data {
     // TODO? would be great to have zod
     return this.load(this.zeitFile).catch(() => Data.zeroTime) as Promise<Zeit>;
   }
-  async loadSession(sid: NanoID): Promise<PersistedSession> {
-    if (!isValidSID(sid)) {
-      throw new NotFoundError(`Invalid session ID`);
-    }
-    // TODO? would be great to have zod
-    return this.load(this.sessionFileNameByID(sid)) as Promise<PersistedSession>;
-  }
 
   /**
    * @throws NotFoundError|SessionCorruptError
    */
-  async load(fileName: string): Promise<object> {
+  async load(fileName: string): Promise<unknown> {
     if (!(await this.exists(fileName))) {
       throw new NotFoundError(`Not found: ${fileName}`);
     }
@@ -112,3 +85,46 @@ export class Data {
 }
 
 export type NanoID = string;
+
+/**
+ * The file backend of `SaveStore`: one `{ sid, save }` JSON file per session in
+ * ./data/session/${environment}-${sid}.json, the environment read from `Data` at call time.
+ */
+export class FileSaveStore implements SaveStore {
+  constructor(private readonly data: Data) {}
+
+  fileOf(sid: NanoID) {
+    return join(Data.FOLDER, 'session', `${this.data.environment}-${sid}.json`);
+  }
+
+  async load(sid: NanoID): Promise<PhlameSave> {
+    if (!isValidSID(sid)) {
+      throw new NotFoundError(`Invalid session ID`);
+    }
+    const file = this.fileOf(sid);
+    return parseSave(saveOf(await this.data.load(file)), file);
+  }
+
+  async save(sid: NanoID, save: PhlameSave) {
+    if (!isValidSID(sid)) {
+      throw new NotFoundError(`Invalid session ID`);
+    }
+    await this.data.save(this.fileOf(sid), { sid, save });
+  }
+
+  async exists(sid: NanoID) {
+    if (!isValidSID(sid)) {
+      return false;
+    }
+    return Boolean(await this.data.exists(this.fileOf(sid)));
+  }
+}
+
+function saveOf(file: unknown): unknown {
+  return typeof file === 'object' && file !== null && 'save' in file ? file.save : undefined;
+}
+
+/** the server's `SAVE_STORE` provider: files, sharing the injector's `Data` and its environment */
+export function fileSaveStore(injector: Injector): SaveStore {
+  return new FileSaveStore(injector.inject(Data));
+}

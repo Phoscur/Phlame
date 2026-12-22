@@ -4,12 +4,13 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { Injector } from '@joist/di';
 import { EngineService } from './engine.server';
-import { Data } from './data.server';
+import { Data, FileSaveStore } from './data.server';
 import { ConsoleDebug, Debug } from './app/debug.element';
+import { SaveSchemaError } from './save-store';
 
 /**
- * Exercises the v2 save round trip and the dev/test verify-on-load. Uses the real Data
- * class pointed at a throwaway tmpdir (Data.FOLDER is a static), wiring EngineService
+ * Exercises the v2 save round trip and the dev/test verify-on-load. Uses the real file store
+ * pointed at a throwaway tmpdir (Data.FOLDER is a static), wiring EngineService
  * through the Injector the way engine.server.ts's startup() does.
  */
 describe('EngineService v2 persistence', () => {
@@ -24,7 +25,7 @@ describe('EngineService v2 persistence', () => {
   }
 
   function sessionFile(sid: string) {
-    return new Data('test').sessionFileNameByID(sid);
+    return new FileSaveStore(new Data('test')).fileOf(sid);
   }
 
   beforeEach(async () => {
@@ -55,6 +56,23 @@ describe('EngineService v2 persistence', () => {
     );
 
     await expect(engine.loadEmpire(sid)).rejects.toMatchObject({ code: 401 });
+  });
+
+  it('refuses a save without genesis at the store, before the engine replays it', async () => {
+    const engine = await newEngine();
+    const session = await engine.generateSession();
+
+    const file = sessionFile(session.sid);
+    const persisted = JSON.parse((await readFile(file)).toString());
+    delete persisted.save.genesis;
+    await writeFile(file, JSON.stringify(persisted));
+
+    const loading = engine.loadEmpire(session.sid);
+    await expect(loading).rejects.toBeInstanceOf(SaveSchemaError);
+    await expect(engine.loadEmpire(session.sid)).rejects.toMatchObject({
+      code: 401,
+      message: expect.stringContaining('genesis'),
+    });
   });
 
   it('refuses a save whose snapshot disagrees with its replay', async () => {

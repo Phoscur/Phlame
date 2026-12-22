@@ -1,9 +1,7 @@
 ---
-status: blocked
+status: open
 opened: 2026-12-19
 priority: P1
-blocked-by:
-  - save-store-behind-one-interface
 writable:
   - src/save-store.ts
   - src/save-store.spec.ts

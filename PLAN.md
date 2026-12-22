@@ -270,8 +270,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         the Phingerprint and not in the env mode — `false` for new sessions since P0);
         a settings route behind the empire middleware, a checkbox in the session
         dropdown (i18n), `ph-tick-slider` renders only when on; e2e flips it on first.
-  - [ ] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
-        ([ticket](docs/plans/save-store-behind-one-interface.md))
+  - [x] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
+        ([ticket](docs/archive/plans/save-store-behind-one-interface.md))
         (replaces the late "corrupt = 401"); file backend = today's `Data` trimmed,
         localStorage backend new (M3 groundwork).
   - [ ] P2 — server: `sessionHelper` → session middleware for all routes (fixes the
@@ -364,7 +364,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 The way to a game anyone can open, one ticket at a time, in this order:
 
 1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
-2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
+2. [Saves go through one store](docs/archive/plans/save-store-behind-one-interface.md), landed
 3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
 4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), landed: the
    base for a restyle
