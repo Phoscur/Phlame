@@ -351,8 +351,8 @@ The way to a game anyone can open, one ticket at a time, in this order:
 1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
 2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
 3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
-4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), the base for
-   a restyle
+4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), landed: the
+   base for a restyle
 5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
 6. [A cancel is a log entry](docs/plans/cancel-is-a-log-entry.md)
 7. [A save leaves as a file](docs/plans/save-leaves-and-comes-back.md), which lets two players
