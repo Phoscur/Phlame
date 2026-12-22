@@ -11,6 +11,7 @@ writable:
   - src/engine.server.spec.ts
   - PLAN.md
   - docs/plans/save-store-behind-one-interface.md
+  - docs/archive/plans/save-store-behind-one-interface.md
 ---
 
 # Saves load and store through one `SaveStore`
@@ -42,7 +43,7 @@ This is PLAN.md, Milestone 1, persistence v2 **P1**.
 - The localStorage backend itself: Milestone 3, client-only mode. This ticket only makes
   sure it can be written against the interface.
 - The session middleware rework and the stale-cookie session bleed: persistence v2 P2.
-- Migrating v1 saves: P0 decided against it ([ADR 0011](../decisions/0011-universe-rules-hash.md)
+- Migrating v1 saves: P0 decided against it ([ADR 0011](../../decisions/0011-universe-rules-hash.md)
   allows pre-1.0 saves to break).
 
 ## Acceptance
@@ -76,4 +77,4 @@ passed on the first push (PR 111). Nothing went wrong.
 
 The schema checks entities only for being objects; the engine rebuilds them and dev/test
 verify them by replay. `zeit.json` still loads with a cast. Next: the localStorage backend
-([browser-keeps-the-save](./browser-keeps-the-save.md)).
+([browser-keeps-the-save](../../plans/browser-keeps-the-save.md)).

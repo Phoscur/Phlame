@@ -257,7 +257,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         a settings route behind the empire middleware, a checkbox in the session
         dropdown (i18n), `ph-tick-slider` renders only when on; e2e flips it on first.
   - [x] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
-        ([ticket](docs/plans/save-store-behind-one-interface.md))
+        ([ticket](docs/archive/plans/save-store-behind-one-interface.md))
         (replaces the late "corrupt = 401"); file backend = today's `Data` trimmed,
         localStorage backend new (M3 groundwork).
   - [ ] P2 — server: `sessionHelper` → session middleware for all routes (fixes the
@@ -350,7 +350,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 The way to a game anyone can open, one ticket at a time, in this order:
 
 1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
-2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
+2. [Saves go through one store](docs/archive/plans/save-store-behind-one-interface.md), landed
 3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
 4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), the base for
    a restyle
