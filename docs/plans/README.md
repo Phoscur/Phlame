@@ -45,7 +45,8 @@ Sections, in this order:
 - **Scope** — **In:** what this ticket does. **Out:** what it deliberately leaves, each
   item pointing at the ticket or PLAN entry that owns it.
 - **Acceptance** — checkboxes, each one provable: a spec name, a command and its output,
-  an e2e flow. "Works" is not an acceptance line.
+  an e2e flow. "Works" is not an acceptance line. A ticket that changes what a player sees
+  also names what the reviewer will look at: the screen, its state, and what should be on it.
 - **Outcome** — empty while open. Filled when it lands: what changed, the PR, what the
   next slice should know.
 

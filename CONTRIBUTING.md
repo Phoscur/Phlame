@@ -27,6 +27,12 @@ Thanks for your interest! Phlame is a spare-time passion project under
 - Match existing style; formatting via oxfmt (`npx vp fmt`), linting via oxlint —
   `npm run lint` checks both.
 - Update the docs you invalidate (CONTEXT.md, PLAN.md, glossary) in the same PR.
+- **Prepare the review, not only the change.** Tests prove that a change works; a reviewer
+  still has to judge whether it is right. A pull request that changes what a player sees ends
+  with a **Look here** section: a screenshot or a short recording of the changed screen in the
+  state that matters, and one line on what to look at. Playwright makes both
+  (`tests/screenshot.spec.ts`). A change to the rules ends with a small match instead: the same
+  build lists before and after, as a table.
 
 ## Developing
 
