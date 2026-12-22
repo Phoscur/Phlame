@@ -61,9 +61,9 @@ v2 P3b.
       split.
 - [x] `actions.spec.ts`: cancelling a started or unknown action is refused, and the log is
       unchanged.
-- [ ] `tests/build.spec.ts`: queue two upgrades, cancel the second, reload, and the second is
+- [x] `tests/build.spec.ts`: queue two upgrades, cancel the second, reload, and the second is
       still gone.
-- [ ] `npm run tsc && npm run lint`, `npm test` and `npm run e2e` are green.
+- [x] `npm run tsc && npm run lint`, `npm test` and `npm run e2e` are green.
 
 ## Outcome
 
@@ -80,7 +80,7 @@ still returns `false` for an action that is not queued.
 
 Verified locally: `Empire.spec.ts` and `Phlame.spec.ts` in the engine, `replay.spec.ts`,
 `actions.spec.ts` and `session.spec.ts` at the root, `npm run tsc`, the engine's tsc and lint.
-The e2e flow and the full suite ran in CI only.
+The e2e flow and the full suite ran in CI only, green on #112.
 
 What went wrong: the first replay spec cancelled at tick 7, when the second build had already
 started, and was refused. Cancelling at tick 2 fixed it.
