@@ -256,7 +256,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         the Phingerprint and not in the env mode — `false` for new sessions since P0);
         a settings route behind the empire middleware, a checkbox in the session
         dropdown (i18n), `ph-tick-slider` renders only when on; e2e flips it on first.
-  - [ ] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
+  - [x] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
         ([ticket](docs/plans/save-store-behind-one-interface.md))
         (replaces the late "corrupt = 401"); file backend = today's `Data` trimmed,
         localStorage backend new (M3 groundwork).
