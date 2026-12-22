@@ -256,7 +256,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       Laid out 2026-09 (with [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)),
       each a green slice of its own:
   - [x] P0 — one save shape (**landed 2026-10**, #88): `SaveJSON { version: 2,
-    universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
+universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         `SessionSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
         stays (O(1) load, open builds are state, ADR 0018) and is verifiable instead of
         trusted. No save-level tick — entities carry theirs, global time stays
@@ -283,7 +283,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
   - [ ] P3a — genesis reaches the client (`empire-ctx` attribute, kept with the first
         snapshot like the frontier): `EmpireService.verify()` in the browser, and the
         **truthful scrubber** — on `hold(T)` render `fromGenesis(genesis).applyLog(log
-    ≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
+≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
         order floor stays the frontier (grade buttons disabled below it, not clamped).
   - [ ] P3b — the genesis extension as gameplay (single-player only, ADR 0020):
         ordering below the frontier with the timewarp setting on is a **rebase**,
@@ -305,7 +305,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         Cancel goes the same way since 2026-12: a `cancel` command in the empire
         log names the waiting action it cancels, replay closes it with a
         `cancelled` echo, started or unknown actions are refused with 409
-        (refunds stay M2). ([ticket](docs/plans/cancel-is-a-log-entry.md))
+        (refunds stay M2). ([ticket](docs/archive/plans/cancel-is-a-log-entry.md))
   - [x] Timewarp v1 (2026-09, [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)):
         the slider backdates orders into the unobserved window above the empire's
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the
@@ -366,12 +366,16 @@ The way to a game anyone can open, one ticket at a time, in this order:
 1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
 2. [Saves go through one store](docs/archive/plans/save-store-behind-one-interface.md), landed
 3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
-4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), landed: the
+4. [Every component shows in a catalog](docs/archive/plans/components-show-in-a-catalog.md), landed: the
    base for a restyle
 5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
-6. [A cancel is a log entry](docs/plans/cancel-is-a-log-entry.md)
+6. [A cancel is a log entry](docs/archive/plans/cancel-is-a-log-entry.md), landed
 7. [A save leaves as a file](docs/plans/save-leaves-and-comes-back.md), which lets two players
    compare games
+
+Beside the order: [every pull request shows its screens](docs/plans/pull-request-shows-its-screens.md),
+[the catalog reloads live from a container](docs/plans/catalog-reloads-in-a-container.md), for the
+restyle, and [a modal may be opened before it is on the page](docs/plans/modal-opens-before-it-connects.md).
 
 - [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
@@ -379,7 +383,7 @@ The way to a game anyone can open, one ticket at a time, in this order:
 - [ ] Full static build deployed (GitHub Pages class hosting).
       ([ticket](docs/plans/pages-serves-the-game.md))
 - [x] Component catalog: every element in every state on one page, the base for a restyle.
-      ([ticket](docs/plans/components-show-in-a-catalog.md))
+      ([ticket](docs/archive/plans/components-show-in-a-catalog.md))
 - [ ] Save sharing v1: export/import (JSON file, maybe URL-encoded genesis+log).
       ([ticket](docs/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
@@ -399,8 +403,25 @@ First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
 | solar, metal, crystal, solar, metal   | 304585 | 94830   | +58    |
 | metal, metal, crystal, crystal, solar | 126016 | 86921   | −114   |
 
+Second trial, 2026-12-22, same start, a short against a long game. Sums count metal, crystal and
+liquid alike:
+
+| build list                            | after 100 | after 3000 | metal/tick | energy |
+| ------------------------------------- | --------- | ---------- | ---------- | ------ |
+| solar, metal, crystal, solar, metal   | 61115     | 1183415    | +301       | +58    |
+| metal, metal, crystal, crystal, solar | 44737     | 618937     | +119       | −114   |
+| solar, liquid, solar, metal, crystal  | 46242     | 698742     | +129       | +105   |
+
+The first list wins at every horizon, so short against long splits nothing yet. All five upgrades
+are done before tick 100: the start holds 10000 of each resource, and an upgrade costs about 150.
+Nothing is scarce, so nothing has to be weighed. Energy decides the rest: the second list has the
+same metal mine as the first and gets a third of its yield. Liquid earns +10 a tick and buys
+nothing yet.
+
 - [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
       whether metal, crystal and liquid weigh the same.
+- [ ] Next trial: a small start (about 500 of each) and longer build lists, short against long
+      again. Only then can investing late beat investing early.
 - [ ] Test the strategies before building them: let a program play every short build list against
       every other. A rule is good when no list beats all the others; today's rules are expected to
       fail this, since the sides do not affect each other.
