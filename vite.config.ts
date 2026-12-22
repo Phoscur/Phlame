@@ -90,6 +90,7 @@ export default defineConfig({
         /.*\.(svg|png)($|\?)/,
         /^\/@.+$/,
         /^\/favicon\.ico$/,
+        /^\/catalog\.html$/,
         /^\/(public|assets|static)\/.+/,
         /^\/node_modules\/.*/,
         /^\/playwright-report\/.*/,
