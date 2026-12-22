@@ -18,6 +18,7 @@ writable:
   - CONTEXT.md
   - PLAN.md
   - docs/plans/components-show-in-a-catalog.md
+  - docs/archive/plans/components-show-in-a-catalog.md
 ---
 
 # Every component shows in a catalog, state by state
@@ -46,7 +47,7 @@ judged before it reaches the game.
   `src/app/elements.ts` as a list both the game and the spec read. A defined tag that is neither
   in the registry nor on a short list of context elements without a face (`debug-ctx`,
   `zeit-ctx`, `game-ctx`, `empire-ctx`, `ph-ctx`) turns the spec red.
-- **No Storybook and no new dependency** ([ADR 0001](../decisions/0001-no-frontend-framework-no-react-just-hono-jsx.md)).
+- **No Storybook and no new dependency** ([ADR 0001](../../decisions/0001-no-frontend-framework-no-react-just-hono-jsx.md)).
 
 ## Scope
 
@@ -61,7 +62,7 @@ judged before it reaches the game.
 **Out:**
 
 - Any new look. The catalog shows today's, and the restyle is judged against it.
-- The tick slider's visibility: persistence v2 P0b in [PLAN.md](../../PLAN.md).
+- The tick slider's visibility: persistence v2 P0b in [PLAN.md](../../../PLAN.md).
 - A light theme: PLAN.md, Milestone 3.
 
 ## Acceptance
@@ -95,4 +96,4 @@ The game page entry therefore renders `App` without a running clock.
 Verified locally: the touched unit specs, `npm run tsc`, `npm run lint`, `npm run build`, and
 `tests/catalog.spec.ts` in Chromium. The full unit suite and e2e on three browsers run in CI.
 Not done: the catalog is not yet a production build entry. That is
-[pages-serves-the-game](pages-serves-the-game.md), which no longer waits on this ticket.
+[pages-serves-the-game](../../plans/pages-serves-the-game.md), which no longer waits on this ticket.
