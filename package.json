@@ -48,11 +48,11 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "esbuild": "^0.28.2",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "tslib": "^2.9.1",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vite-plus": "1.11.1",
     "vitest": "5.1.2"
@@ -60,10 +60,10 @@
   "dependencies": {
     "@hono/node-server": "^2.1.13",
     "@joist/di": "^4.10.2",
-    "hono": "^4.13.28",
+    "hono": "^5.0.5",
     "html-element": "^2.3.1",
     "htmx.org": "^2.0.11",
-    "nanoid": "^5.1.16",
+    "nanoid": "^6.0.2",
     "signal-polyfill": "^0.2.3",
     "zod": "^4.6.7"
   },
@@ -71,6 +71,9 @@
     "esbuild@0.28.2": true
   },
   "overrides": {
+    "@hono/vite-dev-server": {
+      "@hono/node-server": "$@hono/node-server"
+    },
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vitest": "5.1.2"
   }
