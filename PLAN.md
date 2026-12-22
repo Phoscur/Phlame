@@ -112,9 +112,8 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       `/sum` for readiness (`/` would write a session file per poll) and passes
       `NODE_ENV=test` directly. `ci` script = `playwright test`. `tests/build.spec.ts`
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
-- [ ] `npm run build` still fails on the missing `src/app/index.html` entry
-      (pre-existing; ties into the M3 static build story).
-      ([ticket](docs/plans/static-build-finds-its-entry.md))
+- [x] `npm run build` works and CI runs it, under a sub-path too (2026-12-22)
+      ([ticket](docs/archive/plans/static-build-finds-its-entry.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 
@@ -349,7 +348,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
 
 The way to a game anyone can open, one ticket at a time, in this order:
 
-1. [The build finds its entry](docs/plans/static-build-finds-its-entry.md)
+1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
 2. [Saves go through one store](docs/plans/save-store-behind-one-interface.md)
 3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
 4. [Every component shows in a catalog](docs/plans/components-show-in-a-catalog.md), the base for

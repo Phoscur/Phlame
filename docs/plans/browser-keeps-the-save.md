@@ -3,7 +3,6 @@ status: blocked
 opened: 2026-12-19
 priority: P1
 blocked-by:
-  - static-build-finds-its-entry
   - save-store-behind-one-interface
 writable:
   - src/save-store.ts

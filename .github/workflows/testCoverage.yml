@@ -37,3 +37,19 @@ jobs:
         run: npm run coverage
         env:
           CI: true
+      - name: Build under a sub-path holds no root-relative asset
+        run: |
+          npx vp build --base /Phlame/
+          if grep -rnoE '(src|href)="/[^P]|url\(/[^P]' dist/phlame; then exit 1; fi
+      - name: Build
+        run: npm run build
+      - name: Production preview serves the game and its assets
+        run: |
+          NODE_ENV=production npm run preview > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null localhost:4000/ && break; sleep 1; done
+          curl -sf localhost:4000/ > index.out
+          grep -q 'app-root' index.out
+          css=$(grep -oE '/assets/[^"]+\.css' index.out)
+          for path in $css /favicon.ico /dall-e-planet.png; do
+            curl -sf -o /dev/null "localhost:4000$path" || { echo "missing $path"; cat preview.log; exit 1; }
+          done
