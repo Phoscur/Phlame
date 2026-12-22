@@ -5,16 +5,25 @@ import { getCookie } from 'hono/cookie';
 import type { EngineService } from './engine.server';
 import type { EmpireEnv } from './empire.middleware';
 
-export const actionSchema = z.object({
-  type: z.literal('update'),
-  payload: z.object({
-    id: z.string(),
-    phelopmentID: z.string(),
-    grade: z.enum(['up', 'down']),
+// the tick to order at - backdating into the unobserved window only (ADR 0020)
+const orderedAt = z.number().int().nonnegative().optional();
+
+export const actionSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('update'),
+    payload: z.object({
+      id: z.string(),
+      phelopmentID: z.string(),
+      grade: z.enum(['up', 'down']),
+    }),
+    at: orderedAt,
   }),
-  // the tick to order at - backdating into the unobserved window only (ADR 0020)
-  at: z.number().int().nonnegative().optional(),
-});
+  z.object({
+    type: z.literal('cancel'),
+    payload: z.object({ action: z.string().min(1) }),
+    at: orderedAt,
+  }),
+]);
 
 /**
  * Mounted behind the empireMiddleware, which loads the sid cookie's session and
@@ -73,7 +82,10 @@ export function createActionsRoute(engine: EngineService) {
       // observed frontier (ADR 0020)
       const now = engine.time.tick;
       const tick = Math.min(command.at ?? now, now);
-      const logEntry = empire.enqueue(ActionTypes.UPDATE, command.payload, [entity], tick);
+      const logEntry =
+        command.type === 'cancel'
+          ? empire.cancel(command.payload.action, entity, tick)
+          : empire.enqueue(ActionTypes.UPDATE, command.payload, [entity], tick);
 
       const sid = getCookie(c, 'sid');
       if (sid) {
@@ -84,7 +96,9 @@ export function createActionsRoute(engine: EngineService) {
     } catch (e: any) {
       if (
         e.message &&
-        (e.message.includes('Queue is full') || e.message.includes('Cannot backdate'))
+        ['Queue is full', 'Cannot backdate', 'Cannot cancel'].some((refusal) =>
+          e.message.includes(refusal),
+        )
       ) {
         return c.json({ error: e.message }, 409);
       }

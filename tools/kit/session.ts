@@ -178,12 +178,18 @@ export class GameSession {
     return this;
   }
 
-  /** Remove a queued action by its id; false if nothing was queued under it */
+  /**
+   * Cancel a waiting action by its id through the empire log, as the app does (ADR 0012);
+   * false if nothing is queued under it
+   * @throws when the build already started (refunds are M2)
+   */
   cancel(actionId: string, planetID?: string): boolean {
     const planet = this.planet(planetID);
-    const before = planet.upcoming.length;
-    planet.cancel(actionId);
-    return planet.upcoming.length < before;
+    if (!planet.upcoming.some((a) => a.consequence.payload['id'] === actionId)) {
+      return false;
+    }
+    this.empire.cancel(actionId, planet, this.currentTick);
+    return true;
   }
 
   list(planetID?: string): PhelopmentRow[] {
