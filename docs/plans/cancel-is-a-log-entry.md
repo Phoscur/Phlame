@@ -1,5 +1,5 @@
 ---
-status: open
+status: landed
 opened: 2026-12-19
 priority: P2
 writable:
@@ -57,12 +57,34 @@ v2 P3b.
 
 ## Acceptance
 
-- [ ] `replay.spec.ts`: order, cancel, then replay from genesis gives the live state for any tick
+- [x] `replay.spec.ts`: order, cancel, then replay from genesis gives the live state for any tick
       split.
-- [ ] `actions.spec.ts`: cancelling a started or unknown action is refused, and the log is
+- [x] `actions.spec.ts`: cancelling a started or unknown action is refused, and the log is
       unchanged.
 - [ ] `tests/build.spec.ts`: queue two upgrades, cancel the second, reload, and the second is
       still gone.
 - [ ] `npm run tsc && npm run lint`, `npm test` and `npm run e2e` are green.
 
 ## Outcome
+
+A cancel is now a `cancel` command in the empire log, `payload: { action }`. `Empire.cancel`
+appends it; replay projects it again. `Phlame.cancel` no longer drops the action. It closes it
+with a terminal `cancelled` echo under `${actionId}:completed`, the way an unknown target is
+`voided`, so the command list stays append-only (ADR 0018 notes this). A started or unknown
+action throws before the entry is appended, so the log stays as it was.
+
+The actions route takes `{ type: 'cancel', payload: { action } }` beside `update`. It answers
+201 with the entry, or 409 on a refusal. `EmpireService.cancelGrade` awaits that answer and
+projects it the way `queueGrade` does. The kit's `cancel` goes through `Empire.cancel` and
+still returns `false` for an action that is not queued.
+
+Verified locally: `Empire.spec.ts` and `Phlame.spec.ts` in the engine, `replay.spec.ts`,
+`actions.spec.ts` and `session.spec.ts` at the root, `npm run tsc`, the engine's tsc and lint.
+The e2e flow and the full suite ran in CI only.
+
+What went wrong: the first replay spec cancelled at tick 7, when the second build had already
+started, and was refused. Cancelling at tick 2 fixed it.
+
+Left: refunds for started builds (Milestone 2), and the rebase as gameplay (persistence v2 P3b),
+whose prerequisite this was. `save-leaves-and-comes-back` dropped this ticket from its
+`blocked-by` and still waits for `browser-keeps-the-save`.

@@ -4,7 +4,6 @@ opened: 2026-12-19
 priority: P2
 blocked-by:
   - browser-keeps-the-save
-  - cancel-is-a-log-entry
 writable:
   - src/app/session.element.tsx
   - src/app/i18n.ts

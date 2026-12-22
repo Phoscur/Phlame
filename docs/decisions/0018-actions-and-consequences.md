@@ -33,6 +33,10 @@ Derived definitions:
 
 - **open order** = action without its terminal consequence (by `actionId`) — the
   `upcoming` filter stops abusing `at`.
+- **cancel** (2026-12) is a command of its own, `{ type: 'cancel', payload: { action } }`,
+  never a removal: replaying it closes the waiting action with a terminal `cancelled`
+  echo under `${actionId}:completed`, the way an unknown target is `voided`. A started
+  build is refused until refunds exist (M2), so a cancel never touches fetched costs.
 - **replay self-test**: replaying `actions[]` regenerates `consequences[]`; comparing
   with the stored ones is the M0 invariant check, for free on every load.
 - **sharing/compaction**: `consequences[]` may be stripped from shared saves and rotated
