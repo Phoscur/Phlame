@@ -60,7 +60,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.13",
     "@joist/di": "^4.10.2",
-    "hono": "^4.13.28",
+    "hono": "^5.0.5",
     "html-element": "^2.3.1",
     "htmx.org": "^2.0.11",
     "nanoid": "^5.1.16",
@@ -71,6 +71,9 @@
     "esbuild@0.28.2": true
   },
   "overrides": {
+    "@hono/vite-dev-server": {
+      "@hono/node-server": "$@hono/node-server"
+    },
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vitest": "5.1.2"
   }
