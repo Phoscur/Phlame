@@ -256,7 +256,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       Laid out 2026-09 (with [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)),
       each a green slice of its own:
   - [x] P0 — one save shape (**landed 2026-10**, #88): `SaveJSON { version: 2,
-universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
+    universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         `SessionSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
         stays (O(1) load, open builds are state, ADR 0018) and is verifiable instead of
         trusted. No save-level tick — entities carry theirs, global time stays
@@ -283,7 +283,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
   - [ ] P3a — genesis reaches the client (`empire-ctx` attribute, kept with the first
         snapshot like the frontier): `EmpireService.verify()` in the browser, and the
         **truthful scrubber** — on `hold(T)` render `fromGenesis(genesis).applyLog(log
-≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
+    ≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
         order floor stays the frontier (grade buttons disabled below it, not clamped).
   - [ ] P3b — the genesis extension as gameplay (single-player only, ADR 0020):
         ordering below the frontier with the timewarp setting on is a **rebase**,
