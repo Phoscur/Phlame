@@ -1,4 +1,3 @@
-/// <reference types='vite-plus' />
 import { defineConfig, type Plugin } from 'vite-plus';
 import tailwindcss from '@tailwindcss/vite';
 import devServer from '@hono/vite-dev-server';

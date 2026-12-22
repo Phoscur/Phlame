@@ -2,7 +2,7 @@
 # browser builds need glibc, so this is the official Ubuntu-based image — pinned
 # to the exact @playwright/test version in package-lock.json (image and npm
 # package MUST stay in lockstep or Playwright refuses to run).
-FROM mcr.microsoft.com/playwright:v1.61.1-noble
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 
 WORKDIR /phlame
 
