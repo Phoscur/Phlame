@@ -22,7 +22,7 @@ verbs, bounded output) from day one instead of retrofitting them.
 
 - **Two images**: `Dockerfile.test` — `node:24-alpine`, browser-less; serves vitest
   (app jsdom + engine node), tsc, lint AND the `app` service (Vite/Hono dev server).
-  `Dockerfile.playwright` — official `mcr.microsoft.com/playwright:v1.61.1-noble`;
+  `Dockerfile.playwright` — official `mcr.microsoft.com/playwright:v1.66.1-noble`;
   deliberate Alpine exception (Playwright browsers need glibc), tag pinned in lockstep
   with `@playwright/test` in package-lock.json — **bump both together**.
 - **`compose.test.yml`**: ephemeral `run --rm` only, never `up -d`. Services:
@@ -262,7 +262,7 @@ all its verbs — nothing gets deleted transitionally.
 ### C1 — CI switch (separate PR)
 
 - [ ] `playwright.yml` builds the images and runs `docker compose -f compose.test.yml
-run --rm playwright npx playwright test` (no dev overlay — self-contained).
+  run --rm playwright npx playwright test` (no dev overlay — self-contained).
 - [ ] `testCoverage.yml` likewise via `runner`.
 - [ ] Then: bare-host `e2e`/`ci` scripts become the exception, not the rule.
 

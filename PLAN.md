@@ -178,6 +178,20 @@ vitest 5.0.1 (a major), oxlint 1.85.0 and oxfmt 0.70.0, and its CLI needs Node
       Rebuilt 2026-09-30: lint 0 warnings, tsc clean, app 97 + 1 todo / engine 104 +
       1 todo, e2e 18/18 across chromium, firefox and webkit.
 
+### Vite+ 1.11 (2026-12-22, branch `agent/stack-on-vite-plus-1-11`)
+
+vite-plus 1.11.1 bundles vite 8.4.4, vitest 5.1.2, oxlint 1.98.0 and oxfmt 0.83.0.
+
+- [x] The core no longer shares the vite-plus version. Since 1.7 it encodes the
+      bundled Vite: `vite` → `@voidzero-dev/vite-plus-core@8.4.4001`, not `@1.11.1`
+      (that version does not exist). Pin it from `npm view vite-plus@<v> dependencies`.
+- [x] CI's standalone oxlint pin 1.85.0 → 1.98.0.
+- [x] Lint fallout: oxlint 1.98 warns on `/// <reference types='vite-plus' />` in both
+      `vite.config.ts` files. The import from `vite-plus` already carries the types, so
+      the line is gone.
+- [x] oxfmt 0.83 reflows two continuation lines in PLAN.md and PLAN-CONTAINERS.md.
+- [x] Decorators: oxc#9170 is still open, so the esbuild pre-plugin stays.
+
 ## Side quest — MCP CLI (engine-ui reborn)
 
 Detailed plan: [PLAN-MCP.md](./PLAN-MCP.md) — prerequisites: rules-as-data (ADR 0014),
@@ -243,7 +257,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       Laid out 2026-09 (with [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)),
       each a green slice of its own:
   - [x] P0 — one save shape (**landed 2026-10**, #88): `SaveJSON { version: 2,
-universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
+    universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         `SessionSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
         stays (O(1) load, open builds are state, ADR 0018) and is verifiable instead of
         trusted. No save-level tick — entities carry theirs, global time stays
@@ -270,7 +284,7 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
   - [ ] P3a — genesis reaches the client (`empire-ctx` attribute, kept with the first
         snapshot like the frontier): `EmpireService.verify()` in the browser, and the
         **truthful scrubber** — on `hold(T)` render `fromGenesis(genesis).applyLog(log
-≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
+    ≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
         order floor stays the frontier (grade buttons disabled below it, not clamped).
   - [ ] P3b — the genesis extension as gameplay (single-player only, ADR 0020):
         ordering below the frontier with the timewarp setting on is a **rebase**,
