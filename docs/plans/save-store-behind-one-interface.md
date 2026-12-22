@@ -51,7 +51,7 @@ This is PLAN.md, Milestone 1, persistence v2 **P1**.
 - [x] A spec loads a save with a missing `genesis` and gets a schema error naming the field,
       not a 401 from the engine.
 - [x] `src/engine.server.ts` no longer imports `Data` for sessions.
-- [ ] `npm run tsc && npm run lint` and `npx vitest run` are green; `npm run e2e` still
+- [x] `npm run tsc && npm run lint` and `npx vitest run` are green; `npm run e2e` still
       passes its session flows.
 
 ## Outcome
@@ -71,7 +71,8 @@ universe and the replay.
 
 Specs: `src/save-store.spec.ts` (schema), `src/data.server.spec.ts` (round trip, missing
 genesis, bad JSON, SID checks) and a new case in `src/engine.server.spec.ts`. Local: the
-three specs, `npm run tsc` and lint are green. The full suite and e2e ran in CI only.
+three specs, `npm run tsc` and lint are green. The full suite and e2e ran in CI only and
+passed on the first push (PR 111). Nothing went wrong.
 
 The schema checks entities only for being objects; the engine rebuilds them and dev/test
 verify them by replay. `zeit.json` still loads with a cast. Next: the localStorage backend
