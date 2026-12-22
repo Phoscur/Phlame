@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
+import type { z } from 'zod';
 import { fromGenesis, genesisFor, phormulae } from './app/engine';
-import { parseSave, SaveSchemaError, type PhlameSave } from './save-store';
+import { parseSave, saveSchema, SaveSchemaError, type PhlameSave } from './save-store';
 
 function aSave(): PhlameSave {
   const genesis = genesisFor('EAAAAAAAA', ['PAAAAAAAA'], 7);
@@ -37,5 +38,21 @@ describe('parseSave', () => {
       empire: { ...save.empire, log: [{ seq: 'first', tick: 0, type: 'x', concerns: [] }] },
     };
     expect(() => parseSave(broken, 'spec')).toThrow(/empire\.log\[0\]\.seq/);
+  });
+
+  it('refuses a log entry whose type is no action type', () => {
+    const save = aSave();
+    const broken = {
+      ...save,
+      empire: {
+        ...save.empire,
+        log: [{ seq: 0, tick: 0, type: 'teleport', concerns: [], payload: {} }],
+      },
+    };
+    expect(() => parseSave(broken, 'spec')).toThrow(/empire\.log\[0\]\.type/);
+  });
+
+  it('describes exactly the engine save type, so neither side drifts alone', () => {
+    expectTypeOf<z.infer<typeof saveSchema>>().toEqualTypeOf<PhlameSave>();
   });
 });

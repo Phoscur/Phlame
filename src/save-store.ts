@@ -1,6 +1,6 @@
 import { StaticToken } from '@joist/di';
 import { z } from 'zod';
-import type { ActionType, PhlameJSON, SaveJSON } from '@phlame/engine';
+import { ActionTypes, type PhlameJSON, type SaveJSON } from '@phlame/engine';
 import type { PhelopmentIdentifier, ResourceIdentifier } from './app/engine';
 
 export type PhlameSave = SaveJSON<ResourceIdentifier, PhelopmentIdentifier>;
@@ -49,7 +49,7 @@ const genesisSchema = z.object({
 const logEntrySchema = z.object({
   seq: z.number(),
   tick: z.number(),
-  type: z.custom<ActionType>((v) => typeof v === 'string'),
+  type: z.enum(ActionTypes),
   concerns: z.array(z.string()),
   payload: z.record(z.string(), z.unknown()),
 });
