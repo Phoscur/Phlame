@@ -20,6 +20,7 @@ writable:
   - docs/decisions/0018-actions-and-consequences.md
   - PLAN.md
   - docs/plans/cancel-is-a-log-entry.md
+  - docs/archive/plans/cancel-is-a-log-entry.md
 ---
 
 # A cancelled build stays cancelled after a reload
@@ -37,7 +38,7 @@ v2 P3b.
 ## Decisions
 
 - **A cancel is a command in the empire log**, ordered by `(tick, seq)` like every other
-  ([ADR 0012](../decisions/0012-empire-owns-the-log.md)). It names the action it cancels. No log
+  ([ADR 0012](../../decisions/0012-empire-owns-the-log.md)). It names the action it cancels. No log
   row is ever removed.
 - **Only a waiting build can be cancelled.** A started one is refused, as `cancel` does today.
   Refunds stay with Milestone 2.
