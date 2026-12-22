@@ -20,4 +20,12 @@ describe('AppElement', () => {
     app.attributeChangedCallback('lang', 'en', 'de');
     expect(app.querySelector('h1')!.innerHTML).toContain('Übersicht');
   });
+
+  it('leaves the icon row and the /sum button to the catalog', () => {
+    app.attributeChangedCallback('lang', 'en', 'de');
+
+    expect(app.querySelector('h1')).not.toBeNull();
+    expect(app.querySelector('.app-htmx-playground')).toBeNull();
+    expect(app.querySelector('[hx-get="/sum"]')).toBeNull();
+  });
 });

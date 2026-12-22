@@ -21,7 +21,10 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │   ├── data.server.ts   <- Data: file-based persistence (./data/*.json), nanoid session IDs
 │   ├── render.server.tsx, html.element.server.ts, routes.tsx
 │   └── app/             <- client app (also the Vite root!)
-│       ├── main.ts      <- defines all custom elements, attaches DOMInjector
+│       ├── main.ts      <- the game's client entry: attaches DOMInjector, defines the elements
+│       ├── elements.ts  <- the list of custom elements (tag + class) the game and catalog define
+│       ├── catalog.*    <- the component catalog at /catalog.html: every element, state by
+│       │                   state, from catalog.registry.tsx (docs/styleguide.md)
 │       ├── engine/      <- game config + services bridging @phlame/engine into the app:
 │       │                   resources.ts (resource types), phelopments.ts (phelopment defs/lookups),
 │       │                   factory.ts (JSON -> entities), services.ts (EmpireService, EconomyService)

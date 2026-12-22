@@ -1,0 +1,46 @@
+import { AppElement } from './app.element';
+import { DebugCtx } from './debug.element';
+import { GameContextElement } from './game.element';
+import { EmpireElement, PhlameElement } from './engine/empire.element';
+import {
+  ClockElement,
+  PercentElement,
+  TickElement,
+  TickSliderElement,
+  ZeitContextElement,
+} from './tick';
+import { PlanetElement } from './planet.element';
+import { ResourceElement, ResourcesElement } from './resources.element';
+import { LanguageSelectDropdownElement } from './language.dropdown.element';
+import { ModalElement } from './modal.element';
+import { SessionDropdownElement } from './session.element';
+
+export type ElementDefinition = readonly [tag: string, element: CustomElementConstructor];
+
+export const elements: readonly ElementDefinition[] = [
+  ['debug-ctx', DebugCtx],
+  ['app-root', AppElement],
+  ['zeit-ctx', ZeitContextElement],
+  ['game-ctx', GameContextElement],
+  ['empire-ctx', EmpireElement],
+  ['ph-ctx', PhlameElement],
+  ['app-i18n-select', LanguageSelectDropdownElement],
+  ['app-session', SessionDropdownElement],
+  ['app-clock', ClockElement],
+  ['app-percent', PercentElement],
+  ['app-modal', ModalElement],
+  ['ph-tick', TickElement],
+  ['ph-tick-slider', TickSliderElement],
+  ['ph-planet', PlanetElement],
+  ['ph-resource', ResourceElement],
+  ['ph-resources', ResourcesElement],
+];
+
+export function defineElements(
+  definitions: readonly ElementDefinition[] = elements,
+  registry: CustomElementRegistry = customElements,
+) {
+  for (const [tag, element] of definitions) {
+    if (!registry.get(tag)) registry.define(tag, element);
+  }
+}

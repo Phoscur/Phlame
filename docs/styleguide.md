@@ -45,6 +45,19 @@ don't inline a palette color as a one-off.
   big-screen layouts.
 - Monospace (`font-mono`) for resource amounts and anything that ticks.
 
+## The catalog
+
+Look at the catalog before you add a variant. `npm start`, then open
+<http://localhost:4200/catalog.html>: every custom element in every state, the icons and the
+colour tokens, at preview widths of 390, 1280 and 2560 px. It calls no game route.
+
+What it shows comes from [`src/app/catalog.registry.tsx`](../src/app/catalog.registry.tsx). A
+state draws its fixture through the same functions the game uses (`planetToJSX`,
+`resourcesToJSX`), never a copy of their markup. A new element in
+[`src/app/elements.ts`](../src/app/elements.ts) needs an entry there, or
+`catalog.registry.spec.ts` goes red. A new state you design gets an entry too, so the next
+restyle sees it. `tests/catalog.spec.ts` writes one screenshot per width into `screenshots/`.
+
 ## Reference patterns
 
 Copy these instead of inventing new variants.
