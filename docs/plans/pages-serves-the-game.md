@@ -4,7 +4,6 @@ opened: 2026-12-19
 priority: P2
 blocked-by:
   - browser-keeps-the-save
-  - components-show-in-a-catalog
 writable:
   - .github/workflows/pages.yml
   - README.md

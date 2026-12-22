@@ -1,5 +1,5 @@
 ---
-status: open
+status: landed
 opened: 2026-12-19
 priority: P1
 writable:
@@ -66,13 +66,33 @@ judged before it reaches the game.
 
 ## Acceptance
 
-- [ ] A spec goes red when an element is defined and has no registry entry, shown once with a
+- [x] A spec goes red when an element is defined and has no registry entry, shown once with a
       planted tag.
-- [ ] `tests/catalog.spec.ts` opens the page, finds every registry entry by its title, and writes
+- [x] `tests/catalog.spec.ts` opens the page, finds every registry entry by its title, and writes
       one screenshot per preview width into `screenshots/`.
-- [ ] The same spec fails on any request from the catalog to `/empires` or `/sum`.
-- [ ] The game page holds no `.app-htmx-playground`: a case in `app.element.spec.ts`.
-- [ ] `docs/styleguide.md` names the catalog as the place to look before adding a variant.
+- [x] The same spec fails on any request from the catalog to `/empires` or `/sum`.
+- [x] The game page holds no `.app-htmx-playground`: a case in `app.element.spec.ts`.
+- [x] `docs/styleguide.md` names the catalog as the place to look before adding a variant.
 - [ ] `npm run tsc && npm run lint`, `npm test` and `npm run e2e` are green.
 
 ## Outcome
+
+`/catalog.html` shows 13 entries: 11 elements with a face, the icons and the colour tokens.
+Each state draws through the game's own functions from real engine fixtures. The element list
+moved from `main.ts` into `src/app/elements.ts`, and `catalog.registry.spec.ts` checks it
+against the registry. Planting `ph-planted` in `elements.ts` turned the spec red; the plant
+was then removed. The icon row and the `/sum` button left `App`. The `/sum` route stays,
+because Playwright's web server probes it for readiness.
+
+The catalog defines every element except the five contexts and `ph-resources`. Those bind to a
+running game: `ph-resources` would overwrite the fixture amounts with the default planet's.
+The game page entry therefore renders `App` without a running clock.
+
+`ModalElement` throws when `open` is set before it is connected. The open-modal state sets
+`open` after the render, through `data-catalog-open`. The guard belongs in
+`modal.element.tsx`, which this ticket could not touch.
+
+Verified locally: the touched unit specs, `npm run tsc`, `npm run lint`, `npm run build`, and
+`tests/catalog.spec.ts` in Chromium. The full unit suite and e2e on three browsers run in CI.
+Not done: the catalog is not yet a production build entry. That is
+[pages-serves-the-game](pages-serves-the-game.md), which no longer waits on this ticket.

@@ -363,7 +363,7 @@ The way to a game anyone can open, one ticket at a time, in this order:
       ([ticket](docs/plans/browser-keeps-the-save.md))
 - [ ] Full static build deployed (GitHub Pages class hosting).
       ([ticket](docs/plans/pages-serves-the-game.md))
-- [ ] Component catalog: every element in every state on one page, the base for a restyle.
+- [x] Component catalog: every element in every state on one page, the base for a restyle.
       ([ticket](docs/plans/components-show-in-a-catalog.md))
 - [ ] Save sharing v1: export/import (JSON file, maybe URL-encoded genesis+log).
       ([ticket](docs/plans/save-leaves-and-comes-back.md))
