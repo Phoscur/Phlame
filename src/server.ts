@@ -121,7 +121,7 @@ if (isProd) {
 export default app;
 
 if (isProd) {
-  serve({ ...app, port: 4000 }, (info) => {
+  serve({ ...app, port: Number(process.env.PORT ?? 4000) }, (info) => {
     console.log(`Listening on http://localhost:${info.port}`);
   });
 }
