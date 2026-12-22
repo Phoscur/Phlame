@@ -25,7 +25,7 @@ opened in a browser is no universe yet.
 
 ## Decisions
 
-- **GitHub's own Pages actions deploy `master`.** No third party and no stored token: the
+- **GitHub's own Pages actions deploy `main`.** No third party and no stored token: the
   workflow's short-lived identity is enough.
 - **The base path comes from the repository's name**, so the same workflow works in a fork
   without an edit.
@@ -46,7 +46,7 @@ opened in a browser is no universe yet.
 
 ## Acceptance
 
-- [ ] The workflow's run on `master` is green, and the published address starts a new game: the
+- [ ] The workflow's run on `main` is green, and the published address starts a new game: the
       address and the run are in the Outcome.
 - [ ] A red static e2e stops the deploy, shown once on a branch.
 - [ ] The workflow file names no owner and no repository.

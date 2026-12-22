@@ -50,7 +50,7 @@ to install the first.
   commits there; repeat dispatches with the same slug continue on the branch.
 - **Collect**: first confirm the commits sit on `agent/<slug>` and YOUR branch didn't
   move (a strayed agent commits to the main tree — it happened). Then review
-  `git log agent/<slug>` and `git diff master...agent/<slug>`,
+  `git log agent/<slug>` and `git diff main...agent/<slug>`,
   merge, verify with `run(test|lint|tsc)`, then clean up IN the container
   (`npm run agent -- git -C /phlame worktree remove /phlame/.worktrees/<slug>` — from
   PowerShell, NOT Git Bash, which mangles `/phlame` into a `C:/Program Files/Git/...`

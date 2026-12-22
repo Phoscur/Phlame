@@ -19,7 +19,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     # no version matrix: a single Node version keeps the check name stable
-    # ("Test & Typecheck") for the required-checks branch protection on master
+    # ("Test & Typecheck") for the required-checks branch protection on main
     name: Test & Typecheck
     steps:
       - uses: actions/checkout@v4
