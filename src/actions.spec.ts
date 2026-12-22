@@ -4,6 +4,7 @@ import { createActionsRoute } from './actions';
 import type { EmpireEnv } from './empire.middleware';
 import { ActionTypes } from '@phlame/engine';
 import type { EngineService } from './engine.server';
+import { emptyEmpire } from './app/engine/services';
 
 // the route runs behind empireMiddleware, which stashes the session's empire on the
 // context (see empire.middleware.ts) - fake that here
@@ -206,5 +207,71 @@ describe('actionsRoute', () => {
     const res = await post(50);
     expect(res.status).toBe(409);
     expect((await res.json()).error).toContain('Cannot backdate');
+  });
+});
+
+describe('actionsRoute cancel', () => {
+  let empire: ReturnType<typeof emptyEmpire>;
+  let fakeEngine: EngineService;
+  let app: ReturnType<typeof createApp>;
+
+  const order = (id: string) =>
+    empire.enqueue(
+      ActionTypes.UPDATE,
+      { id, phelopmentID: 'mine-metallic', grade: 'up' },
+      [empire.entity('P1')],
+      0,
+    );
+  const cancel = (action: string) =>
+    app.request('/entities/P1/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: 'sid=good-sid' },
+      body: JSON.stringify({ type: 'cancel', payload: { action } }),
+    });
+
+  beforeEach(() => {
+    empire = emptyEmpire('E', 'P1', 0);
+    fakeEngine = {
+      time: { tick: 1, timeMS: 1000 },
+      saveSession: vi.fn(),
+    } as unknown as EngineService;
+    app = createApp(fakeEngine, empire);
+    order('running');
+    order('waiting');
+  });
+
+  it('appends a cancel entry for a waiting build, and saves', async () => {
+    const res = await cancel('waiting');
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({
+      seq: 2,
+      tick: 1,
+      type: ActionTypes.CANCEL,
+      concerns: ['P1'],
+      payload: { action: 'waiting' },
+    });
+    expect(empire.log).toHaveLength(3);
+    expect(empire.entity('P1').upcoming.map((a) => a.consequence.payload.id)).toEqual(['running']);
+    expect(fakeEngine.saveSession).toHaveBeenCalledWith({ sid: 'good-sid', empire });
+  });
+
+  it('refuses to cancel a started or unknown action, and the log is unchanged', async () => {
+    const before = JSON.stringify(empire.log);
+    for (const action of ['running', 'nobody-ordered-this']) {
+      const res = await cancel(action);
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toContain(`Cannot cancel [${action}]`);
+    }
+    expect(JSON.stringify(empire.log)).toBe(before);
+    expect(fakeEngine.saveSession).not.toHaveBeenCalled();
+  });
+
+  it('refuses a cancel that names no action', async () => {
+    const res = await app.request('/entities/P1/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'cancel', payload: {} }),
+    });
+    expect(res.status).toBe(400);
   });
 });

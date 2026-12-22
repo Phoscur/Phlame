@@ -276,8 +276,8 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         two-phase — precalculate `fromGenesis(genesis).applyLog([...log, entry])`
         on the client, show the diff (every echo that moves, resources that vanish),
         accept explicitly, then the server re-derives the same state (deterministic,
-        no snapshot transfer). Prerequisite: cancel becomes a log entry (a rebase
-        resurrects client-only cancels). Never below a `sealed` tick — in shared
+        no snapshot transfer). The prerequisite landed 2026-12: a cancel is a log
+        entry, so a rebase replays it. Never below a `sealed` tick — in shared
         universes the import tick seals the imported past (open question 4).
   - [x] Action sync v1 (2026-07): grade commands POST to
         `/empires/:eid/entities/:id/actions`; the server is tick-authoritative
@@ -288,9 +288,10 @@ universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
         per-request empire captured by the middleware/sessionHelper, never the
         EngineService singleton (parallel requests swap it — was a live 403 race
         in e2e, incl. cookie-less catch-all requests minting surplus sessions).
-        Cancel is still client-only (follow-up: refunds are M2 anyway — and a
-        sandbox rebase resurrects cancelled commands until cancel is a log entry).
-        ([ticket](docs/plans/cancel-is-a-log-entry.md))
+        Cancel goes the same way since 2026-12: a `cancel` command in the empire
+        log names the waiting action it cancels, replay closes it with a
+        `cancelled` echo, started or unknown actions are refused with 409
+        (refunds stay M2). ([ticket](docs/plans/cancel-is-a-log-entry.md))
   - [x] Timewarp v1 (2026-09, [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)):
         the slider backdates orders into the unobserved window above the empire's
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the

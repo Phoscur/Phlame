@@ -56,6 +56,21 @@ describe('GameSession (console/MCP kit)', () => {
     expect(session.list().find((r) => r.type === 'mine-metallic')?.level).toBe(1);
   });
 
+  it('cancels through the empire log, so a reload keeps it cancelled', () => {
+    const session = GameSession.create('LogCanceller');
+    session.grade('mine-metallic', 'up');
+    const { id } = session.grade('mine-crystalline', 'up');
+    session.advance(1);
+    expect(session.cancel(id)).toBe(true);
+    expect(session.empire.log.map((e) => e.type)).toEqual(['update', 'update', 'cancel']);
+    expect(session.empire.log[2].payload).toEqual({ action: id });
+    expect(session.replayCheck().ok).toBe(true);
+
+    const restored = GameSession.fromJSON(JSON.parse(JSON.stringify(session.toJSON())));
+    expect(restored.upcoming().map((a) => a.consequence.payload.id)).not.toContain(id);
+    expect(restored.replayCheck().ok).toBe(true);
+  });
+
   it('rejects unknown phelopments and planets with helpful errors', () => {
     const session = GameSession.create('Errors');
     expect(() => session.grade('warp-gate', 'up')).toThrow('Unknown phelopment: warp-gate');

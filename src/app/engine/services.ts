@@ -169,21 +169,34 @@ export class EmpireService {
       duration;
 
     const actionId = actionID();
+    await this.#order(planetId, {
+      type: 'update',
+      payload: {
+        id: actionId,
+        phelopmentID: type,
+        grade: direction,
+      },
+    });
 
+    return { at, duration, actionId };
+  }
+
+  /**
+   * Cancel a waiting build through the empire log, like any other command (ADR 0012):
+   * the server appends the entry, the client projects what came back
+   * @throws when the server refuses (started or unknown action)
+   */
+  async cancelGrade(planetId: ID, actionId: string) {
+    await this.#order(planetId, { type: 'cancel', payload: { action: actionId } });
+  }
+
+  async #order(planetId: ID, command: { type: string; payload: Record<string, unknown> }) {
     const response = await fetch(`/empires/${this.#current.id}/entities/${planetId}/actions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        type: 'update',
-        payload: {
-          id: actionId,
-          phelopmentID: type,
-          grade: direction,
-        },
-        at: this.#zeit().tick,
-      }),
+      body: JSON.stringify({ ...command, at: this.#zeit().tick }),
     });
 
     if (response.status !== 201) {
@@ -193,8 +206,6 @@ export class EmpireService {
 
     const entry = (await response.json()) as LogEntryJSON;
     this.#project(entry);
-
-    return { at, duration, actionId };
   }
 
   /**
@@ -212,11 +223,6 @@ export class EmpireService {
     const since = this.#current.log.slice(this.#jsonBackup.log.length);
     this.restoreFromBackup();
     this.#current.applyLog([...since, entry], present);
-  }
-
-  cancelGrade(planetId: ID, actionId: string) {
-    const planet = this.getEntity(planetId);
-    planet.cancel(actionId);
   }
 }
 

@@ -139,12 +139,11 @@ export class AppElement extends HTMLElement {
     }
   };
 
-  #handleCancel = (e: Event) => {
+  #handleCancel = async (e: Event) => {
     const detail = (e as CustomEvent).detail;
     try {
       this.#logger().log('Received cancel event', detail);
-      // TODO cancel must reach the server too (follow-up)
-      this.#empire().cancelGrade(detail.planetId, detail.actionId);
+      await this.#empire().cancelGrade(detail.planetId, detail.actionId);
       const empire = this.#empire().current;
       render(gameToJSX(this.#i18n().translate, empire), this.game);
     } catch (err) {

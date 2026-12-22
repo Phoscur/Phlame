@@ -32,3 +32,29 @@ test('queue build action', async ({ page }) => {
     page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
   ).toBeVisible();
 });
+
+test('a cancelled build stays cancelled after a reload', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+
+  const queue = page.locator('.buildingQueue li');
+  const upgrade = page.getByRole('button', { name: 'Upgrade' }).first();
+  await upgrade.click();
+  await expect(queue.filter({ hasText: 'Level 2' })).toBeVisible();
+  await upgrade.click();
+  await expect(queue.filter({ hasText: 'Level 3' })).toBeVisible();
+
+  const cancelled = page.waitForResponse(
+    (r) => r.url().includes('/actions') && r.request().method() === 'POST' && r.status() === 201,
+  );
+  await queue.filter({ hasText: 'Level 3' }).getByRole('button', { name: 'Cancel' }).click();
+  await cancelled;
+  await expect(queue.filter({ hasText: 'Level 3' })).toHaveCount(0);
+
+  await page.reload();
+  await page.clock.install();
+  await expect(queue.filter({ hasText: 'Level 2' })).toBeVisible();
+  await expect(queue.filter({ hasText: 'Level 3' })).toHaveCount(0);
+  await expect(queue).toHaveCount(1);
+});

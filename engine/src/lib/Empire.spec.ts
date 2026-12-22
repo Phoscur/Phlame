@@ -112,4 +112,82 @@ describe('Empire Entity', () => {
     ]);
     expect(next.seq).to.eql(2);
   });
+
+  it('logs a cancel as a command naming the action it cancels (ADR 0012)', () => {
+    const { t3, s3 } = examples;
+    const stock = new Stock<Types>(ResourceCollection.fromArray([t3, s3]));
+    const eco = new Economy('Eco', stock, phelopments, phormulae);
+    const phlame = new Phlame<Types, PhelopmentIdentifier>('P1', eco);
+    const empire = new Empire('Empire', [phlame]);
+    const grade = (id: string) =>
+      empire.enqueue(ActionTypes.UPDATE, { id, phelopmentID: 2, grade: 'up' }, [phlame]);
+    grade('c1');
+    grade('c2');
+
+    const entry = empire.cancel('c2', phlame);
+    expect(entry).to.eql({
+      seq: 2,
+      tick: 0,
+      type: ActionTypes.CANCEL,
+      concerns: ['P1'],
+      payload: { action: 'c2' },
+    });
+    expect(empire.log).to.have.lengthOf(3);
+    expect(phlame.upcoming.map((a) => a.consequence.payload['id'])).to.eql(['c1']);
+    expect(phlame.echoes.map((c) => c.payload['event'])).to.contain('cancelled');
+
+    expect(() => empire.cancel('c2', phlame)).to.throw('Cannot cancel [c2]: not queued');
+    expect(() => empire.cancel('nope', phlame)).to.throw('Cannot cancel [nope]: not queued');
+    expect(empire.log).to.have.lengthOf(3);
+  });
+
+  it('refuses to cancel a started build and leaves the log as it was', () => {
+    const { t3, s3 } = examples;
+    const stock = new Stock<Types>(ResourceCollection.fromArray([t3, s3]));
+    const eco = new Economy('Eco', stock, phelopments, phormulae);
+    const phlame = new Phlame<Types, PhelopmentIdentifier>('P1', eco, [], 0, [
+      {
+        id: 'running:started',
+        at: 0,
+        type: 'consequence',
+        concerns: ['P1'],
+        payload: { action: 'running', event: 'started', phelopmentID: 2, grade: 'up' },
+      },
+    ]);
+    const empire = new Empire('Empire', [phlame]);
+    empire.enqueue(ActionTypes.UPDATE, { id: 'running', phelopmentID: 2, grade: 'up' }, [phlame]);
+
+    expect(() => empire.cancel('running', phlame)).to.throw(
+      'Cannot cancel [running]: already building',
+    );
+    expect(empire.log).to.have.lengthOf(1);
+    expect(phlame.upcoming).to.have.lengthOf(1);
+  });
+
+  it('replays a cancel from the log the way it was played', () => {
+    const { t3, s3 } = examples;
+    const fresh = () =>
+      new Empire('Empire', [
+        new Phlame<Types, PhelopmentIdentifier>(
+          'P1',
+          new Economy(
+            'Eco',
+            new Stock<Types>(ResourceCollection.fromArray([t3, s3])),
+            phelopments,
+            phormulae,
+          ),
+        ),
+      ]);
+    const live = fresh();
+    const [planet] = live.entities;
+    live.enqueue(ActionTypes.UPDATE, { id: 'r1', phelopmentID: 2, grade: 'up' }, [planet]);
+    live.enqueue(ActionTypes.UPDATE, { id: 'r2', phelopmentID: 2, grade: 'up' }, [planet]);
+    live.update(3);
+    live.cancel('r2', planet);
+    live.update(40);
+
+    const replayed = fresh().applyLog(live.log, 40);
+    expect(JSON.stringify(replayed.toJSON())).to.eql(JSON.stringify(live.toJSON()));
+    expect(replayed.log).to.eql(live.log);
+  });
 });
