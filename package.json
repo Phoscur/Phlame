@@ -48,7 +48,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "esbuild": "^0.28.2",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "tslib": "^2.9.1",
     "tsx": "^4.23.16",
