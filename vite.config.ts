@@ -102,7 +102,8 @@ export default defineConfig({
   ],
 
   build: {
-    outDir: './dist/phlame',
+    outDir: path.resolve('dist/phlame'),
+    emptyOutDir: true,
     target: 'es2022',
     reportCompressedSize: true,
     commonjsOptions: {

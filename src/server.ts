@@ -16,7 +16,7 @@ const environment = process.env.NODE_ENV ?? 'dev';
 const isProd = environment.startsWith('prod');
 const distFolder = process.env.BUILD_DIR ?? 'dist/phlame';
 const html = async () =>
-  await readFile(isProd ? `${distFolder}/index.html` : 'index.template.html', 'utf8');
+  await readFile(isProd ? `${distFolder}/index.html` : 'src/app/index.html', 'utf8');
 
 // TODO
 // - persist sessions
@@ -62,6 +62,10 @@ async function sessionHelper(
 
 const app = new Hono()
   .use('/assets/*', serveStatic({ root: isProd ? `${distFolder}/` : './' })) // path must end with '/'
+  .use(
+    '/:publicFile{[^/]+\\.(ico|png)}',
+    serveStatic({ root: isProd ? `${distFolder}/` : 'public/' }),
+  )
   .get('/sum', async (c) => {
     const engine = engineInjector.inject(EngineService);
     // const lang = (getCookie(c, 'lang') as Language) || defaultLang;
