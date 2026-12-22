@@ -77,4 +77,42 @@ describe('replay invariant (M0)', () => {
     // including the regenerated consequence echoes - the verifiable echo (ADR 0018)
     expect(replayed.echoes).toEqual(live.echoes);
   });
+
+  it('order, cancel, replay from genesis ≡ live play, any tick split', () => {
+    const CANCEL_TICK = 2;
+    const play = (split: number[]) => {
+      const live = fromGenesis(genesis());
+      const [planet] = live.entities;
+      enqueueGrade(live, 'c1', 'mine-metallic', 0);
+      enqueueGrade(live, 'c2', 'mine-crystalline', 0);
+      live.update(CANCEL_TICK);
+      live.cancel('c2', planet, CANCEL_TICK);
+      let tick = CANCEL_TICK;
+      for (const step of split) {
+        tick += step;
+        live.update(tick);
+      }
+      expect(tick).toBe(TARGET_TICK);
+      return live;
+    };
+    const rest = TARGET_TICK - CANCEL_TICK;
+    const splits = [
+      [rest],
+      [1, rest - 1],
+      [5, 11, rest - 16],
+      Array.from({ length: rest }, () => 1),
+    ];
+    for (const split of splits) {
+      const live = play(split);
+      expect(live.log.map((e) => e.type)).toEqual([
+        ActionTypes.UPDATE,
+        ActionTypes.UPDATE,
+        ActionTypes.CANCEL,
+      ]);
+      expect(live.entities[0].upcoming).toHaveLength(0);
+      const replayed = fromGenesis(genesis()).applyLog(live.log, TARGET_TICK);
+      expect(JSON.stringify(replayed.toJSON())).toBe(JSON.stringify(live.toJSON()));
+      expect(replayed.echoes).toEqual(live.echoes);
+    }
+  });
 });

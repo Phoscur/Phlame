@@ -12,6 +12,7 @@ export const ActionTypes = {
   CREATE: 'create',
   UPDATE: 'update',
   DESTROY: 'destroy',
+  CANCEL: 'cancel',
 } as const;
 
 export type ActionType = (typeof ActionTypes)[keyof typeof ActionTypes];

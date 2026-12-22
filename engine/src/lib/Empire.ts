@@ -1,7 +1,7 @@
 import type { ResourceIdentifier, TimeUnit } from './resources';
 import type { PhelopmentIdentifier } from './Phelopment';
 import { Phlame, PhlameJSON } from './Phlame';
-import { Action, ActionType, Entity, ID } from './Action';
+import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
 
 export interface EmpireJSON<
@@ -92,10 +92,27 @@ export class Empire<
     return entry;
   }
 
+  /**
+   * Cancel a waiting command: a command of its own in the log, naming the action it
+   * cancels - no log row is ever removed (ADR 0012)
+   * @throws when the action is not queued or already building (refunds are M2)
+   */
+  cancel(
+    actionId: string,
+    concerns: Phlame<ResourceType, PhelopmentType>,
+    at: TimeUnit = this.lastTick,
+  ): LogEntryJSON {
+    return this.enqueue(ActionTypes.CANCEL, { action: actionId }, [concerns], at);
+  }
+
   /** rebuild the Action projection of a log entry into the concerned entities */
   protected project(entry: LogEntryJSON) {
     for (const id of entry.concerns) {
       const entity = this.entity(id);
+      if (entry.type === ActionTypes.CANCEL) {
+        entity.cancel(String(entry.payload['action']));
+        continue;
+      }
       const action: Action<ActionType> = {
         type: entry.type,
         concerns: entity,

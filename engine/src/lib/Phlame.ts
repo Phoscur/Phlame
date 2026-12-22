@@ -65,10 +65,11 @@ export class Phlame<
    */
   protected echo(
     action: Action<ActionType>,
-    event: 'started' | 'completed' | 'voided',
+    event: 'started' | 'completed' | 'voided' | 'cancelled',
     at: TimeUnit,
   ) {
-    const id = `${actionID(action)}:${event === 'voided' ? 'completed' : event}`;
+    const terminal = event === 'voided' || event === 'cancelled';
+    const id = `${actionID(action)}:${terminal ? 'completed' : event}`;
     if (this.consequences.some((c) => c.id === id)) {
       return;
     }
@@ -164,15 +165,20 @@ export class Phlame<
   }
 
   /**
-   * Remove a queued command that has not started building yet
-   * @throws once the build started - costs are fetched, cancelling needs a refund (M2)
+   * Close a queued command that has not started building yet with a terminal
+   * `cancelled` echo - the command itself stays (ADR 0018)
+   * @throws when nothing waits under the id, or once the build started - costs are
+   * fetched, cancelling needs a refund (M2)
    */
   cancel(actionId: string) {
-    const started = this.echoOf(actionId, 'started');
-    if (started && !this.echoOf(actionId, 'completed')) {
+    const action = this.upcoming.find((a) => actionID(a) === actionId);
+    if (!action) {
+      throw new Error(`Cannot cancel [${actionId}]: not queued`);
+    }
+    if (this.echoOf(actionId, 'started')) {
       throw new Error(`Cannot cancel [${actionId}]: already building (refunds are M2 work)`);
     }
-    this.actions = this.actions.filter((a) => actionID(a) !== actionId);
+    this.echo(action, 'cancelled', this.tick);
     return this;
   }
 
