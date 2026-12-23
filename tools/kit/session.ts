@@ -162,9 +162,7 @@ export class GameSession {
    * Sandbox-only (ADR 0020): production never rewrites observed time.
    */
   rebase(entry: LogEntryJSON): this {
-    this.empire = universe
-      .birth(this.genesis)
-      .applyLog([...this.empire.log, entry], this.currentTick);
+    this.empire = this.empire.replayedWith(entry, universe.birth(this.genesis));
     return this;
   }
 
