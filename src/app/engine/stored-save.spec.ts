@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Injector } from '@joist/di';
-import { GameSession } from '../../../tools/kit/session';
+import { Sandbox } from '../../../tools/sandbox/sandbox';
 import { Data, FileSaveStore } from '../../data.server';
 import { EngineService } from '../../engine.server';
 import type { PhlameSave } from '../../save-store';
@@ -62,9 +62,7 @@ describe('a save stored by an earlier version', () => {
     const { empire: before, ...birthBefore } = save;
     expect(JSON.stringify(birth)).toBe(JSON.stringify(birthBefore));
     expect(JSON.stringify(empire.log.slice(0, -1))).toBe(JSON.stringify(before.log));
-    expect(GameSession.fromJSON(JSON.parse(localStorage.getItem(key)!)).replayCheck().ok).toBe(
-      true,
-    );
+    expect(Sandbox.fromJSON(JSON.parse(localStorage.getItem(key)!)).replayCheck().ok).toBe(true);
   });
 
   it('is proven by the import and stored as it came', async () => {
@@ -93,10 +91,10 @@ describe('a save stored by an earlier version', () => {
     expect(data.files.get(path)).toBe(file);
   });
 
-  it('is proven by the kit', () => {
-    const session = GameSession.fromJSON(save);
+  it('is proven by the sandbox', () => {
+    const sandbox = Sandbox.fromJSON(save);
 
-    expect(session.replayCheck().ok).toBe(true);
-    expect(JSON.stringify(session.toJSON().empire)).toBe(JSON.stringify(save.empire));
+    expect(sandbox.replayCheck().ok).toBe(true);
+    expect(JSON.stringify(sandbox.toJSON().empire)).toBe(JSON.stringify(save.empire));
   });
 });

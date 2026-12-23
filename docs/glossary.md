@@ -13,7 +13,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **o.d.** — "overdue": ticks elapsed between last persisted Zeit and now, caught up at startup (log shorthand).
 - **lazy realtime** — nothing simulates in the background; state fast-forwards from `lastTick` on demand (ADR 0002).
 - **frontier** — the observed frontier: an empire's `lastTick`, below which nothing can be ordered anymore. Client-side tracked as `EmpireService.frontier` (the loaded snapshot's tick, then the last ordered tick).
-- **timewarp / backdating** — ordering at a tick between the frontier and now, the unobserved window (ADR 0020). The kit's sandbox goes further and _rebases_: re-derives the state from genesis with a command slotted into the past.
+- **timewarp / backdating** — ordering at a tick between the frontier and now, the unobserved window (ADR 0020). The sandbox goes further and _rebases_: re-derives the state from genesis with a command slotted into the past.
 
 ## Economy (engine library)
 
@@ -44,6 +44,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **Command** — what a player asks of one planet: upgrade, downgrade or cancel (`Command` in the engine). `Empire.command` appends it to the log or throws a `CommandRefused`; its _Action_ is the projection in the planet's queue.
 - **Wartefunktion** — the 2008 queue semantics (docs/history.md): players queue builds regardless of current resources; the queue waits until each becomes affordable, fetches the cost, then builds.
 - **Empire log** — the one totally ordered action log per Empire (`(tick, seq)`, `concerns: ID[]` tags); source of truth under event sourcing (ADR 0012).
+- **Sandbox** — a game without a player's session: one empire whose time only moves when told, played from the console or by an agent over MCP (`tools/sandbox/`). It may rebase. The MCP tools call it a session.
 - **Session / sid** — 8-char nanoid cookie identifying a saved `{ sid, zeit, empire }` snapshot in `data/session/`.
 
 ## Universe (vision, 2.0+)

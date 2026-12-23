@@ -9,7 +9,7 @@ import {
   play,
   type Amounts,
   type Buildable,
-} from '../kit/strategies';
+} from '../strategies/strategies';
 
 const { values: flags } = parseArgs({
   options: {

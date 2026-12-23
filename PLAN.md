@@ -237,7 +237,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       idempotent, deterministic) instead of mutating payloads — the ADR 0018 debt is
       paid. `Empire.applyLog(entries, tick)` replays in `(tick, seq)` order;
       `replay(genesis, log) ≡ interactive play` is green incl. regenerated echoes
-      (replay.spec), callable as `replayCheck` (kit), `verify` (console) and
+      (replay.spec), callable as `replayCheck` (sandbox), `verify` (console) and
       `replay_check` (MCP). `cancel` refuses started builds (refunds are M2).
       Old `Event`/`EventFactory` shapes removed (superseded by `ConsequenceJSON`).
 - [x] Building queue as first action type — **Wartefunktion landed 2026-07**
@@ -249,7 +249,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       echoes replaced `startedAt`/`at` edits.
 - [ ] Persistence v2: save = genesis + empire action log (+ snapshot as cache);
       file/localStorage backends behind one interface. Supersedes parts of ADR 0008.
-      The console kit already saves `{genesis, empire}` with the log inside and
+      The console sandbox already saves `{genesis, empire}` with the log inside and
       restores replay-verified (2026-07); the app's `PersistedSession` follows.
       A stale/corrupt `sid` cookie now renders a hint towards Session → Logout
       (2026-07) — deliberately NOT auto-regenerated: the save might be recoverable
@@ -258,8 +258,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       Laid out 2026-09 (with [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)),
       each a green slice of its own:
   - [x] P0 — one save shape (**landed 2026-10**, #88): `SaveJSON { version: 2,
-    universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the kit's
-        `SessionSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
+    universe, genesis, settings, empire }` unifies `EmpireLogJSON`, the sandbox's
+        `SandboxSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
         stays (O(1) load, open builds are state, ADR 0018) and is verifiable instead of
         trusted. No save-level tick — entities carry theirs, global time stays
         `zeit.json`. Sessions are born through `universe.genesis` + `universe.birth`, genesis +
@@ -313,8 +313,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the
         server's tick, 409 on refusal); the client rebuilds from the loaded snapshot +
         log so a backdated command shows its true state (e2e `timewarp.spec`). The
-        "Timewarp to Genesis" toggle is gone; the kit keeps the rebase as sandbox
-        god mode (`GameSession.rebase`). Debt paid on the way: `Empire.seq` numbered
+        "Timewarp to Genesis" toggle is gone; the sandbox keeps the rebase as
+        god mode (`Sandbox.rebase`). Debt paid on the way: `Empire.seq` numbered
         from the last row, duplicate seqs after a rebase. Left knowingly: the held
         label shows the present economy — the truthful scrubber
         (`universe.birth(g).applyLog(log, t)`) needs the genesis client-side (persistence
@@ -470,7 +470,7 @@ first. 500 of each to start, 32 ways kept, and 128 find the same.
   (ends 50 and 200). It also rewards hoarding, which the goal of 1.0 rules out, so it is a finding
   and not a plan.
 
-- [x] Test the strategies before building them (2026-12-23): `tools/kit/strategies.ts`. A rule is
+- [x] Test the strategies before building them (2026-12-23): `tools/strategies/strategies.ts`. A rule is
       good when no list beats all the others. Today's rules fail this, as expected.
 - [ ] Count what an economy produced, and let that decide a match. The search does; a match still
       compares stocks. Open: whether metal, crystal and liquid weigh the same.

@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { GameSession, type SessionSave } from '../kit/session';
+import { Sandbox, type SandboxSave } from '../sandbox/sandbox';
 
 /**
  * Phlame MCP server (PLAN-MCP): lets agents play the engine deterministically.
@@ -11,13 +11,13 @@ import { GameSession, type SessionSave } from '../kit/session';
 const server = new McpServer({ name: 'phlame-game', version: '0.1.0' });
 
 // in-memory multi-session sandbox (process-volatile by design; dump/restore is the insurance)
-const sessions = new Map<string, GameSession>();
+const sandboxes = new Map<string, Sandbox>();
 let sessionCounter = 0;
 
-function session(id: string): GameSession {
-  const found = sessions.get(id);
+function sandboxOf(id: string): Sandbox {
+  const found = sandboxes.get(id);
   if (!found) {
-    throw new Error(`Unknown session: ${id} (have: ${[...sessions.keys()].join(', ') || 'none'})`);
+    throw new Error(`Unknown session: ${id} (have: ${[...sandboxes.keys()].join(', ') || 'none'})`);
   }
   return found;
 }
@@ -42,9 +42,9 @@ server.registerTool(
   },
   ({ name }) => {
     const id = `s${++sessionCounter}`;
-    const gameSession = GameSession.create(name ?? `Sandbox-${id}`);
-    sessions.set(id, gameSession);
-    return ok(`session ${id}\n${gameSession.state()}`);
+    const sandbox = Sandbox.create(name ?? `Sandbox-${id}`);
+    sandboxes.set(id, sandbox);
+    return ok(`session ${id}\n${sandbox.state()}`);
   },
 );
 
@@ -57,7 +57,7 @@ server.registerTool(
   },
   ({ session: id }) => {
     try {
-      return ok(session(id).state());
+      return ok(sandboxOf(id).state());
     } catch (error) {
       return fail(error);
     }
@@ -76,8 +76,8 @@ server.registerTool(
   },
   ({ session: id, ticks }) => {
     try {
-      const gameSession = session(id).advance(ticks);
-      return ok(gameSession.state());
+      const sandbox = sandboxOf(id).advance(ticks);
+      return ok(sandbox.state());
     } catch (error) {
       return fail(error);
     }
@@ -93,7 +93,7 @@ server.registerTool(
   },
   ({ session: id, planet }) => {
     try {
-      const rows = session(id).list(planet);
+      const rows = sandboxOf(id).list(planet);
       return ok(
         rows
           .map(
@@ -136,7 +136,7 @@ server.registerTool(
         duration,
         wait,
         cost,
-      } = session(id).grade(type, direction, planet, at);
+      } = sandboxOf(id).grade(type, direction, planet, at);
       const waiting =
         wait === Infinity ? 'waiting for production' : wait > 0 ? `wait ~${wait} + ` : '';
       return ok(
@@ -162,7 +162,7 @@ server.registerTool(
   ({ session: id, action, planet }) => {
     try {
       return ok(
-        session(id).cancel(action, planet)
+        sandboxOf(id).cancel(action, planet)
           ? `cancelled [${action}]`
           : `nothing queued under [${action}]`,
       );
@@ -181,7 +181,7 @@ server.registerTool(
   },
   ({ session: id }) => {
     try {
-      const { ok } = session(id).replayCheck();
+      const { ok } = sandboxOf(id).replayCheck();
       return ok
         ? { content: [{ type: 'text' as const, text: 'ok: replay(genesis, log) ≡ live state' }] }
         : fail('MISMATCH: replay diverged from live state - determinism bug, please report');
@@ -200,7 +200,7 @@ server.registerTool(
   },
   ({ session: id }) => {
     try {
-      return ok(JSON.stringify(session(id).toJSON(), null, 2));
+      return ok(JSON.stringify(sandboxOf(id).toJSON(), null, 2));
     } catch (error) {
       return fail(error);
     }
@@ -216,10 +216,10 @@ server.registerTool(
   },
   ({ save }) => {
     try {
-      const gameSession = GameSession.fromJSON(JSON.parse(save) as SessionSave);
+      const sandbox = Sandbox.fromJSON(JSON.parse(save) as SandboxSave);
       const id = `s${++sessionCounter}`;
-      sessions.set(id, gameSession);
-      return ok(`session ${id}\n${gameSession.state()}`);
+      sandboxes.set(id, sandbox);
+      return ok(`session ${id}\n${sandbox.state()}`);
     } catch (error) {
       return fail(error);
     }

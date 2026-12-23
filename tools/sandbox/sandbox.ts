@@ -20,8 +20,8 @@ import { universe } from '../../src/app/engine/universe';
 import { actionID } from '../../src/app/engine/ids';
 import { EngineFactory, type EmpireEntity, type PhlameEntity } from '../../src/app/engine/factory';
 
-/** the kit's concrete v2 save: genesis + empire, replay-verifiable (ADR 0012/0018) */
-export type SessionSave = SaveJSON<ResourceIdentifier, PhelopmentIdentifier>;
+/** the sandbox's concrete v2 save: genesis + empire, replay-verifiable (ADR 0012/0018) */
+export type SandboxSave = SaveJSON<ResourceIdentifier, PhelopmentIdentifier>;
 
 export interface PhelopmentRow {
   type: PhelopmentIdentifier;
@@ -34,12 +34,12 @@ export interface PhelopmentRow {
 const SAVE_FOLDER = join('data', 'console');
 
 /**
- * GameSession - the MCP-agnostic core shared by the console REPL and the MCP server
+ * Sandbox - the MCP-agnostic core shared by the console REPL and the MCP server
  * (PLAN-MCP: "engine-ui reborn"). Deterministic: time only advances via advance()/
  * advanceTo(); a realtime driver (console --realtime) owns its own Zeitgeber.
  * Plays through the real M1 path: Empire.enqueue -> projection -> Phlame.update.
  */
-export class GameSession {
+export class Sandbox {
   private currentTick: TimeUnit;
   public empire: EmpireEntity;
 
@@ -53,12 +53,12 @@ export class GameSession {
     this.currentTick = tick;
   }
 
-  static create(name = 'Sandbox', planetID = `${name}-1`, tick: TimeUnit = 0): GameSession {
+  static create(name = 'Sandbox', planetID = `${name}-1`, tick: TimeUnit = 0): Sandbox {
     const genesis = universe.genesis(name, [planetID], tick);
-    return new GameSession(name, genesis, universe.birth(genesis), tick);
+    return new Sandbox(name, genesis, universe.birth(genesis), tick);
   }
 
-  static fromJSON(save: SessionSave): GameSession {
+  static fromJSON(save: SandboxSave): Sandbox {
     if (!universe.owns(save)) {
       throw new Error(
         `Phingerprint mismatch: save is from universe ${save.universe}, ` +
@@ -68,7 +68,7 @@ export class GameSession {
     const factory = new Injector().inject(EngineFactory);
     const empire = factory.createEmpire(save.empire);
     // name and tick are derived: the genesis names the empire, the snapshot carries its tick
-    return new GameSession(`${save.genesis.empire}`, save.genesis, empire, empire.lastTick);
+    return new Sandbox(`${save.genesis.empire}`, save.genesis, empire, empire.lastTick);
   }
 
   get tick(): TimeUnit {
@@ -205,7 +205,7 @@ export class GameSession {
     return this.planet(planetID).upcoming;
   }
 
-  /** Render the session state as plain text (console + MCP text content) */
+  /** Render the sandbox's state as plain text (console + MCP text content) */
   state(): string {
     const lines = [
       `Empire ${this.empire.id} @ tick ${this.currentTick} [universe ${this.phingerprint}]`,
@@ -240,8 +240,8 @@ export class GameSession {
     return lines.join('\n');
   }
 
-  toJSON(): SessionSave {
-    // the sandbox lab lives in the unobserved window (GameSession.rebase) - timewarp on
+  toJSON(): SandboxSave {
+    // the sandbox lab lives in the unobserved window (Sandbox.rebase) - timewarp on
     return universe.save(this.genesis, { timewarp: true }, this.empire);
   }
 
@@ -252,10 +252,10 @@ export class GameSession {
     return file;
   }
 
-  static async load(name: string): Promise<GameSession> {
+  static async load(name: string): Promise<Sandbox> {
     const file = join(SAVE_FOLDER, `${sanitize(name)}.json`);
-    const save = JSON.parse(await readFile(file, 'utf8')) as SessionSave;
-    return GameSession.fromJSON(save);
+    const save = JSON.parse(await readFile(file, 'utf8')) as SandboxSave;
+    return Sandbox.fromJSON(save);
   }
 }
 

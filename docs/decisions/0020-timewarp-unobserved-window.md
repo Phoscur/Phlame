@@ -1,7 +1,7 @@
 # 0020 — Timewarp: backdating into the unobserved window
 
 Status: accepted (2026-09; implemented the same day: `Empire.enqueue` guard, actions
-route clamp, client-side frontier, sandbox rebase in the kit)
+route clamp, client-side frontier, rebase in the sandbox)
 
 ## Context
 
@@ -14,7 +14,7 @@ actions route accepted the client's `at` verbatim. Three semantics resulted:
 - The **app** appended entries below earlier ticks without re-deriving state: the log
   was no longer `(tick, seq)`-ordered, `applyLog` sorts, so replay ≠ live — invisible
   only because app sessions carry no genesis to replay from.
-- The **kit** (console/MCP) rebased from genesis after a backdated order, but
+- The **sandbox** (console/MCP) rebased from genesis after a backdated order, but
   `Empire.seq` numbered from the _last row_, which a rebase reorders by tick: duplicate
   seqs (`1, 0, 1`, reproduced in the MCP sandbox) — the total order was gone.
 - The **slider's floor** was the last log entry or `0`, so a fresh empire could be
@@ -45,8 +45,8 @@ been displayed — echoes are "never believed" (ADR 0018), but the UI had shown 
   frontier. Corollary: the server must stay lazy on reads (no `update` on render), or
   the window closes — that is deliberate, not an omission.
 - **Rebase is single-player only — "sandbox" in both senses.** Today it lives in the
-  kit's timewarp lab: a backdated command is slotted into the log at its tick and the
-  state re-derived from genesis (`GameSession.rebase`) — replay ≡ live by
+  sandbox's timewarp lab: a backdated command is slotted into the log at its tick and the
+  state re-derived from genesis (`Sandbox.rebase`) — replay ≡ live by
   construction, retroactive collisions are the experiment. It becomes a game feature
   (the timewarp slider's genesis extension, behind the player's timewarp setting)
   once the save carries the genesis (persistence v2) — **two-phase**: the change is
