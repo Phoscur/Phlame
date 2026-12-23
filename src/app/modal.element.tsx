@@ -63,7 +63,8 @@ export class ModalElement extends HTMLElement {
   }
 
   updateVisibility() {
-    this.backdrop.classList.toggle('hidden', !this.hasAttribute('open'));
+    const renderedBackdrop = this.querySelector('.backdrop');
+    renderedBackdrop?.classList.toggle('hidden', !this.hasAttribute('open'));
   }
 
   open(event?: MouseEvent) {

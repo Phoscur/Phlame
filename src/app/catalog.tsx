@@ -1,11 +1,6 @@
 import { DOMInjector } from '@joist/di';
 import { render } from 'hono/jsx/dom';
-import {
-  catalog,
-  facelessElements,
-  openedOnceConnected,
-  type CatalogEntry,
-} from './catalog.registry';
+import { catalog, facelessElements, type CatalogEntry } from './catalog.registry';
 import { defineElements, elements } from './elements';
 
 export const previewWidths = [390, 1280, 2560] as const;
@@ -83,9 +78,6 @@ function main() {
 
   const root = document.getElementById('catalog')!;
   render(<Catalog />, root);
-  for (const element of root.querySelectorAll(`[${openedOnceConnected}]`)) {
-    element.setAttribute('open', '');
-  }
 
   root.addEventListener('change', (event) => {
     const target = event.target as HTMLElement;

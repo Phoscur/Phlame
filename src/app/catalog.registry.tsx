@@ -37,8 +37,6 @@ export interface CatalogEntry {
   states: readonly CatalogState[];
 }
 
-export const openedOnceConnected = 'data-catalog-open';
-
 export const facelessElements: ReadonlySet<string> = new Set([
   'debug-ctx',
   'zeit-ctx',
@@ -247,11 +245,7 @@ export const catalog: readonly CatalogEntry[] = [
         name: 'open',
         draw: () => (
           <div class="relative h-64 w-96 overflow-hidden transform-gpu">
-            <app-modal
-              text={t('app.logout')}
-              description={t('app.logout.description')}
-              {...{ [openedOnceConnected]: true }}
-            />
+            <app-modal text={t('app.logout')} description={t('app.logout.description')} open />
           </div>
         ),
       },

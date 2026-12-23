@@ -1,5 +1,5 @@
 ---
-status: open
+status: landed
 opened: 2026-12-22
 priority: P3
 writable:
@@ -7,7 +7,7 @@ writable:
   - src/app/modal.element.spec.ts
   - src/app/catalog.registry.tsx
   - src/app/catalog.tsx
-  - tests/catalog.spec.ts
+  - PLAN.md
   - docs/plans/modal-opens-before-it-connects.md
 ---
 
@@ -36,8 +36,17 @@ and removing `openedOnceConnected` from the catalog.
 
 ## Acceptance
 
-- [ ] A spec creates `app-modal` with `open`, connects it, and finds it open; without the guard the
+- [x] A spec creates `app-modal` with `open`, connects it, and finds it open; without the guard the
       spec throws.
-- [ ] The catalog has no `data-catalog-open` left, and `tests/catalog.spec.ts` still passes.
+- [x] The catalog has no `data-catalog-open` left, and `tests/catalog.spec.ts` still passes.
 
 ## Outcome
+
+`updateVisibility` acts only once the backdrop is rendered. `connectedCallback` renders it and then
+reads `open`, so an attribute set earlier takes effect at that moment. The catalog sets `open` like
+any other attribute, and `data-catalog-open` is gone.
+
+`modal.element.spec.ts` creates an open modal before connecting it, and one from page markup. Both
+threw without the guard. `tests/catalog.spec.ts` is unchanged and runs in CI.
+
+Left: `close()` on a modal that was never on the page still throws, and nothing calls it that way.
