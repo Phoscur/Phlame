@@ -370,8 +370,8 @@ The way to a game anyone can open, one ticket at a time, in this order:
 3. [The browser keeps the save](docs/archive/plans/browser-keeps-the-save.md), landed
 4. [Every component shows in a catalog](docs/archive/plans/components-show-in-a-catalog.md), landed: the
    base for a restyle
-5. [Pages serves the game](docs/plans/pages-serves-the-game.md), built, waits for Pages to be
-   switched on: from there on anyone can play
+5. [Pages serves the game](docs/archive/plans/pages-serves-the-game.md), landed: anyone can play at
+   <https://phoscur.github.io/Phlame/>
 6. [A cancel is a log entry](docs/archive/plans/cancel-is-a-log-entry.md), landed
 7. [A save leaves as a file](docs/archive/plans/save-leaves-and-comes-back.md), landed: two players can
    compare games
@@ -384,8 +384,8 @@ landed.
 - [x] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
       ([ticket](docs/archive/plans/browser-keeps-the-save.md))
-- [ ] Full static build deployed (GitHub Pages class hosting).
-      ([ticket](docs/plans/pages-serves-the-game.md))
+- [x] Full static build deployed (GitHub Pages class hosting).
+      ([ticket](docs/archive/plans/pages-serves-the-game.md))
 - [x] Component catalog: every element in every state on one page, the base for a restyle.
       ([ticket](docs/archive/plans/components-show-in-a-catalog.md))
 - [x] Save sharing v1: export and import as a JSON file. A URL waits for a real save's size.
