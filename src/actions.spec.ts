@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, vi, type MockInstance } from 'vite-plus/test';
 import { Hono } from 'hono';
 import { createActionsRoute } from './actions';
 import type { EmpireEnv } from './empire.middleware';
-import { ActionTypes } from '@phlame/engine';
+import { ActionTypes, QueueFull, TickObserved } from '@phlame/engine';
 import type { EngineService } from './engine.server';
 import { emptyEmpire } from './app/engine/universe';
 
@@ -21,28 +21,20 @@ function createApp(fakeEngine: EngineService, empire: unknown) {
 describe('actionsRoute', () => {
   let app: ReturnType<typeof createApp>;
   let fakeEngine: EngineService;
-  let mockEmpire: any;
-  let mockEntity: any;
+  let mockEmpire: ReturnType<typeof emptyEmpire>;
+  let mockEntity: (typeof mockEmpire.entities)[number];
+  let enqueue: MockInstance<typeof mockEmpire.enqueue>;
 
   beforeEach(() => {
-    mockEntity = {
-      id: '123',
-      upcoming: [],
-    };
-    mockEmpire = {
-      id: '42',
-      entity: vi.fn().mockImplementation((id: string) => {
-        if (id === '123') return mockEntity;
-        throw new Error(`Unknown entity: ${id}`);
-      }),
-      enqueue: vi.fn().mockReturnValue({
-        seq: 1,
-        tick: 100,
-        type: ActionTypes.UPDATE,
-        concerns: ['123'],
-        payload: { id: 'cmd-1', phelopmentID: 'farm', grade: 'up' },
-      }),
-    };
+    mockEmpire = emptyEmpire('42', '123');
+    mockEntity = mockEmpire.entity('123');
+    enqueue = vi.spyOn(mockEmpire, 'enqueue').mockReturnValue({
+      seq: 1,
+      tick: 100,
+      type: ActionTypes.UPDATE,
+      concerns: ['123'],
+      payload: { id: 'cmd-1', phelopmentID: 'farm', grade: 'up' },
+    });
     // deliberately NO `empire` property: handlers must use the context capture,
     // never the EngineService singleton (parallel requests swap it)
     fakeEngine = {
@@ -61,13 +53,13 @@ describe('actionsRoute', () => {
   });
 
   it('GET should return mapped upcoming actions', async () => {
-    mockEntity.upcoming = [
+    vi.spyOn(mockEntity, 'upcoming', 'get').mockReturnValue([
       {
         type: ActionTypes.UPDATE,
         concerns: { id: '123' },
         consequence: { at: 10, type: ActionTypes.UPDATE, payload: {} },
       },
-    ];
+    ]);
 
     const res = await app.request('/entities/123/actions');
     expect(res.status).toBe(200);
@@ -106,12 +98,7 @@ describe('actionsRoute', () => {
     expect(json.seq).toBe(1);
     expect(json.tick).toBe(100);
 
-    expect(mockEmpire.enqueue).toHaveBeenCalledWith(
-      ActionTypes.UPDATE,
-      command.payload,
-      [mockEntity],
-      100,
-    );
+    expect(enqueue).toHaveBeenCalledWith(ActionTypes.UPDATE, command.payload, [mockEntity], 100);
     expect(fakeEngine.saveSession).toHaveBeenCalledWith({
       sid: 'good-sid',
       empire: mockEmpire,
@@ -145,8 +132,8 @@ describe('actionsRoute', () => {
   });
 
   it('POST should return 409 when queue is full', async () => {
-    mockEmpire.enqueue.mockImplementationOnce(() => {
-      throw new Error('Queue is full');
+    enqueue.mockImplementationOnce(() => {
+      throw new QueueFull(5, 5);
     });
 
     const command = {
@@ -175,34 +162,24 @@ describe('actionsRoute', () => {
   it('POST orders at a backdated client tick - the engine guards the frontier (ADR 0020)', async () => {
     const res = await post(90);
     expect(res.status).toBe(201);
-    expect(mockEmpire.enqueue).toHaveBeenCalledWith(
-      ActionTypes.UPDATE,
-      expect.anything(),
-      [mockEntity],
-      90,
-    );
+    expect(enqueue).toHaveBeenCalledWith(ActionTypes.UPDATE, expect.anything(), [mockEntity], 90);
   });
 
   it('POST clamps a client tick ahead of the server timeline to the server tick', async () => {
     const res = await post(150);
     expect(res.status).toBe(201);
-    expect(mockEmpire.enqueue).toHaveBeenCalledWith(
-      ActionTypes.UPDATE,
-      expect.anything(),
-      [mockEntity],
-      100,
-    );
+    expect(enqueue).toHaveBeenCalledWith(ActionTypes.UPDATE, expect.anything(), [mockEntity], 100);
   });
 
   it('POST should return 400 for a tick that is not a whole, positive number', async () => {
     expect((await post(99.5)).status).toBe(400);
     expect((await post(-1)).status).toBe(400);
-    expect(mockEmpire.enqueue).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('POST should return 409 when the empire refuses to backdate', async () => {
-    mockEmpire.enqueue.mockImplementationOnce(() => {
-      throw new Error('Cannot backdate to tick 50: tick 80 is observed');
+    enqueue.mockImplementationOnce(() => {
+      throw new TickObserved(50, 80);
     });
     const res = await post(50);
     expect(res.status).toBe(409);

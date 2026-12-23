@@ -3,6 +3,7 @@ import type { PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
 import { Action, ActionType, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
 import { Economy } from './Economy';
+import { NotCancellable, QueueFull } from './Order';
 
 export interface PhlameJSON<
   ResourceType extends ResourceIdentifier,
@@ -170,7 +171,7 @@ export class Phlame<
   add(action: Action<ActionType>) {
     const slots = this.queueSlots;
     if (this.upcoming.length >= slots) {
-      throw new Error(`Queue is full (${this.upcoming.length}/${slots})`);
+      throw new QueueFull(this.upcoming.length, slots);
     }
     this.actions.push(action);
     if (!this.echoOf(actionID(action), 'completed')) this.open.push(action);
@@ -186,10 +187,10 @@ export class Phlame<
   cancel(actionId: string) {
     const action = this.upcoming.find((a) => actionID(a) === actionId);
     if (!action) {
-      throw new Error(`Cannot cancel [${actionId}]: not queued`);
+      throw new NotCancellable(actionId, 'not queued');
     }
     if (this.echoOf(actionId, 'started')) {
-      throw new Error(`Cannot cancel [${actionId}]: already building (refunds are M2 work)`);
+      throw new NotCancellable(actionId, 'already building (refunds are M2 work)');
     }
     this.echo(action, 'cancelled', this.tick);
     return this;

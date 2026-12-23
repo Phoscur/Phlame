@@ -1,5 +1,5 @@
 import { inject, injectable, StaticToken } from '@joist/di';
-import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
+import type { ID, LogEntryJSON, OrderCommand } from '@phlame/engine';
 import { parseSave, SessionCorruptError, type PhlameSave } from '../../save-store';
 import { Debug } from '../debug.element';
 import {
@@ -17,7 +17,7 @@ import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
 import { empireID, generateID, phlameID } from './ids';
-import { EmpireService, type OrderCommand, type OrderPort } from './services';
+import { EmpireService, type OrderPort } from './services';
 import { emptyEmpire, universe } from './universe';
 
 /** a browser holds one save per game; the id is the store's key, not a secret */
@@ -156,12 +156,7 @@ export class BrowserSession implements OrderPort, SaveFiles {
     if (empire.id !== empireId) {
       throw new Error(`Empire mismatch: ${empire.id} is stored, not ${empireId}`);
     }
-    const planet = empire.entity(planetId);
-    const at = Math.min(command.at, this.time.tick);
-    const entry =
-      command.type === 'cancel'
-        ? empire.cancel(command.payload.action, planet, at)
-        : empire.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
+    const entry = empire.order(planetId, command, this.time.tick);
     await this.#saves().save(BROWSER_SID, { ...save, empire: empire.toJSON() });
     this.#seen = this.#saves().textOf(BROWSER_SID);
     return entry;
