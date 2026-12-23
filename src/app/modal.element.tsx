@@ -44,8 +44,8 @@ export class ModalElement extends HTMLElement {
 
     this.innerHTML = `
       <button class="open-modal w-full h-full">${text}</button>
-      <div class="backdrop hidden fixed top-0 left-0 w-full h-full bg-black/50 justify-center items-center">
-        <div class="modal bg-slate-900 text-grey-300 p-5 rounded shadow-md w-auto max-w-sm">
+      <div class="backdrop hidden fixed top-0 left-0 w-full h-full bg-veil justify-center items-center">
+        <div class="modal bg-panel text-ink p-5 rounded shadow-md w-auto max-w-sm">
           <h3>${text}</h3>
           <p>${description}</p>
           <div class="actions flex justify-end mt-5">

@@ -9,33 +9,17 @@ for humans. Decision background: [ADR 0017](./decisions/0017-keep-tailwind-domai
   [`src/app/styles.css`](../src/app/styles.css) — there is no `tailwind.config.js`.
 - No inline `style=` attributes. No new CSS files: if a utility can't express it,
   add a rule to `styles.css` (and question the need first).
-- Dark theme only. Design against the `slate-950` page background; do **not** use
-  `dark:` variants — there is no light theme (yet, see PLAN.md).
+- Every colour has a night and a day value, so do **not** use `dark:` variants.
 
 ## Color rules (binding)
 
-Chromatic colors go through the **domain tokens** only. The raw palettes (`red-*`,
-`blue-*`, `orange-*`, `yellow-*`, …) exist in `styles.css` solely to feed these tokens —
-never use them directly in app markup.
+Colours go through the tokens in `styles.css`, used as normal Tailwind utilities: `bg-panel`,
+`text-muted`, `ring-edge`. The [design guide](./design-guide.md#colour) says what each one is for
+and which may lie on which. There are no raw palettes: a class such as `bg-blue-800` does nothing,
+and `colours.spec.ts` names it. Icons use `currentColor` or a `fill-*` token, never a hex value.
 
-| Token classes                                                 | Meaning                                          |
-| ------------------------------------------------------------- | ------------------------------------------------ |
-| `metallic`, `metallic-dark`                                   | metallic resource (icons, amounts)               |
-| `crystalline`, `crystalline-dark`, `crystalline-light`        | crystalline resource (`-light` for text on dark) |
-| `liquid`, `liquid-dark`                                       | liquid resource                                  |
-| `energy`, `energy-primary`, `energy-secondary`, `energy-dark` | energy                                           |
-| `bg`                                                          | page background (`slate-950`)                    |
-
-Used as normal Tailwind color utilities: `text-crystalline`, `bg-liquid-dark`,
-`border-energy`, etc.
-
-Neutrals are used directly:
-
-- **Surfaces**: `slate` scale — page `bg`, panels `slate-900`, raised elements `slate-800`.
-- **Text & icons**: `gray` scale — default `gray-300`, muted `gray-400`/`gray-500`.
-
-Need a new semantic color? Add a token to `@theme` in `styles.css` first, then use it —
-don't inline a palette color as a one-off.
+Need a new semantic color? Add it to `styles.css` with both values, and its role and pairs to the
+guide. The spec asks for all of them.
 
 ## Spacing, sizing, type
 
@@ -77,17 +61,17 @@ Copy these instead of inventing new variants.
 
 ```html
 <button
-  class="w-30 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-600
+  class="w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus
   font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
 ></button>
 ```
 
-**Dropdown panel**: `hidden z-10 rounded-lg shadow-gray-100 bg-gray-700`, items
-`w-full py-2 hover:bg-gray-600`.
+**Dropdown panel**: `hidden z-10 rounded-lg bg-panel ring-1 ring-edge`, items
+`w-full py-2 hover:bg-hover`.
 
 **Modal** (see `modal.element.tsx`): backdrop
-`hidden fixed top-0 left-0 w-full h-full bg-black/50 justify-center items-center`,
-panel `bg-slate-900 p-5 rounded shadow-md w-auto max-w-sm`.
+`hidden fixed top-0 left-0 w-full h-full bg-veil justify-center items-center`,
+panel `bg-panel text-ink p-5 rounded shadow-md w-auto max-w-sm`.
 
 ## Non-negotiables from CLAUDE.md that touch UI
 

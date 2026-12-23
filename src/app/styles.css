@@ -2,100 +2,63 @@
 @import 'tailwindcss/preflight' layer(base);
 @import 'tailwindcss/utilities' layer(utilities);
 
+/* light-dark(day, night): the element's color-scheme picks one. Roles: docs/design-guide.md */
+@theme static {
+  --color-ground: light-dark(#f4f2e9, #101820);
+  --color-panel: light-dark(#fffef6, #18242f);
+  --color-queue: light-dark(#dfe7dd, #1d2b36);
+  --color-paid: light-dark(#e8e4cf, #352d2b);
+  --color-hover: light-dark(#d3e5e0, #30484f);
+  --color-veil: light-dark(#12262d80, #00000080);
+
+  --color-ink: light-dark(#192f37, #f1f1e5);
+  --color-muted: light-dark(#475b62, #b6c2c5);
+  --color-rule: light-dark(#b3bdb8, #475761);
+  --color-edge: light-dark(#64787d, #84979d);
+
+  --color-action: light-dark(#184f55, #b1dedb);
+  --color-on-action: light-dark(#ffffff, #12262d);
+  --color-accent: light-dark(#873f1b, #ffcb91);
+  --color-short: light-dark(#873f1b, #ffbc8f);
+  --color-focus: light-dark(#005c92, #96e6ff);
+
+  --color-metallic: light-dark(#81432b, #f0b895);
+  --color-crystalline: light-dark(#4e497d, #c4c3fa);
+  --color-liquid: light-dark(#215d56, #94d4cc);
+  --color-energy: light-dark(#744c12, #f5d385);
+
+  --color-on-picture: light-dark(#f1f1e5, #f1f1e5);
+  --color-on-picture-muted: light-dark(#b6c2c5, #b6c2c5);
+}
+
+:root {
+  color-scheme: dark;
+}
+:root[data-appearance='day'] {
+  color-scheme: light;
+}
+:root[data-appearance='system'] {
+  color-scheme: light dark;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}
+
 @theme {
   --font-display: 'Satoshi', 'sans-serif';
-
-  /* wow beautiful tailwind 4 test colors */
-  --color-neon-pink: oklch(71.7% 0.25 360);
-  --color-neon-lime: oklch(91.5% 0.258 129);
-  --color-neon-cyan: oklch(91.3% 0.139 195.8);
 
   --breakpoint-3xl: 1920px; /* 1080p */
   --breakpoint-4xl: 2560px; /* 1440p */
   --breakpoint-5xl: 3840px; /* UHD (almost 4K) */
   --breakpoint-6xl: 5120px; /* 5K */
   --breakpoint-7xl: 7680px; /* 8K */
-
-  --color-bg: var(--color-slate-950);
-  /* default font-color: var(--color-gray-300); */
-
-  /* colors used in icons */
-  --color-metallic: var(--color-gray-400);
-  --color-metallic-dark: var(--color-gray-700);
-
-  /* this is actually neutral but named grey instead - don't need so many greys (yet) */
-  --color-gray-50: #fafafa;
-  --color-gray-100: #f5f5f5;
-  --color-gray-200: #e5e5e5;
-  --color-gray-300: #d4d4d4;
-  --color-gray-400: #a3a3a3;
-  --color-gray-500: #737373;
-  --color-gray-600: #525252;
-  --color-gray-700: #404040;
-  --color-gray-800: #262626;
-  --color-gray-900: #171717;
-  --color-gray-950: #0a0a0a;
-
-  --color-crystalline: var(--color-red-700);
-  --color-crystalline-dark: var(--color-red-950);
-  /* readable text on crystalline-dark surfaces (red-700 on red-950 fails contrast) */
-  --color-crystalline-light: var(--color-red-400);
-
-  --color-red-50: #fef2f2;
-  --color-red-100: #fee2e2;
-  --color-red-200: #fecaca;
-  --color-red-300: #fca5a5;
-  --color-red-400: #f87171;
-  --color-red-500: #ef4444;
-  --color-red-600: #dc2626;
-  --color-red-700: #b91c1c;
-  --color-red-800: #991b1b;
-  --color-red-900: #7f1d1d;
-  --color-red-950: #450a0a;
-
-  --color-liquid: var(--color-blue-500);
-  --color-liquid-dark: var(--color-blue-950);
-
-  --color-blue-50: #eff6ff;
-  --color-blue-100: #dbeafe;
-  --color-blue-200: #bfdbfe;
-  --color-blue-300: #93c5fd;
-  --color-blue-400: #60a5fa;
-  --color-blue-500: #3b82f6;
-  --color-blue-600: #2563eb;
-  --color-blue-700: #1d4ed8;
-  --color-blue-800: #1e40af;
-  --color-blue-900: #1e3a8a;
-  --color-blue-950: #172554;
-
-  --color-energy: var(--color-orange-600);
-  --color-energy-primary: var(--color-yellow-400);
-  --color-energy-secondary: var(--color-orange-400);
-  --color-energy-dark: var(--color-orange-900);
-
-  --color-orange-50: #fff7ed;
-  --color-orange-100: #ffedd5;
-  --color-orange-200: #fed7aa;
-  --color-orange-300: #fdba74;
-  --color-orange-400: #fb923c;
-  --color-orange-500: #f97316;
-  --color-orange-600: #ea580c;
-  --color-orange-700: #c2410c;
-  --color-orange-800: #9a3412;
-  --color-orange-900: #7c2d12;
-  --color-orange-950: #431407;
-
-  --color-yellow-50: #fefce8;
-  --color-yellow-100: #fef9c3;
-  --color-yellow-200: #fef08a;
-  --color-yellow-300: #fde047;
-  --color-yellow-400: #facc15;
-  --color-yellow-500: #eab308;
-  --color-yellow-600: #ca8a04;
-  --color-yellow-700: #a16207;
-  --color-yellow-800: #854d0e;
-  --color-yellow-900: #713f12;
-  --color-yellow-950: #422006;
 
   /* }
 =========================================================================
@@ -113,80 +76,6 @@
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
-
-  /* Colors */
-  --color-black: #000;
-  --color-white: #fff;
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
-  /* Removed: gray, neutral=gray, zinc, stone */
-  /* Removed: amber */
-  --color-lime-50: #f7fee7;
-  --color-lime-100: #ecfccb;
-  --color-lime-200: #d9f99d;
-  --color-lime-300: #bef264;
-  --color-lime-400: #a3e635;
-  --color-lime-500: #84cc16;
-  --color-lime-600: #65a30d;
-  --color-lime-700: #4d7c0f;
-  --color-lime-800: #3f6212;
-  --color-lime-900: #365314;
-  --color-lime-950: #1a2e05;
-  --color-green-50: #f0fdf4;
-  --color-green-100: #dcfce7;
-  --color-green-200: #bbf7d0;
-  --color-green-300: #86efac;
-  --color-green-400: #4ade80;
-  --color-green-500: #22c55e;
-  --color-green-600: #16a34a;
-  --color-green-700: #15803d;
-  --color-green-800: #166534;
-  --color-green-900: #14532d;
-  --color-green-950: #052e16;
-  --color-emerald-50: #ecfdf5;
-  --color-emerald-100: #d1fae5;
-  --color-emerald-200: #a7f3d0;
-  --color-emerald-300: #6ee7b7;
-  --color-emerald-400: #34d399;
-  --color-emerald-500: #10b981;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #047857;
-  --color-emerald-800: #065f46;
-  --color-emerald-900: #064e3b;
-  --color-emerald-950: #022c22;
-  /* Removed: teal, cyan */
-  --color-sky-50: #f0f9ff;
-  --color-sky-100: #e0f2fe;
-  --color-sky-200: #bae6fd;
-  --color-sky-300: #7dd3fc;
-  --color-sky-400: #38bdf8;
-  --color-sky-500: #0ea5e9;
-  --color-sky-600: #0284c7;
-  --color-sky-700: #0369a1;
-  --color-sky-800: #075985;
-  --color-sky-900: #0c4a6e;
-  --color-sky-950: #082f49;
-  --color-indigo-50: #eef2ff;
-  --color-indigo-100: #e0e7ff;
-  --color-indigo-200: #c7d2fe;
-  --color-indigo-300: #a5b4fc;
-  --color-indigo-400: #818cf8;
-  --color-indigo-500: #6366f1;
-  --color-indigo-600: #4f46e5;
-  --color-indigo-700: #4338ca;
-  --color-indigo-800: #3730a3;
-  --color-indigo-900: #312e81;
-  --color-indigo-950: #1e1b4b;
-  /* Removed: violet, purple, fuchsia, pink, rose ... https://tailwindcss.com/docs/customizing-colors
 
   /* Animations */
   --animate-spin: spin 1s linear infinite;

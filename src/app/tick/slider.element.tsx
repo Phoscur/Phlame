@@ -11,14 +11,14 @@ export const Slider = () => (
         id="tick-range"
         type="range"
         value="100"
-        class="tickRange w-full h-2 mt-4 lg:mt-10 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+        class="tickRange w-full h-2 mt-4 lg:mt-10 bg-edge rounded-lg appearance-none cursor-pointer"
       />
-      <div class="block text-center mt-2 text-sm font-medium text-gray-300">
+      <div class="block text-center mt-2 text-sm font-medium">
         <span class="tick p-2" style="transition: --tick 1s">
           [-1]
         </span>
         <button
-          class="playPause w-30 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-600 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
+          class="playPause w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
           type="button"
         >
           PlayPause

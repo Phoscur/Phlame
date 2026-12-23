@@ -29,7 +29,7 @@ interface SessionDropdownProps {
   saves?: { exportSave: () => void; chooseFile: () => void; importFile: () => void };
 }
 
-const menuItem = 'w-full px-4 py-2 hover:bg-gray-600';
+const menuItem = 'w-full px-4 py-2 hover:bg-hover';
 
 export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
   return (
@@ -37,7 +37,7 @@ export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
       <button
         id="sessionDropdown"
         data-dropdown-toggle="dropdown"
-        class="w-30 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-600 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
+        class="w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
         type="button"
       >
         {t('app.session')}{' '}
@@ -58,7 +58,7 @@ export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
         </svg>
       </button>
 
-      <div id="dropdown" class="hidden z-10 rounded-lg shadow-gray-100 bg-gray-700">
+      <div id="dropdown" class="hidden z-10 rounded-lg bg-panel ring-1 ring-edge">
         <ul class="py-2 text-sm" aria-labelledby="sessionDropdown">
           {saves && (
             <>
@@ -77,7 +77,7 @@ export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
                   class="hidden"
                   onChange={saves.importFile}
                 />
-                <p role="alert" class="save-refusal hidden max-w-48 px-4 py-2 text-energy"></p>
+                <p role="alert" class="save-refusal hidden max-w-48 px-4 py-2 text-accent"></p>
                 <div class="save-question"></div>
               </li>
             </>
@@ -88,7 +88,7 @@ export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
               description={t(saves ? 'save.logout.description' : 'app.logout.description')}
               name="logout"
               onSubmit={logout}
-              class="w-full hover:bg-gray-600"
+              class="w-full hover:bg-hover"
             />
           </li>
         </ul>
