@@ -1,9 +1,7 @@
 ---
-status: blocked
+status: open
 opened: 2026-12-19
 priority: P2
-blocked-by:
-  - browser-keeps-the-save
 writable:
   - src/app/session.element.tsx
   - src/app/i18n.ts

@@ -77,4 +77,4 @@ passed on the first push (PR 111). Nothing went wrong.
 
 The schema checks entities only for being objects; the engine rebuilds them and dev/test
 verify them by replay. `zeit.json` still loads with a cast. Next: the localStorage backend
-([browser-keeps-the-save](../../plans/browser-keeps-the-save.md)).
+([browser-keeps-the-save](browser-keeps-the-save.md)).

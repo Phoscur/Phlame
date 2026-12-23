@@ -31,7 +31,7 @@ export function App({ t, empire, tick, timeMS, language, environment, sessionLos
             <ph-tick-slider />
           </div>
           {sessionLost && (
-            <div class="mx-auto mt-4 max-w-xl rounded-lg bg-slate-900 px-4 py-3 text-sm text-gray-300 ring-1 ring-energy">
+            <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-slate-900 px-4 py-3 text-sm text-gray-300 ring-1 ring-energy">
               {t('session.lost.hint')}
             </div>
           )}
@@ -184,6 +184,7 @@ export class AppElement extends HTMLElement {
         timeMS={timeMS}
         language={newValue as Language}
         environment={environment}
+        sessionLost={this.querySelector('.session-lost') !== null}
       />,
       this,
     );

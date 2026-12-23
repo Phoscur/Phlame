@@ -33,6 +33,22 @@ function esbuildDecorators(): Plugin {
   };
 }
 
+/**
+ * `--mode static` builds the game that plays without a server (ADR 0010): src/app/main.ts
+ * reads the mode, this plugin gives it a folder of its own and fills the page's title in.
+ */
+function staticGame(): Plugin {
+  return {
+    name: 'static-game',
+    apply: (_config, { mode }) => mode === 'static',
+    config: () => ({
+      appType: 'mpa', // `preview` answers 404 for a missing file instead of the game's page
+      build: { outDir: path.resolve('dist/static') },
+    }),
+    transformIndexHtml: (html) => html.replace('<!-- inject title here -->', 'Phlame'),
+  };
+}
+
 export default defineConfig({
   fmt: {
     printWidth: 100,
@@ -74,13 +90,14 @@ export default defineConfig({
   },
 
   preview: {
-    // this is still pretty useless, as it's missing a (mockup or hono) server
+    // useful for the static build only (`npm run preview:static`): no hono server here
     port: 4300,
     host: 'localhost',
   },
 
   plugins: [
     esbuildDecorators(),
+    staticGame(),
     tailwindcss(),
     devServer({
       entry: path.resolve('src/server.ts'),

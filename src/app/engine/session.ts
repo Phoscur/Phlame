@@ -1,0 +1,171 @@
+import { inject, injectable, StaticToken } from '@joist/di';
+import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
+import { SessionCorruptError, type PhlameSave } from '../../save-store';
+import { Debug } from '../debug.element';
+import { BrowserSaveStore } from '../save-store.browser';
+import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
+import { type EmpireEntity, EngineFactory } from './factory';
+import { empireID, generateID, phlameID } from './ids';
+import { phormulae } from './phelopments';
+import {
+  emptyEmpire,
+  fromGenesis,
+  genesisFor,
+  type OrderCommand,
+  type OrderPort,
+} from './services';
+
+/** a browser holds one save per game; the id is the store's key, not a secret */
+export const BROWSER_SID = 'current';
+
+/** shows what is stored now, after another tab changed it */
+export const SHOW_ANEW = new StaticToken<() => void>(
+  'ShowAnew',
+  () => () => window.location.reload(),
+);
+
+export interface StartedSession extends Zeit {
+  empire: EmpireEntity;
+  /** the stored save could not be loaded: it stays where it is until the player logs out */
+  sessionLost: boolean;
+}
+
+/**
+ * The static build's counterpart of `EngineService` and the actions route (ADR 0010).
+ * The stored empire stays as lazy as the server's: it only advances when a command is
+ * ordered, so the observed frontier (ADR 0020) means the same in both.
+ * Other tabs play the same save: whatever reads and then writes it does so under the store's
+ * lock, and compares it with the text this page has seen.
+ * Not part of the engine barrel: it brings zod, which the served client does without.
+ */
+@injectable()
+export class BrowserSession implements OrderPort {
+  #logger = inject(Debug);
+  #saves = inject(BrowserSaveStore);
+  #engine = inject(EngineFactory);
+  #zeit = inject(Zeitgeber);
+  #showAnew = inject(SHOW_ANEW);
+  /** the stored text this page shows, null after it dropped the save */
+  #seen: string | null = null;
+
+  /** the browser's clock on the timeline a server without a zeit.json starts at: tick 0 at the epoch */
+  get time(): Zeit {
+    const { timeSource, msPerTick } = this.#zeit();
+    const tick = Math.floor(timeSource() / msPerTick);
+    return { tick, timeMS: tick * msPerTick };
+  }
+
+  /** Load the stored empire, or birth one if nothing is stored */
+  start(): Promise<StartedSession> {
+    return this.#saves().exclusively(BROWSER_SID, async () => {
+      const time = this.time;
+      try {
+        const stored = await this.#saves().exists(BROWSER_SID);
+        const { empire } = stored ? await this.#load() : await this.#birth(time.tick);
+        return { ...time, empire, sessionLost: false };
+      } catch (e) {
+        this.#logger().log('[ERROR] Failed to load the stored save', e);
+        const empire = emptyEmpire('Preset', 'defaultPhlame', time.tick);
+        return { ...time, empire, sessionLost: true };
+      } finally {
+        this.#seen = this.#saves().textOf(BROWSER_SID);
+      }
+    });
+  }
+
+  /**
+   * Show the page anew whenever another tab changed the save. It cannot loop: `storage` only
+   * fires in the other tabs, and a page that finds a save shows it without writing.
+   */
+  watch() {
+    const catchUp = () =>
+      void this.#saves().exclusively(BROWSER_SID, async () => {
+        if (this.#changedElsewhere) this.#showAnew()();
+      });
+    window.addEventListener('storage', catchUp);
+    // a page the browser kept for the back button heard nothing meanwhile
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) catchUp();
+    });
+    catchUp(); // the time since start()
+  }
+
+  get #changedElsewhere(): boolean {
+    return this.#saves().textOf(BROWSER_SID) !== this.#seen;
+  }
+
+  /** the same rules as `POST /empires/:eid/entities/:id/actions`, see src/actions.ts */
+  order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
+    return this.#saves().exclusively(BROWSER_SID, async () => {
+      const changedElsewhere = this.#changedElsewhere;
+      try {
+        return await this.#order(empireId, planetId, command);
+      } finally {
+        // the page can only project the answer onto the save it knew
+        if (changedElsewhere) this.#showAnew()();
+      }
+    });
+  }
+
+  async #order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
+    const { save, empire } = await this.#load();
+    if (empire.id !== empireId) {
+      throw new Error(`Empire mismatch: ${empire.id} is stored, not ${empireId}`);
+    }
+    const planet = empire.entity(planetId);
+    const at = Math.min(command.at, this.time.tick);
+    const entry =
+      command.type === 'cancel'
+        ? empire.cancel(command.payload.action, planet, at)
+        : empire.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
+    await this.#saves().save(BROWSER_SID, { ...save, empire: empire.toJSON() });
+    this.#seen = this.#saves().textOf(BROWSER_SID);
+    return entry;
+  }
+
+  /**
+   * Drop the save this page shows for good. One that another tab changed or began stays: the
+   * player confirmed without having seen it. Either way the page has to be shown anew.
+   */
+  logout(): Promise<void> {
+    return this.#saves().exclusively(BROWSER_SID, async () => {
+      if (this.#changedElsewhere) return;
+      await this.#saves().remove(BROWSER_SID);
+      this.#seen = null;
+    });
+  }
+
+  async #birth(tick: number): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
+    const stem = generateID();
+    const genesis = genesisFor(empireID(stem), [phlameID(stem)], tick);
+    const empire = fromGenesis(genesis);
+    const save: PhlameSave = {
+      version: 2,
+      universe: phormulae.phingerprint,
+      genesis,
+      settings: { timewarp: false },
+      empire: empire.toJSON(),
+    };
+    await this.#saves().save(BROWSER_SID, save);
+    return { save, empire };
+  }
+
+  /** @throws NotFoundError | SessionCorruptError | SaveSchemaError, see save-store.ts */
+  async #load(): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
+    const save = await this.#saves().load(BROWSER_SID);
+    if (save.universe !== phormulae.phingerprint) {
+      throw new SessionCorruptError(`The stored save is from another universe: ${save.universe}`);
+    }
+    if (!save.empire.entities.length) {
+      throw new SessionCorruptError('The stored save holds no planet');
+    }
+    try {
+      // the schema leaves entities to the engine: catch a throwaway copy up to now, so that
+      // a save it cannot play is refused here and not by the first tick on the page
+      this.#engine().createEmpire(save.empire).update(this.time.tick);
+    } catch (e) {
+      throw new SessionCorruptError(`The stored save cannot be played: ${e}`);
+    }
+    return { save, empire: this.#engine().createEmpire(save.empire) };
+  }
+}

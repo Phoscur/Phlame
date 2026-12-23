@@ -1,0 +1,219 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { test as base, expect, type Page, type TestInfo } from '@playwright/test';
+
+/* The static build (`npm run build:static`) under a sub-path, from a plain file server:
+ * playwright.config.ts builds and serves it. */
+const game = 'http://localhost:4300/Phlame/';
+const buildFolder = 'dist/static';
+
+function isStaticFile(method: string, address: string): boolean {
+  const { origin, pathname } = new URL(address);
+  if (method !== 'GET' || !`${origin}${pathname}`.startsWith(game)) return false;
+  const file = pathname.slice(new URL(game).pathname.length) || 'index.html';
+  return existsSync(join(buildFolder, file));
+}
+
+const test = base.extend<{ staticFilesOnly: void }>({
+  staticFilesOnly: [
+    async ({ page }, use) => {
+      const others: string[] = [];
+      page.on('request', (request) => {
+        const address = request.url();
+        if (/^(data|blob|about):/.test(address)) return;
+        if (!isStaticFile(request.method(), address)) others.push(`${request.method()} ${address}`);
+      });
+      await use();
+      expect(others, 'requests that are not for a static file').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const planet = (page: Page) => page.getByRole('heading', { name: 'Planet', exact: true });
+const queue = (page: Page) => page.locator('.buildingQueue li');
+const upgrade = (page: Page) => page.getByRole('button', { name: 'Upgrade' }).first();
+const lostHint = (page: Page) => page.getByText(/Logout to start a fresh one/);
+
+async function metal(page: Page) {
+  const row = page.locator('ph-resources');
+  const amount = await row.locator('.resource-amount').first().textContent();
+  const rate = await row.locator('.resource-rate').first().textContent();
+  const unit = amount!.endsWith('K') ? 1000 : 1;
+  return { amount: Math.round(parseFloat(amount!) * unit), rate: Number(rate) };
+}
+
+/** for the reviewer: attached to the test in the playwright-report artifact */
+async function picture(page: Page, testInfo: TestInfo, name: string) {
+  const body = await page.screenshot({ fullPage: true });
+  await testInfo.attach(name, { body, contentType: 'image/png' });
+}
+
+async function logout(page: Page) {
+  await page.getByRole('button', { name: 'Session' }).click();
+  await page.locator('app-session .open-modal').click();
+  await page.locator('app-session .submit').click();
+}
+
+/** a whole tick on the timeline, so that elapsed seconds are elapsed ticks */
+const start = new Date('2026-12-24T18:00:00Z');
+const tick = 10_000;
+
+test('a new player upgrades a mine, leaves, and finds it where the ticks put it', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install({ time: start });
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+
+  await upgrade(page).click();
+  await expect(queue(page).filter({ hasText: 'Level 2 (in 4 ticks)' })).toBeVisible();
+  // the build fetches its cost with the first tick
+  await page.clock.fastForward(tick);
+  await expect(queue(page).filter({ hasText: 'Level 2 (in 3 ticks)' })).toBeVisible();
+  const building = await metal(page);
+  expect(building.amount).toBeLessThan(10_000);
+  expect(building.rate).toBeGreaterThan(0);
+
+  await page.goto('about:blank');
+  await page.clock.fastForward(2 * tick);
+  await page.goto(game);
+  await expect(queue(page).filter({ hasText: 'Level 2 (in 1 tick)' })).toBeVisible();
+  expect((await metal(page)).amount).toBe(building.amount + 2 * building.rate);
+  await picture(page, testInfo, 'the game from static files');
+
+  await page.goto('about:blank');
+  await page.clock.fastForward(3 * tick);
+  await page.goto(game);
+  await expect(
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
+  ).toBeVisible();
+  await expect(queue(page)).toHaveCount(0);
+  const built = await metal(page);
+  expect(built.rate).toBeGreaterThan(building.rate);
+  expect(built.amount).toBe(building.amount + 3 * building.rate + 2 * built.rate);
+});
+
+test('a cancelled build stays cancelled after a reload', async ({ page }) => {
+  await page.goto(game);
+  await upgrade(page).click();
+  await expect(queue(page)).toHaveCount(1);
+  await upgrade(page).click();
+  await expect(queue(page)).toHaveCount(2);
+  await queue(page).last().getByRole('button', { name: 'Cancel' }).click();
+  await expect(queue(page)).toHaveCount(1);
+
+  await page.reload();
+  await expect(planet(page)).toBeVisible();
+  await expect(queue(page)).toHaveCount(1);
+});
+
+test('logout drops the save once it is confirmed, and a new game begins', async ({ page }) => {
+  await page.goto(game);
+  const empire = page.locator('empire-ctx');
+  const first = await empire.getAttribute('id');
+  await page.reload();
+  await expect(empire).toHaveAttribute('id', first!);
+
+  await logout(page);
+  await expect(empire).not.toHaveAttribute('id', first!);
+  await expect(empire).toHaveAttribute('id', /^E-/);
+});
+
+/** a tab that has not heard yet what the others wrote */
+const hearNothing = () =>
+  window.addEventListener('storage', (event) => event.stopImmediatePropagation());
+
+test('two tabs that order at once lose no order', async ({ page, context }) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.addInitScript(hearNothing);
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+
+  // this tab takes a second between reading the save and writing it
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      write.call(this, 'writing', 'yes');
+      const end = performance.now() + 1000;
+      while (performance.now() < end);
+      write.call(this, key, value);
+    };
+  });
+  const first = upgrade(page).click();
+  await other.waitForFunction(() => localStorage.getItem('writing') === 'yes');
+  await Promise.all([first, upgrade(other).click()]);
+
+  for (const tab of [page, other]) await expect(queue(tab)).toHaveCount(2);
+  await other.reload();
+  await expect(queue(other)).toHaveCount(2);
+});
+
+test('an order shows in the other tab, which alone is loaded again', async ({ page, context }) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+  const loads = { page: 0, other: 0 };
+  page.on('load', () => loads.page++);
+  other.on('load', () => loads.other++);
+
+  await upgrade(page).click();
+  await expect(queue(other)).toHaveCount(1);
+  await upgrade(page).click();
+  await expect(queue(other)).toHaveCount(2);
+  await expect(queue(page)).toHaveCount(2);
+  await expect.poll(() => loads).toEqual({ page: 0, other: 2 });
+});
+
+test('a stale logout keeps the empire another tab began', async ({ page, context }) => {
+  await page.addInitScript(hearNothing);
+  await page.goto(game);
+  const empire = (tab: Page) => tab.locator('empire-ctx');
+  const first = (await empire(page).getAttribute('id'))!;
+  const other = await context.newPage();
+  await other.goto(game);
+  await expect(empire(other)).toHaveAttribute('id', first);
+  await logout(other);
+  await expect(empire(other)).not.toHaveAttribute('id', first);
+  const second = (await empire(other).getAttribute('id'))!;
+  await expect(empire(page)).toHaveAttribute('id', first);
+
+  await logout(page);
+  await expect(empire(page)).toHaveAttribute('id', second);
+  await other.reload();
+  await expect(empire(other)).toHaveAttribute('id', second);
+});
+
+test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const spoil = () => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
+    localStorage.setItem(key, '{"version":1}');
+  };
+  const stored = () => Object.values({ ...localStorage });
+  await page.evaluate(spoil);
+  await page.reload();
+  await expect(lostHint(page)).toBeVisible();
+
+  await upgrade(page).click();
+  await expect(queue(page)).toHaveCount(0);
+  await page.reload();
+  await expect(lostHint(page)).toBeVisible();
+  expect(await page.evaluate(stored)).toEqual(['{"version":1}']);
+  await picture(page, testInfo, 'a broken save');
+
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await expect(page.getByText(/Über Session → Logout/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
+
+  await logout(page);
+  await expect(page.getByText(/Über Session → Logout/)).toHaveCount(0);
+  await expect(planet(page)).toBeVisible();
+});

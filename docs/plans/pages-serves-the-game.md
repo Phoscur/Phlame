@@ -1,9 +1,7 @@
 ---
-status: blocked
+status: open
 opened: 2026-12-19
 priority: P2
-blocked-by:
-  - browser-keeps-the-save
 writable:
   - .github/workflows/pages.yml
   - README.md

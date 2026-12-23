@@ -1,0 +1,295 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { Injector } from '@joist/di';
+import { Hono } from 'hono';
+import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
+import { createActionsRoute } from '../../actions';
+import { Data } from '../../data.server';
+import { empireMiddleware } from '../../empire.middleware';
+import { EngineService } from '../../engine.server';
+import { BrowserSaveStore } from '../save-store.browser';
+import { fromGenesis, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
+import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
+
+const MS_PER_TICK = 10_000;
+const BIRTH = 1000;
+/** moves the clock, then lets the server's Zeitgeber loop notice */
+const atTick = (tick: number) => {
+  vi.setSystemTime(tick * MS_PER_TICK);
+  vi.advanceTimersByTime(500);
+};
+
+const upgrade = (id: string, at: number): OrderCommand => ({
+  type: 'update',
+  payload: { id, phelopmentID: 'mine-metallic', grade: 'up' },
+  at,
+});
+const cancel = (action: string, at: number): OrderCommand => ({
+  type: 'cancel',
+  payload: { action },
+  at,
+});
+
+interface Played {
+  port: OrderPort;
+  empire: ID;
+  planet: ID;
+}
+
+async function browserGame(): Promise<Played> {
+  const injector = new Injector();
+  const session = injector.inject(BrowserSession);
+  const { empire } = await session.start();
+  return { port: session, empire: empire.id, planet: empire.entities[0].id };
+}
+
+/** the server's files without a disk, which can stall for seconds on a busy CI runner */
+class DataInMemory extends Data {
+  #files = new Map<string, string>();
+  override init = async () => true;
+  override save = async (file: string, data: object) =>
+    void this.#files.set(file, JSON.stringify(data));
+  override load = async (file: string) => JSON.parse(this.#files.get(file) ?? '') as unknown;
+}
+
+async function serverGame(): Promise<Played> {
+  const server = new Injector({ providers: [[Data, { factory: () => new DataInMemory('test') }]] });
+  const engine = server.inject(EngineService);
+  await engine.start('test');
+  const { sid, empire } = await engine.generateSession();
+  const app = new Hono()
+    .use('/empires/:empireId/*', empireMiddleware(engine))
+    .route('/empires/:empireId', createActionsRoute(engine));
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    app.request(url, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), Cookie: `sid=${sid}` },
+    }),
+  );
+  return {
+    port: new Injector().inject(ORDER_PORT),
+    empire: empire.id,
+    planet: empire.entities[0].id,
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  atTick(BIRTH);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  localStorage.clear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('both order ports', () => {
+  async function play({ port, empire, planet }: Played) {
+    const order = (command: OrderCommand) => port.order(empire, planet, command);
+    const entries: LogEntryJSON[] = [];
+    entries.push(await order(upgrade('A-1', BIRTH)));
+    entries.push(await order(upgrade('A-2', BIRTH)));
+    atTick(BIRTH + 5);
+    entries.push(await order(upgrade('A-3', BIRTH + 3))); // into the unobserved window
+    entries.push(await order(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
+    const refusals: string[] = [];
+    for (const command of [upgrade('A-4', BIRTH + 4), cancel('nobody', BIRTH + 5)]) {
+      await order(command).catch((e: Error) => refusals.push(e.message));
+    }
+    return {
+      entries: entries.map((e) => ({ ...e, concerns: e.concerns.map((id) => id === planet) })),
+      refusals,
+    };
+  }
+
+  it('answer the same log entries for the same commands, and refuse the same ones', async () => {
+    const inBrowser = await play(await browserGame());
+    atTick(BIRTH);
+    const onServer = await play(await serverGame());
+
+    expect(inBrowser.entries).toEqual(onServer.entries);
+    expect(inBrowser.entries.map(({ seq, tick, type }) => [seq, tick, type])).toEqual([
+      [0, BIRTH, ActionTypes.UPDATE],
+      [1, BIRTH, ActionTypes.UPDATE],
+      [2, BIRTH + 3, ActionTypes.UPDATE],
+      [3, BIRTH + 5, ActionTypes.CANCEL],
+    ]);
+    for (const { refusals } of [inBrowser, onServer]) {
+      expect(refusals).toEqual([
+        expect.stringContaining('Cannot backdate'),
+        expect.stringContaining('Cannot cancel [nobody]'),
+      ]);
+    }
+  });
+});
+
+describe('two tabs on one save', () => {
+  const store = new BrowserSaveStore();
+  const storedLog = async () => (await store.load(BROWSER_SID)).empire.log;
+
+  async function openTab() {
+    const showAnew = vi.fn();
+    const injector = new Injector({ providers: [[SHOW_ANEW, { factory: () => showAnew }]] });
+    const session = injector.inject(BrowserSession);
+    const { empire } = await session.start();
+    const [planet] = empire.entities;
+    const order = (id: string) => session.order(empire.id, planet.id, upgrade(id, BIRTH));
+    return { session, showAnew, empire: empire.id, order };
+  }
+
+  it('opened at once share one new empire', async () => {
+    const [a, b] = await Promise.all([openTab(), openTab()]);
+    expect(a.empire).toBe(b.empire);
+  });
+
+  it('ordering at once lose no order, and the one that came second is shown anew', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const receipts = await Promise.all([a.order('A-1'), b.order('A-2')]);
+    expect(receipts.map((entry) => entry.seq)).toEqual([0, 1]);
+    expect(await storedLog()).toEqual(receipts);
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(b.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('go on after an order that was refused', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const refused = a.session.order('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
+    const next = b.order('A-2');
+    await expect(refused).rejects.toThrow('Empire mismatch');
+    expect(await storedLog()).toEqual([await next]);
+  });
+
+  it('take turns through the lock all tabs share, named by the key of the save', async () => {
+    const names: string[] = [];
+    const request = (name: string, change: () => unknown) => {
+      names.push(name);
+      return change();
+    };
+    vi.stubGlobal('navigator', { locks: { request } });
+    const { session, order } = await openTab();
+    await order('A-1');
+    await session.logout();
+    expect(names).toEqual(Array(3).fill(store.keyOf(BROWSER_SID)));
+  });
+
+  it('keep the empire another tab began when a stale page logs out', async () => {
+    const stale = await openTab();
+    const other = await openTab();
+    await other.session.logout();
+    const next = await openTab();
+    expect(next.empire).not.toBe(stale.empire);
+
+    await stale.session.logout();
+    expect((await store.load(BROWSER_SID)).empire.id).toBe(next.empire);
+    await next.session.logout();
+    expect(await store.exists(BROWSER_SID)).toBe(false);
+  });
+
+  it('keep an order the page logging out has not seen', async () => {
+    const [stale, other] = [await openTab(), await openTab()];
+    await other.order('A-1');
+    await stale.session.logout();
+    expect(await storedLog()).toHaveLength(1);
+  });
+
+  it('show a refused order anew when the empire is gone', async () => {
+    const stale = await openTab();
+    await (await openTab()).session.logout();
+    await openTab();
+    await expect(stale.order('A-1')).rejects.toThrow('Empire mismatch');
+    expect(stale.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('catch up when the other one wrote, and only then', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const heard = async () => {
+      window.dispatchEvent(new StorageEvent('storage'));
+      await store.exclusively(BROWSER_SID, async () => {});
+    };
+    a.session.watch();
+    b.session.watch();
+    await a.order('A-1');
+    await heard();
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(b.showAnew).toHaveBeenCalledOnce();
+
+    const shownAnew = await openTab();
+    shownAnew.session.watch();
+    await heard();
+    expect(shownAnew.showAnew).not.toHaveBeenCalled();
+  });
+});
+
+describe('BrowserSession', () => {
+  const store = new BrowserSaveStore();
+  const start = () => new Injector().inject(BrowserSession).start();
+
+  it('births an empire on the first start and finds the same one on the next', async () => {
+    const born = await start();
+    expect(born.sessionLost).toBe(false);
+    expect(born.empire.lastTick).toBe(BIRTH);
+    atTick(BIRTH + 50);
+    const found = await start();
+    expect(found.empire.toJSON()).toEqual(born.empire.toJSON());
+    expect(found.tick).toBe(BIRTH + 50);
+  });
+
+  it('saves a snapshot that is the replay of its log from genesis', async () => {
+    const { port, empire, planet } = await browserGame();
+    await port.order(empire, planet, upgrade('A-1', BIRTH));
+    atTick(BIRTH + 20);
+    await port.order(empire, planet, upgrade('A-2', BIRTH + 20));
+
+    const save = await store.load(BROWSER_SID);
+    const replayed = fromGenesis(save.genesis).applyLog(save.empire.log, BIRTH + 20);
+    expect(JSON.parse(JSON.stringify(replayed))).toEqual(save.empire);
+  });
+
+  it('orders nothing below the frontier when the clock was set back', async () => {
+    const { port, empire, planet } = await browserGame();
+    await port.order(empire, planet, upgrade('A-1', BIRTH));
+    const before = localStorage.getItem(store.keyOf(BROWSER_SID));
+    atTick(BIRTH - 10);
+    await expect(port.order(empire, planet, upgrade('A-2', BIRTH - 10))).rejects.toThrow(
+      'Cannot backdate',
+    );
+    expect(localStorage.getItem(store.keyOf(BROWSER_SID))).toBe(before);
+  });
+
+  it('refuses an order for an empire that is no longer the stored one', async () => {
+    const { port, planet } = await browserGame();
+    await expect(port.order('E-OTHER', planet, upgrade('A-1', BIRTH))).rejects.toThrow('E-OTHER');
+  });
+
+  const spoiled: [string, (save: Record<string, any>) => string][] = [
+    ['is no JSON', () => '{'],
+    ['does not match the schema', ({ genesis: _genesis, ...save }) => JSON.stringify(save)],
+    ['is from another universe', (save) => JSON.stringify({ ...save, universe: 'deadbeef' })],
+    [
+      'holds an entity the engine cannot build',
+      (save) => JSON.stringify({ ...save, empire: { ...save.empire, entities: [{ id: 'P' }] } }),
+    ],
+    [
+      'holds no planet',
+      (save) => JSON.stringify({ ...save, empire: { ...save.empire, entities: [] } }),
+    ],
+  ];
+  it.each(spoiled)('reports a save that %s as lost and never overwrites it', async (_, spoil) => {
+    await start();
+    const stored = spoil(await store.load(BROWSER_SID));
+    localStorage.setItem(store.keyOf(BROWSER_SID), stored);
+
+    const session = new Injector().inject(BrowserSession);
+    const { empire, sessionLost } = await session.start();
+    expect(sessionLost).toBe(true);
+    await expect(
+      session.order(empire.id, empire.entities[0].id, upgrade('A-1', BIRTH)),
+    ).rejects.toThrow();
+    expect(localStorage.getItem(store.keyOf(BROWSER_SID))).toBe(stored);
+
+    await session.logout();
+    expect((await start()).sessionLost).toBe(false);
+  });
+});

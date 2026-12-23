@@ -55,7 +55,7 @@ PLAN.md carries it as an open Toolchain item. Every step towards static hosting
 
 **Out:**
 
-- Playing without a server: [browser-keeps-the-save](../../plans/browser-keeps-the-save.md).
+- Playing without a server: [browser-keeps-the-save](browser-keeps-the-save.md).
 - Publishing the result: [pages-serves-the-game](../../plans/pages-serves-the-game.md).
 
 ## Acceptance
