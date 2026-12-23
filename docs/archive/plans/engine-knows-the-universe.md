@@ -68,5 +68,8 @@ by hand.
 
 The Phingerprint is now hashed once per universe instead of on every comparison.
 
+The proof now replays to the snapshot's own tick. A review found that this hid an order from the
+future, which the kit refused only after the empire had moved on. The kit refuses it at once now.
+
 For the next slices: the starting stock is not part of the Phingerprint. Changing it would break
 the replay of every stored save, and the message would not say why.

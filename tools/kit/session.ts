@@ -123,6 +123,12 @@ export class GameSession {
     planetID?: string,
     atTick?: TimeUnit,
   ): { id: string; at: TimeUnit; duration: TimeUnit; wait: TimeUnit; cost: string } {
+    const queueAt = atTick ?? this.currentTick;
+    if (queueAt > this.currentTick) {
+      throw new Error(
+        `Cannot order at tick ${queueAt}: the session is at tick ${this.currentTick}`,
+      );
+    }
     const planet = this.planet(planetID);
     const economy = this.economyView(planet);
     const phelopment = economy.phelopments.find((p) => p.type === type);
@@ -137,7 +143,6 @@ export class GameSession {
       direction === 'up' ? economy.upgradeTime(phelopment) : economy.downgradeTime(phelopment);
     const wait = economy.ticksUntilAffordable(cost);
 
-    const queueAt = atTick ?? this.currentTick;
     // display estimate only - actual start/completion are consequence echoes (ADR 0018)
     const at = queueAt + (wait === Infinity ? duration : wait + duration);
     // ids are generated here at the tool boundary - the engine stays pure (ADR 0009)
