@@ -114,6 +114,35 @@ test('a refused or cancelled import leaves the stored save as it was', async ({
   expect(await stored(page)).toEqual(before);
 });
 
+test('an import asks again when another tab went on playing', async ({ page, context }) => {
+  // this tab has not heard yet what the other one wrote
+  await page.addInitScript(() =>
+    window.addEventListener('storage', (event) => event.stopImmediatePropagation()),
+  );
+  await page.goto(game);
+  const id = (await empire(page).getAttribute('id'))!;
+  await openSession(page);
+  const { text } = await exportSave(page);
+  await importSave(page, text);
+  await expect(question(page)).not.toContainText('1 order');
+
+  const other = await context.newPage();
+  await other.goto(game);
+  await other.getByRole('button', { name: 'Upgrade' }).first().click();
+  await expect(queue(other)).toHaveCount(1);
+  const progress = await stored(other);
+
+  await question(page).getByRole('button', { name: 'Confirm' }).click();
+  await expect(question(page)).toContainText('changed in another tab');
+  await expect(question(page)).toContainText(`${id} (1 order`);
+  expect(await stored(page)).toEqual(progress);
+
+  await question(page).getByRole('button', { name: 'Confirm' }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(queue(page)).toHaveCount(0);
+  expect(await stored(page)).toEqual([text]);
+});
+
 test('a good file is a way out of a broken save, in German too', async ({ page }) => {
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;

@@ -58,6 +58,8 @@ const basic = {
     'save.export': 'Export save',
     'save.import': 'Import save',
     'save.unreadable': 'a save that cannot be loaded',
+    'save.import.changed': 'Your save changed in another tab, so nothing was replaced yet.',
+    'save.import.refused.size': 'Not imported: this file is too large to be a Phlame save.',
     'save.import.refused.shape': 'Not imported: this file is not a Phlame save, or it is damaged.',
     'save.import.refused.universe':
       'Not imported: this save is from another universe, where other rules apply.',
@@ -90,6 +92,10 @@ const basic = {
     'save.export': 'Spielstand exportieren',
     'save.import': 'Spielstand importieren',
     'save.unreadable': 'ein Spielstand, der nicht geladen werden kann',
+    'save.import.changed':
+      'Dein Spielstand hat sich in einem anderen Tab geändert, deshalb wurde noch nichts ersetzt.',
+    'save.import.refused.size':
+      'Nicht importiert: Diese Datei ist zu groß für einen Phlame-Spielstand.',
     'save.import.refused.shape':
       'Nicht importiert: Diese Datei ist kein Phlame-Spielstand, oder sie ist beschädigt.',
     'save.import.refused.universe':

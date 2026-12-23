@@ -18,7 +18,7 @@ export interface SaveSummary {
 }
 
 export type ImportRefused =
-  | { refused: 'shape' | 'universe' | 'replay' }
+  | { refused: 'size' | 'shape' | 'universe' | 'replay' }
   /** the save is this many ticks ahead of the clock here */
   | { refused: 'ahead'; ticks: number };
 
@@ -26,15 +26,21 @@ export interface ImportReady {
   imported: SaveSummary;
   /** the save that would be replaced; null when it cannot be loaded */
   stored: SaveSummary | null;
-  /** replaces the stored save; nothing is stored before */
-  accept(): Promise<void>;
+  /**
+   * Replaces exactly the save described here; nothing is stored before.
+   * If another tab changed it since, nothing is stored either and the next question is answered.
+   */
+  accept(): Promise<ImportReady | null>;
 }
+
+/** localStorage holds about 5 MB per origin, so no browser wrote a larger save */
+export const MAX_SAVE_BYTES = 5 * 1024 * 1024;
 
 /** saves that leave this browser and come back; only the static build keeps its save here */
 export interface SaveFiles {
   /** the stored save as it is, a broken one included; null when there is none */
   exportSave(): Promise<SaveFile | null>;
-  proveImport(text: string): Promise<ImportReady | ImportRefused>;
+  proveImport(file: Pick<Blob, 'size' | 'text'>): Promise<ImportReady | ImportRefused>;
 }
 
 export class SaveFileError extends Error {
@@ -62,6 +68,21 @@ function refusedAs<T>(refused: 'shape' | 'replay', run: () => T): T {
   }
 }
 
+/** @throws SaveFileError before a file is read that no save can be as large as */
+export async function readSaveFile(file: Pick<Blob, 'size' | 'text'>): Promise<string> {
+  if (file.size > MAX_SAVE_BYTES) {
+    throw new SaveFileError({ refused: 'size' }, `The file has ${file.size} bytes`);
+  }
+  return file.text().catch((e) => {
+    throw new SaveFileError({ refused: 'shape' }, `The file cannot be read: ${e}`);
+  });
+}
+
+/** ADR 0012: seq is strictly monotonic; an order after a number past counting would repeat it */
+function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
+  return log.every(({ seq }, i) => Number.isSafeInteger(seq) && (i === 0 || seq > log[i - 1].seq));
+}
+
 /**
  * Prove a foreign save before it is trusted: schema, then Phingerprint (ADR 0011), then the
  * replay of its log from genesis against its snapshot (ADR 0012/0018).
@@ -83,6 +104,9 @@ export function proveSave(text: string, engine: EngineFactory, now: number): Phl
     throw new SaveFileError({ refused: 'shape' }, `No planet, or no whole tick: ${tick}`);
   }
 
+  if (!isNumberedInOrder(save.empire.log)) {
+    throw new SaveFileError({ refused: 'replay' }, 'The log is not numbered in order');
+  }
   const replayed = refusedAs('replay', () =>
     fromGenesis(save.genesis).applyLog(save.empire.log, tick),
   );

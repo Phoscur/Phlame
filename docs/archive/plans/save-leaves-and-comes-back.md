@@ -84,12 +84,28 @@ Decided on the way:
 `writable` gained `src/app/main.ts`, which hands the browser session to the dropdown, and the
 archived ticket before this one, whose links pointed here.
 
+A review then found three faults:
+
+- **An import replaced progress it had not shown.** If another tab played on while the question was
+  open, Confirm dropped those orders. Now Confirm replaces only the exact save the question
+  described. If it changed, nothing is stored and the question comes again with the new numbers.
+- **A log with repeated or falling order numbers passed.** ADR 0012 wants them to rise strictly, so
+  such a file is now refused as a failed replay. That includes a sandbox save whose history was
+  rebased (ADR 0020). Import has to learn about it when rebase becomes a game feature.
+- **Any file was read, however large.** One over 5 MB, about what localStorage holds, is now refused
+  unread, with its own message.
+
 Proven by `src/app/save-file.spec.ts` and `tests/save-file.spec.ts`. With the replay comparison
 taken out, the edited stock and the missing order go through and their specs fail. With the escape
 taken out, the e2e spec fails on an empire named like markup.
 
 For the next slices:
 
+- The replay gets slow much faster than the log grows, because `Phlame.upcoming` searches all echoes
+  for every action. On a fast desktop, 100 finished builds take about 0.3 s and 300 take 4.5 s. The
+  size limit does not bound that: 5 MB hold several thousand builds. `EngineFactory.createEmpire`
+  has the same curve, 0.05 s and 1.1 s, and runs on every load and order. This needs an engine
+  ticket.
 - The catalog draws the Session dropdown closed and as the served game has it. The open menu with
   both entries is not in it.
 - An import does not seal the past (PLAN.md, open question 4). In single-player the tick of the

@@ -14,6 +14,8 @@ const atTick = (tick: number) => vi.setSystemTime(tick * MS_PER_TICK);
 const store = new BrowserSaveStore();
 const stored = () => localStorage.getItem(store.keyOf(BROWSER_SID));
 const session = () => new Injector().inject(BrowserSession);
+const prove = (text: string) =>
+  session().proveImport({ size: text.length, text: async () => text });
 
 /** plays a game with two orders and leaves with its file; the browser keeps nothing */
 async function exportedGame(): Promise<string> {
@@ -57,7 +59,7 @@ describe('a save file', () => {
     await session().start();
     const replaced = JSON.parse(stored()!) as PhlameSave;
 
-    const proof = (await session().proveImport(text)) as ImportReady;
+    const proof = (await prove(text)) as ImportReady;
     expect(proof.imported).toEqual({ empire: left.empire.id, orders: 2, tick: BIRTH + 20 });
     expect(proof.stored).toEqual({ empire: replaced.empire.id, orders: 0, tick: BIRTH + 20 });
     expect(JSON.parse(stored()!)).toEqual(replaced);
@@ -67,10 +69,46 @@ describe('a save file', () => {
     expect((await session().start()).empire.id).toBe(left.empire.id);
   });
 
+  it('asks again instead of replacing progress the question did not show', async () => {
+    const text = await exportedGame();
+    const other = session();
+    const { empire } = await other.start();
+    const asked = (await prove(text)) as ImportReady;
+    await other.order(empire.id, empire.entities[0].id, {
+      type: 'update',
+      payload: { id: 'A-NEW', phelopmentID: 'mine-metallic', grade: 'up' },
+      at: BIRTH + 20,
+    });
+    const progress = stored();
+
+    const again = (await asked.accept())!;
+    expect(stored()).toBe(progress);
+    expect(again.stored).toEqual({ empire: empire.id, orders: 1, tick: BIRTH + 20 });
+    expect(again.imported).toEqual(asked.imported);
+
+    expect(await again.accept()).toBeNull();
+    expect(stored()).toBe(text);
+  });
+
+  it('larger than localStorage is refused without being read', async () => {
+    await session().start();
+    const before = stored();
+    const text = vi.fn(async () => '');
+    const refused = await session().proveImport({ size: 5 * 1024 * 1024 + 1, text });
+    expect(refused).toEqual({ refused: 'size' });
+    expect(text).not.toHaveBeenCalled();
+    expect(stored()).toBe(before);
+  });
+
+  it('that the browser cannot read is refused like one that is no save', async () => {
+    const text = () => Promise.reject(new Error('NotReadableError'));
+    expect(await session().proveImport({ size: 1, text })).toEqual({ refused: 'shape' });
+  });
+
   it('catches up on the ticks since it left', async () => {
     const text = await exportedGame();
     atTick(BIRTH + 500);
-    await ((await session().proveImport(text)) as ImportReady).accept();
+    await ((await prove(text)) as ImportReady).accept();
     const { empire, tick } = await session().start();
     expect(tick).toBe(BIRTH + 500);
 
@@ -127,6 +165,21 @@ describe('a save file', () => {
       (text) => edited(text, (save) => save.empire.log.pop()),
     ],
     [
+      'whose log numbers two orders the same',
+      { refused: 'replay' },
+      (text) => edited(text, (save) => (save.empire.log[1].seq = save.empire.log[0].seq)),
+    ],
+    [
+      'whose log counts down',
+      { refused: 'replay' },
+      (text) => edited(text, (save) => (save.empire.log[0].seq = 7)),
+    ],
+    [
+      'whose log is numbered beyond counting',
+      { refused: 'replay' },
+      (text) => edited(text, (save) => (save.empire.log[1].seq = 1e300)),
+    ],
+    [
       'whose log cannot be played',
       { refused: 'replay' },
       (text) => edited(text, (save) => (save.empire.log[0].concerns = ['P-NOBODY'])),
@@ -136,19 +189,19 @@ describe('a save file', () => {
     const text = await exportedGame();
     await session().start();
     const before = stored();
-    expect(await session().proveImport(text)).toHaveProperty('accept');
+    expect(await prove(text)).toHaveProperty('accept');
 
-    expect(await session().proveImport(spoil(text))).toEqual(refusal);
+    expect(await prove(spoil(text))).toEqual(refusal);
     expect(stored()).toBe(before);
   });
 
   it('from a clock ahead of this one is refused until the clock is there', async () => {
     const text = await exportedGame();
     atTick(BIRTH + 13);
-    expect(await session().proveImport(text)).toEqual({ refused: 'ahead', ticks: 7 });
+    expect(await prove(text)).toEqual({ refused: 'ahead', ticks: 7 });
     expect(stored()).toBeNull();
     atTick(BIRTH + 20);
-    expect(await session().proveImport(text)).toHaveProperty('accept');
+    expect(await prove(text)).toHaveProperty('accept');
   });
 
   it('replaces a stored save that cannot be loaded, which can be exported as it is', async () => {
@@ -159,7 +212,7 @@ describe('a save file', () => {
       text: '{"version":1',
     });
 
-    const proof = (await session().proveImport(text)) as ImportReady;
+    const proof = (await prove(text)) as ImportReady;
     expect(proof.stored).toBeNull();
     expect(stored()).toBe('{"version":1');
     await proof.accept();

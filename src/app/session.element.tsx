@@ -175,27 +175,27 @@ export class SessionDropdownElement extends HTMLElement {
     const [file] = this.#fileInput.files ?? [];
     if (!file) return;
     this.#showRefusal('');
-    // a file the browser cannot read is refused like one that is no save
-    const text = await file.text().catch(() => '');
+    const t = this.#i18n().translate;
+    const proof = await files.proveImport(file);
     // so that choosing the same file again is a change again
     this.#fileInput.value = '';
-
-    const t = this.#i18n().translate;
-    const proof = await files.proveImport(text);
     if ('refused' in proof) {
       this.#showRefusal(refusalText(t, proof));
       return;
     }
-    this.#ask(t('save.import'), questionText(t, proof), async () => {
-      try {
-        await proof.accept();
-      } catch (e) {
-        this.logger().log('[ERROR] Failed to store the imported save', e);
-        this.#showRefusal(t('save.import.failed'));
-        return;
-      }
-      window.location.reload();
-    });
+    this.#ask(proof, questionText(t, proof));
+  }
+
+  async #replace(asked: ImportReady) {
+    const t = this.#i18n().translate;
+    try {
+      const again = await asked.accept();
+      if (again) this.#ask(again, `${t('save.import.changed')} ${questionText(t, again)}`);
+      else window.location.reload();
+    } catch (e) {
+      this.logger().log('[ERROR] Failed to store the imported save', e);
+      this.#showRefusal(t('save.import.failed'));
+    }
   }
 
   #showRefusal(message: string) {
@@ -205,12 +205,12 @@ export class SessionDropdownElement extends HTMLElement {
   }
 
   /** what to ask is known once the file is: the modal is made then, and its own button hidden */
-  #ask(title: string, question: string, confirmed: () => void) {
+  #ask(ready: ImportReady, question: string) {
     const modal = document.createElement('app-modal') as ModalElement;
     modal.className = 'block [&>.open-modal]:hidden';
-    modal.setAttribute('text', title);
+    modal.setAttribute('text', this.#i18n().translate('save.import'));
     modal.setAttribute('description', escapeMarkup(question));
-    modal.addEventListener('submit', confirmed);
+    modal.addEventListener('submit', () => void this.#replace(ready));
     this.querySelector('.save-question')!.replaceChildren(modal);
     // a click is what places the modal below its entry, as for logout
     modal.open(new MouseEvent('click'));
