@@ -372,7 +372,7 @@ The way to a game anyone can open, one ticket at a time, in this order:
    base for a restyle
 5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
 6. [A cancel is a log entry](docs/archive/plans/cancel-is-a-log-entry.md), landed
-7. [A save leaves as a file](docs/plans/save-leaves-and-comes-back.md), which lets two players
+7. [A save leaves as a file](docs/archive/plans/save-leaves-and-comes-back.md), landed: two players can
    compare games
 
 Beside the order: [every pull request shows its screens](docs/archive/plans/pull-request-shows-its-screens.md), landed,
@@ -387,8 +387,8 @@ landed.
       ([ticket](docs/plans/pages-serves-the-game.md))
 - [x] Component catalog: every element in every state on one page, the base for a restyle.
       ([ticket](docs/archive/plans/components-show-in-a-catalog.md))
-- [ ] Save sharing v1: export/import (JSON file, maybe URL-encoded genesis+log).
-      ([ticket](docs/plans/save-leaves-and-comes-back.md))
+- [x] Save sharing v1: export and import as a JSON file. A URL waits for a real save's size.
+      ([ticket](docs/archive/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [ ] Polish: light theme (Tailwind 4 is stable now), i18n completeness, e2e core flows.
 
