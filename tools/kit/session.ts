@@ -5,11 +5,11 @@ import {
   ActionTypes,
   type Action,
   type ActionType,
+  type Estimate,
   type GenesisJSON,
   type Grade,
   type LogEntryJSON,
   type Proof,
-  type Quote,
   type SaveJSON,
   type TimeUnit,
 } from '@phlame/engine';
@@ -130,7 +130,7 @@ export class GameSession {
       );
     }
     const planet = this.planet(planetID);
-    const { cost, duration, wait } = this.quote(planet, type, direction);
+    const { cost, duration, wait } = this.estimate(planet, type, direction);
 
     // display estimate only - actual start/completion are consequence echoes (ADR 0018)
     const at = queueAt + (wait === Infinity ? duration : wait + duration);
@@ -183,18 +183,22 @@ export class GameSession {
   list(planetID?: string): PhelopmentRow[] {
     const planet = this.planet(planetID);
     return planet.phelopments.map(({ type, level, speed }) => {
-      const { cost, duration } = this.quote(planet, type, 'up');
+      const { cost, duration } = this.estimate(planet, type, 'up');
       return { type, level, speed, upgradeCost: cost.prettyAmount, upgradeTime: duration };
     });
   }
 
-  private quote(planet: PhlameEntity, type: string, direction: Grade): Quote<ResourceIdentifier> {
-    const quote = planet.quote(type, direction);
-    if (!quote) {
+  private estimate(
+    planet: PhlameEntity,
+    type: string,
+    direction: Grade,
+  ): Estimate<ResourceIdentifier> {
+    const estimate = planet.estimate(type, direction);
+    if (!estimate) {
       const have = planet.phelopments.map((p) => p.type).join(', ');
       throw new Error(`Unknown phelopment: ${type} (have: ${have})`);
     }
-    return quote;
+    return estimate;
   }
 
   upcoming(planetID?: string): Action<ActionType>[] {

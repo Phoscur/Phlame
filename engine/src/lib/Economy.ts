@@ -26,8 +26,8 @@ export interface EconomyJSON<
 
 export type Grade = 'up' | 'down';
 
-/** the price of a grade at the moment it was asked for */
-export interface Quote<ResourceType extends ResourceIdentifier> {
+/** what a grade takes at the moment it was asked for */
+export interface Estimate<ResourceType extends ResourceIdentifier> {
   cost: ResourceCollection<ResourceType>;
   /** ticks the build takes once it has started */
   duration: TimeUnit;
@@ -115,7 +115,7 @@ export class Economy<
   /**
    * What the next grade of a phelopment takes; undefined when there is none of that type
    */
-  quote(type: PhelopmentIdentifier, grade: Grade): Quote<ResourceType> | undefined {
+  estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
     const phelopment = this.phelopments.find((p) => p.type === type);
     if (!phelopment) return undefined;
     const cost = grade === 'up' ? this.upgradeCost(phelopment) : this.downgradeCost(phelopment);

@@ -243,7 +243,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [x] Building queue as first action type — **Wartefunktion landed 2026-07**
       (`phlame-mcp` branch): FIFO queue in `Phlame.update` waits until costs become
       affordable (`Economy.ticksUntilAffordable`), fetches them, builds for
-      `Quote.duration` (with `minBuildTime` floor in the Phormulae), applies the grade;
+      `Estimate.duration` (with `minBuildTime` floor in the Phormulae), applies the grade;
       queued actions serialize with the save and rehydrate (`EngineFactory`); UI queue + cancel + e2e `build.spec` green. The payload-mutation debt was paid with the
       empire log (above): [ADR 0018](docs/decisions/0018-actions-and-consequences.md)
       echoes replaced `startedAt`/`at` edits.

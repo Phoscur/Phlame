@@ -2,7 +2,7 @@ import { type TimeUnit, type ResourceIdentifier, type StockJSON } from './resour
 import type { Phelopment, PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
 import { Action, ActionType, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
-import type { Economy, Grade, Quote } from './Economy';
+import type { Economy, Estimate, Grade } from './Economy';
 import { NotCancellable, QueueFull } from './Command';
 
 export interface PhlameJSON<
@@ -123,8 +123,8 @@ export class Phlame<
         continue;
       }
       const { type, grade } = gradeOf(action);
-      const quote = eco.quote(type, grade);
-      if (!quote) {
+      const estimate = eco.estimate(type, grade);
+      if (!estimate) {
         // unknown target: update() will void it, the queue moves past it
         continue;
       }
@@ -134,7 +134,7 @@ export class Phlame<
       if (started) {
         startAt = started.at; // costs are already fetched in the live economy
       } else {
-        const { wait } = quote;
+        const { wait } = estimate;
         if (wait === Infinity) {
           estimates.push({ action, startAt: Infinity, completeAt: Infinity });
           blocked = true;
@@ -145,9 +145,9 @@ export class Phlame<
           eco = eco.tick(wait);
           tick = startAt;
         }
-        eco = eco.fetch(quote.cost);
+        eco = eco.fetch(estimate.cost);
       }
-      const completeAt = startAt + quote.duration;
+      const completeAt = startAt + estimate.duration;
       estimates.push({ action, startAt, completeAt });
       if (completeAt > tick) {
         eco = eco.tick(completeAt - tick);
@@ -171,8 +171,8 @@ export class Phlame<
   }
 
   /** what a grade would take from here on; undefined when there is no such phelopment */
-  quote(type: PhelopmentIdentifier, grade: Grade): Quote<ResourceType> | undefined {
-    return this.economy.quote(type, grade);
+  estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
+    return this.economy.estimate(type, grade);
   }
 
   /** build queue capacity, ruled by the Phormulae (interpreted by the economy) */
@@ -225,8 +225,8 @@ export class Phlame<
         break;
       }
       const { type, grade } = gradeOf(active);
-      const quote = this.economy.quote(type, grade);
-      if (!quote) {
+      const estimate = this.economy.estimate(type, grade);
+      if (!estimate) {
         // unknown target: void the command (echoed, so the queue moves on)
         this.echo(active, 'voided', this.tick);
         continue;
@@ -234,7 +234,7 @@ export class Phlame<
 
       const started = this.echoOf(actionID(active), 'started');
       if (started) {
-        const completionTick = started.at + quote.duration;
+        const completionTick = started.at + estimate.duration;
         if (completionTick > tick) {
           break; // still building past the target
         }
@@ -248,14 +248,14 @@ export class Phlame<
         continue;
       }
 
-      if (this.economy.resources.stock.isFetchable(quote.cost)) {
-        this.economy = this.economy.fetch(quote.cost);
+      if (this.economy.resources.stock.isFetchable(estimate.cost)) {
+        this.economy = this.economy.fetch(estimate.cost);
         this.echo(active, 'started', this.tick);
         continue;
       }
 
       // Wartefunktion: wait for production to afford the cost
-      const waitTicks = quote.wait;
+      const waitTicks = estimate.wait;
       const startTick = this.tick + waitTicks;
       if (waitTicks === Infinity || startTick > tick) {
         break; // keeps waiting (upcoming is echo-based, the command cannot expire)
