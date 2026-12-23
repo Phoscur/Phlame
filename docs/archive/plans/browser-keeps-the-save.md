@@ -111,13 +111,13 @@ A review then opened the game in two tabs and found three faults:
   every read-change-write runs under one Web Lock named by the save's key.
 - **Logout deleted an empire the player had not seen.** Now it drops only the exact save the page
   shows. If another tab changed or replaced it, nothing is deleted and the page loads again.
-- **A tab showed a wrong queue after another one ordered.** Now the `storage` event reloads every
-  tab but the one that wrote. An order that lands on a save its page has not seen counts, and that
-  page reloads too.
+- **A tab showed a wrong queue after another one ordered.** Now every tab takes in the orders the
+  others gave, the way it takes in its own, and nothing is loaded again. Only when another tab
+  began or imported another game does the page load that one.
 
 Web Locks exist only on secure origins: https and localhost. Elsewhere, as on a plain http address
 in the home network, a page only waits for itself. Two tabs that order within the same moment can
-still lose an order there; the reload then shows what was kept. Refusing to play there would cost
+still lose an order there; the page then loads again and shows what was kept. Refusing to play there would cost
 more than it saves.
 
 Proven by:

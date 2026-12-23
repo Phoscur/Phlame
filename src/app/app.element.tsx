@@ -89,8 +89,6 @@ export class AppElement extends HTMLElement {
     try {
       this.#logger().log('Received grade event', detail);
       await this.#empire().queueGrade(detail.planetId, detail.type, detail.direction);
-      const empire = this.#empire().current;
-      render(gameToJSX(this.#i18n().translate, empire), this.game);
     } catch (err) {
       this.#logger().log('[ERROR] Failed to queue grade', err);
     }
@@ -101,8 +99,6 @@ export class AppElement extends HTMLElement {
     try {
       this.#logger().log('Received cancel event', detail);
       await this.#empire().cancelGrade(detail.planetId, detail.actionId);
-      const empire = this.#empire().current;
-      render(gameToJSX(this.#i18n().translate, empire), this.game);
     } catch (err) {
       this.#logger().log('[ERROR] Failed to cancel grade', err);
     }
@@ -140,9 +136,16 @@ export class AppElement extends HTMLElement {
       }
       render(gameToJSX(i18n.translate, empire), this.game);
     });
+
+    // an order was given, here or in another tab
+    const destroyOrders = zeit.effect(() => {
+      if (!this.#empire().revision) return;
+      render(gameToJSX(this.#i18n().translate, this.#empire().current), this.game);
+    });
     this.#cleanup = () => {
       destroyTick();
       destroyHold();
+      destroyOrders();
       this.removeEventListener('phlame:grade', this.#handleGrade);
       this.removeEventListener('phlame:cancel', this.#handleCancel);
     };

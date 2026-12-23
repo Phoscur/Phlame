@@ -7,7 +7,13 @@ import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
 import { EngineService } from '../../engine.server';
 import { BrowserSaveStore } from '../save-store.browser';
-import { fromGenesis, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
+import {
+  EmpireService,
+  fromGenesis,
+  ORDER_PORT,
+  type OrderCommand,
+  type OrderPort,
+} from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 
 const MS_PER_TICK = 10_000;
@@ -135,8 +141,16 @@ describe('two tabs on one save', () => {
     const session = injector.inject(BrowserSession);
     const { empire } = await session.start();
     const [planet] = empire.entities;
-    const order = (id: string) => session.order(empire.id, planet.id, upgrade(id, BIRTH));
-    return { session, showAnew, empire: empire.id, order };
+    const shown = injector.inject(EmpireService);
+    shown.setupFromJSON(empire.toJSON());
+    const order = async (id: string) => {
+      const entry = await session.order(empire.id, planet.id, upgrade(id, BIRTH));
+      shown.follow([entry]);
+      return entry;
+    };
+    const queue = () =>
+      shown.getEntity(planet.id).upcoming.map(({ consequence }) => consequence.payload['id']);
+    return { session, showAnew, empire: empire.id, order, queue };
   }
 
   it('opened at once share one new empire', async () => {
@@ -144,13 +158,13 @@ describe('two tabs on one save', () => {
     expect(a.empire).toBe(b.empire);
   });
 
-  it('ordering at once lose no order, and the one that came second is shown anew', async () => {
+  it('ordering at once lose no order, and the second one shows both', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const receipts = await Promise.all([a.order('A-1'), b.order('A-2')]);
     expect(receipts.map((entry) => entry.seq)).toEqual([0, 1]);
     expect(await storedLog()).toEqual(receipts);
-    expect(a.showAnew).not.toHaveBeenCalled();
-    expect(b.showAnew).toHaveBeenCalledOnce();
+    expect(b.queue()).toEqual(['A-1', 'A-2']);
+    for (const { showAnew } of [a, b]) expect(showAnew).not.toHaveBeenCalled();
   });
 
   it('go on after an order that was refused', async () => {
@@ -202,7 +216,7 @@ describe('two tabs on one save', () => {
     expect(stale.showAnew).toHaveBeenCalledOnce();
   });
 
-  it('catch up when the other one wrote, and only then', async () => {
+  it('show each other the orders without starting anew', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const heard = async () => {
       window.dispatchEvent(new StorageEvent('storage'));
@@ -212,13 +226,17 @@ describe('two tabs on one save', () => {
     b.session.watch();
     await a.order('A-1');
     await heard();
-    expect(a.showAnew).not.toHaveBeenCalled();
-    expect(b.showAnew).toHaveBeenCalledOnce();
-
-    const shownAnew = await openTab();
-    shownAnew.session.watch();
+    await b.order('A-2');
     await heard();
-    expect(shownAnew.showAnew).not.toHaveBeenCalled();
+    for (const tab of [a, b]) {
+      expect(tab.queue()).toEqual(['A-1', 'A-2']);
+      expect(tab.showAnew).not.toHaveBeenCalled();
+    }
+
+    await a.session.logout();
+    await openTab();
+    await heard();
+    expect(b.showAnew).toHaveBeenCalledOnce();
   });
 });
 

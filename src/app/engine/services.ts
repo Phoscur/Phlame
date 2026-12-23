@@ -1,5 +1,6 @@
 import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
+import { Signal } from 'signal-polyfill';
 import {
   Economy,
   type EmpireJSON,
@@ -149,6 +150,12 @@ export class EmpireService {
     return this.#current;
   }
 
+  #revision = new Signal.State(0);
+  /** changes with every order that reached the empire, wherever it was given (Signal) */
+  get revision(): number {
+    return this.#revision.get();
+  }
+
   /**
    * The observed frontier (ADR 0020): commands may be backdated down to this tick and
    * no further. Tracked apart from lastTick because client entities fast-forward every
@@ -237,7 +244,13 @@ export class EmpireService {
   }
 
   async #order(planetId: ID, command: OrderCommand) {
-    this.#project(await this.#orders().order(this.#current.id, planetId, command));
+    this.follow([await this.#orders().order(this.#current.id, planetId, command)]);
+  }
+
+  /** take in what the trusted log holds beyond this empire's, in its order */
+  follow(entries: LogEntryJSON[]) {
+    for (const entry of entries) this.#project(entry);
+    this.#revision.set(Signal.subtle.untrack(() => this.#revision.get()) + 1);
   }
 
   /**

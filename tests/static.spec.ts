@@ -173,7 +173,10 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await expect(queue(other)).toHaveCount(2);
 });
 
-test('an order shows in the other tab, which alone is loaded again', async ({ page, context }) => {
+test('an order shows in the other tab at once, and neither is loaded again', async ({
+  page,
+  context,
+}) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -185,10 +188,10 @@ test('an order shows in the other tab, which alone is loaded again', async ({ pa
 
   await upgrade(page).click();
   await expect(queue(other)).toHaveCount(1);
-  await upgrade(page).click();
-  await expect(queue(other)).toHaveCount(2);
+  await upgrade(other).click();
   await expect(queue(page)).toHaveCount(2);
-  await expect.poll(() => loads).toEqual({ page: 0, other: 2 });
+  await expect(queue(other)).toHaveCount(2);
+  await expect.poll(() => loads).toEqual({ page: 0, other: 0 });
 });
 
 test('a stale logout keeps the empire another tab began', async ({ page, context }) => {
