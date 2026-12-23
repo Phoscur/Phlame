@@ -114,6 +114,8 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [x] `npm run build` works and CI runs it, under a sub-path too (2026-12-22)
       ([ticket](docs/archive/plans/static-build-finds-its-entry.md))
+- [ ] The build queue's e2e passes on its first try, in Chromium too
+      ([ticket](docs/plans/build-spec-passes-first-try.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 
@@ -419,13 +421,59 @@ Nothing is scarce, so nothing has to be weighed. Energy decides the rest: the se
 same metal mine as the first and gets a third of its yield. Liquid earns +10 a tick and buys
 nothing yet.
 
-- [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
-      whether metal, crystal and liquid weigh the same.
-- [ ] Next trial: a small start (about 500 of each) and longer build lists, short against long
-      again. Only then can investing late beat investing early.
-- [ ] Test the strategies before building them: let a program play every short build list against
-      every other. A rule is good when no list beats all the others; today's rules are expected to
-      fail this, since the sides do not affect each other.
+Third trial, 2026-12-23: `npm run strategies` searches for the best list instead of comparing
+three, and the engine replays every list it reports. The goal is what the economy produced, all
+resources alike. M metal, C crystal, L liquid, S solar. The last three columns judge one list at
+all three ends, as a share of the best possible there. A list judged after its own end plays on as
+well as it can.
+
+| start       | best for  | build list                    | at 50 | at 200 | at 1000 |
+| ----------- | --------- | ----------------------------- | ----- | ------ | ------- |
+| 500 of each | tick 50   | MSMSMSC                       | 100%  | 99.0%  | 99.9%   |
+| 500 of each | tick 200  | MSMSMMSMSMSCCCC               | 99.2% | 100%   | 99.7%   |
+| 500 of each | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLLL | 99.2% | 98.0%  | 100%    |
+| nothing     | tick 50   | MSMSML                        | 100%  | 93.0%  | 98.6%   |
+| nothing     | tick 200  | MSMSMMSMSMSCCCL               | 100%  | 100%   | 99.0%   |
+| nothing     | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLL  | 100%  | 98.6%  | 100%    |
+
+- **Counting all resources alike, one opening wins at all three ends**: metal and solar in turn,
+  crystal later, liquid last.
+- **An end nobody knows does not make a strategy yet.** Guessing it wrong costs up to 2 percent
+  from 500 of each, and up to 7 from nothing. Whoever played for the wrong end recovers nearly all of it later.
+- **At today's build times 500 of each is not scarce.** The same three lists win from 10000 of
+  each. A planet builds one thing at a time, so build time limits it before resources do.
+- **Weighing the resources changes the opening but not that.** With crystal at 1.5 and liquid at 3,
+  solar comes first and crystal earlier, and the wrong end costs at most 6 percent.
+
+The search keeps the few best ways to reach the same levels, so its winners are the best it found
+and not proven best. For the plain sum 1, 4 and 16 of them find the same lists up to tick 200. With
+weights, a wider search still finds up to 1 percent more.
+
+Fourth trial, the same day: builds ten times as fast (`--faster 10`), so that resources run out
+first. 500 of each to start, 32 ways kept, and 128 find the same.
+
+| what counts       | best for | build list            | at 20 | at 50 |
+| ----------------- | -------- | --------------------- | ----- | ----- |
+| produced          | tick 20  | MSMCSMSMCSMCSCC       | 100%  | 98.7% |
+| produced          | tick 50  | MSMCSMSMCSMMSMSCMSCCC | 97.6% | 100%  |
+| left in the stock | tick 20  | MSMCSMSMMSC           | 100%  | 98.3% |
+| left in the stock | tick 50  | MSMCSMSMCSMMSMSCM     | 76.9% | 100%  |
+
+- **Scarce resources alone do not make strategies compete either.** Counting what was produced, the
+  two lists share their first eleven builds and differ by less than 3 percent.
+- **What counts at the end matters more.** If only the stock counts, whoever is still investing
+  when the game ends early loses 23 percent. Part of that is simply the price of the one build
+  still running. Whoever stopped investing too soon loses 2. At today's speed the first number is 7
+  (ends 50 and 200). It also rewards hoarding, which the goal of 1.0 rules out, so it is a finding
+  and not a plan.
+
+- [x] Test the strategies before building them (2026-12-23): `tools/kit/strategies.ts`. A rule is
+      good when no list beats all the others. Today's rules fail this, as expected.
+- [ ] Count what an economy produced, and let that decide a match. The search does; a match still
+      compares stocks. Open: whether metal, crystal and liquid weigh the same.
+- [ ] Next trial: change one rule at a time and search again. Shorter build times are tried and not
+      enough. Next: officers, where one pick rules out the others. A candidate
+      is worth building when two different lists each win somewhere by a clear margin.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.

@@ -18,6 +18,7 @@
     "tsc": "tsc -p tsconfig.spec.json --noEmit",
     "preview": "tsx --tsconfig tsconfig.app.json src/server",
     "console": "tsx tools/console/main.ts",
+    "strategies": "tsx tools/console/strategies.ts",
     "mcp": "tsx tools/mcp/server.ts",
     "phorge": "tsx tools/phorge/server.ts",
     "phorge:build": "esbuild tools/phorge/server.http.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/phorge/server.http.js",
