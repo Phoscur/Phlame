@@ -3,7 +3,7 @@ import type { Phelopment, PhelopmentIdentifier, PhelopmentJSON } from './Phelopm
 import { Action, ActionType, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
 import type { Economy, Grade, Quote } from './Economy';
-import { NotCancellable, QueueFull } from './Order';
+import { NotCancellable, QueueFull } from './Command';
 
 export interface PhlameJSON<
   ResourceType extends ResourceIdentifier,

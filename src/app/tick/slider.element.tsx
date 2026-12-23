@@ -54,11 +54,11 @@ export class TickSliderElement extends HTMLElement {
 
     const range = this.getElementsByClassName('tickRange')[0] as HTMLInputElement;
 
-    const frontierOfAllOrders = () => (empire.revision, empire.frontier);
+    const frontierOfAllCommands = () => (empire.revision, empire.frontier);
     const updateLimits = () => {
       // timewarping backwards stops at the observed frontier (ADR 0020) - the server
       // refuses anything earlier, so the slider does not offer it
-      const frontier = frontierOfAllOrders();
+      const frontier = frontierOfAllCommands();
       range.min = `${frontier}`;
       if (this.onHold && zeit.tick < frontier) zeit.hold(frontier);
       const present = this.onHold ? Number(range.max) : zeit.tick;

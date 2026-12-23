@@ -144,8 +144,8 @@ const composite = {
       `Research ${t[building]}`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
       ticks === 1 ? 'in 1 tick' : `in ${ticks} ticks`,
-    'save.summary': (_t: BasicIndex, empire = '', orders = 0, tick = 0) =>
-      `${empire} (${orders === 1 ? '1 order' : `${orders} orders`}, tick ${tick})`,
+    'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
+      `${empire} (${commands === 1 ? '1 order' : `${commands} orders`}, tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
       `This replaces the save in this browser: ${stored}. ` +
       `Export it first if you want to keep it. The file holds: ${imported}.`,
@@ -156,8 +156,8 @@ const composite = {
   de: {
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
       ticks === 1 ? 'in 1 Tick' : `in ${ticks} Ticks`,
-    'save.summary': (_t: BasicIndex, empire = '', orders = 0, tick = 0) =>
-      `${empire} (${orders === 1 ? '1 Befehl' : `${orders} Befehle`}, Tick ${tick})`,
+    'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
+      `${empire} (${commands === 1 ? '1 Befehl' : `${commands} Befehle`}, Tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
       `Das ersetzt den Spielstand in diesem Browser: ${stored}. ` +
       `Exportiere ihn vorher, wenn du ihn behalten willst. Die Datei enthält: ${imported}.`,

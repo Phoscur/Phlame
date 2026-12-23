@@ -119,7 +119,7 @@ describe('GameSession (console/MCP kit)', () => {
     expect(session.replayCheck().ok).toBe(true);
   });
 
-  it('refuses an order from the future before it touches the empire', () => {
+  it('refuses a command from the future before it touches the empire', () => {
     const session = GameSession.create('Future', undefined, 1000);
     const slots = session.planet().queueSlots;
     for (let i = 0; i < slots; i++) session.grade('mine-metallic', 'up');

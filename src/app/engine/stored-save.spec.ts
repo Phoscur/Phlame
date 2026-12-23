@@ -52,7 +52,7 @@ describe('a save stored by an earlier version', () => {
     localStorage.setItem(key, text);
     const session = new Injector().inject(BrowserSession);
     await session.start();
-    await session.order(save.empire.id, save.empire.entities[0].id, {
+    await session.command(save.empire.id, save.empire.entities[0].id, {
       type: 'update',
       payload: { id: 'A-NEXT1111', phelopmentID: 'mine-liquid', grade: 'up' },
       at: LATER,

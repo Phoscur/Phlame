@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Injector } from '@joist/di';
 import { Hono } from 'hono';
-import { ActionTypes, type ID, type LogEntryJSON, type OrderCommand } from '@phlame/engine';
+import { ActionTypes, type ID, type LogEntryJSON, type Command } from '@phlame/engine';
 import { createActionsRoute } from '../../actions';
 import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
@@ -11,7 +11,7 @@ import type { ImportReady } from '../save-file';
 import type { SaveHandover } from '../save-handover';
 import { BrowserSaveStore } from '../save-store.browser';
 import { EngineFactory } from './factory';
-import { EmpireService, ORDER_PORT, type OrderPort } from './services';
+import { EmpireService, COMMAND_PORT, type CommandPort } from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 import { universe } from './universe';
 
@@ -23,19 +23,19 @@ const atTick = (tick: number) => {
   vi.advanceTimersByTime(500);
 };
 
-const upgrade = (id: string, at: number): OrderCommand => ({
+const upgrade = (id: string, at: number): Command => ({
   type: 'update',
   payload: { id, phelopmentID: 'mine-metallic', grade: 'up' },
   at,
 });
-const cancel = (action: string, at: number): OrderCommand => ({
+const cancel = (action: string, at: number): Command => ({
   type: 'cancel',
   payload: { action },
   at,
 });
 
 interface Played {
-  port: OrderPort;
+  port: CommandPort;
   empire: ID;
   planet: ID;
 }
@@ -71,7 +71,7 @@ async function serverGame(): Promise<Played> {
     }),
   );
   return {
-    port: new Injector().inject(ORDER_PORT),
+    port: new Injector().inject(COMMAND_PORT),
     empire: empire.id,
     planet: empire.entities[0].id,
   };
@@ -90,18 +90,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('both order ports', () => {
+describe('both command ports', () => {
   async function play({ port, empire, planet }: Played) {
-    const order = (command: OrderCommand) => port.order(empire, planet, command);
+    const give = (command: Command) => port.command(empire, planet, command);
     const entries: LogEntryJSON[] = [];
-    entries.push(await order(upgrade('A-1', BIRTH)));
-    entries.push(await order(upgrade('A-2', BIRTH)));
+    entries.push(await give(upgrade('A-1', BIRTH)));
+    entries.push(await give(upgrade('A-2', BIRTH)));
     atTick(BIRTH + 5);
-    entries.push(await order(upgrade('A-3', BIRTH + 3))); // into the unobserved window
-    entries.push(await order(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
+    entries.push(await give(upgrade('A-3', BIRTH + 3))); // into the unobserved window
+    entries.push(await give(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
     const refusals: string[] = [];
     for (const command of [upgrade('A-4', BIRTH + 4), cancel('nobody', BIRTH + 5)]) {
-      await order(command).catch((e: Error) => refusals.push(e.message));
+      await give(command).catch((e: Error) => refusals.push(e.message));
     }
     return {
       entries: entries.map((e) => ({ ...e, concerns: e.concerns.map((id) => id === planet) })),
@@ -142,14 +142,14 @@ describe('two tabs on one save', () => {
     const [planet] = empire.entities;
     const shown = injector.inject(EmpireService);
     shown.setupFromJSON(empire.toJSON());
-    const order = async (id: string) => {
-      const entry = await session.order(empire.id, planet.id, upgrade(id, BIRTH));
+    const command = async (id: string) => {
+      const entry = await session.command(empire.id, planet.id, upgrade(id, BIRTH));
       shown.follow([entry]);
       return entry;
     };
     const queue = () =>
       shown.getEntity(planet.id).upcoming.map(({ consequence }) => consequence.payload['id']);
-    return { session, showAnew, shown, empire: empire.id, planet: planet.id, order, queue };
+    return { session, showAnew, shown, empire: empire.id, planet: planet.id, command, queue };
   }
 
   it('opened at once share one new empire', async () => {
@@ -157,19 +157,19 @@ describe('two tabs on one save', () => {
     expect(a.empire).toBe(b.empire);
   });
 
-  it('ordering at once lose no order, and the second one shows both', async () => {
+  it('ordering at once lose no command, and the second one shows both', async () => {
     const [a, b] = [await openTab(), await openTab()];
-    const receipts = await Promise.all([a.order('A-1'), b.order('A-2')]);
+    const receipts = await Promise.all([a.command('A-1'), b.command('A-2')]);
     expect(receipts.map((entry) => entry.seq)).toEqual([0, 1]);
     expect(await storedLog()).toEqual(receipts);
     expect(b.queue()).toEqual(['A-1', 'A-2']);
     for (const { showAnew } of [a, b]) expect(showAnew).not.toHaveBeenCalled();
   });
 
-  it('go on after an order that was refused', async () => {
+  it('go on after a command that was refused', async () => {
     const [a, b] = [await openTab(), await openTab()];
-    const refused = a.session.order('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
-    const next = b.order('A-2');
+    const refused = a.session.command('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
+    const next = b.command('A-2');
     await expect(refused).rejects.toThrow('Empire mismatch');
     const entry = await next;
     expect(await storedLog()).toEqual([entry]);
@@ -182,8 +182,8 @@ describe('two tabs on one save', () => {
       return change();
     };
     vi.stubGlobal('navigator', { locks: { request } });
-    const { session, order } = await openTab();
-    await order('A-1');
+    const { session, command } = await openTab();
+    await command('A-1');
     await session.logout();
     expect(names).toEqual(Array(3).fill(store.keyOf(BROWSER_SID)));
   });
@@ -201,29 +201,29 @@ describe('two tabs on one save', () => {
     expect(await store.exists(BROWSER_SID)).toBe(false);
   });
 
-  it('keep an order the page logging out has not seen', async () => {
+  it('keep a command the page logging out has not seen', async () => {
     const [stale, other] = [await openTab(), await openTab()];
-    await other.order('A-1');
+    await other.command('A-1');
     await stale.session.logout();
     expect(await storedLog()).toHaveLength(1);
   });
 
-  it('show a refused order anew when the empire is gone', async () => {
+  it('show a refused command anew when the empire is gone', async () => {
     const stale = await openTab();
     await (await openTab()).session.logout();
     await openTab();
-    await expect(stale.order('A-1')).rejects.toThrow('Empire mismatch');
+    await expect(stale.command('A-1')).rejects.toThrow('Empire mismatch');
     expect(stale.showAnew).toHaveBeenCalledOnce();
   });
 
   it('order nothing on another state of the same empire', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const { text } = (await b.session.exportSave())!;
-    await a.order('A-1');
+    await a.command('A-1');
     const file = { size: text.length, text: async () => text };
     await ((await b.session.proveImport(file)) as ImportReady).accept();
 
-    await expect(a.order('A-2')).rejects.toThrow('does not show the stored game');
+    await expect(a.command('A-2')).rejects.toThrow('does not show the stored game');
     expect(await storedLog()).toEqual([]);
     expect(a.showAnew).toHaveBeenCalledOnce();
   });
@@ -239,7 +239,7 @@ describe('two tabs on one save', () => {
     expect(locked).toHaveBeenCalledOnce();
   });
 
-  it('show each other the orders without starting anew', async () => {
+  it('show each other the commands without starting anew', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const heard = async () => {
       window.dispatchEvent(new StorageEvent('storage'));
@@ -247,9 +247,9 @@ describe('two tabs on one save', () => {
     };
     a.session.watch();
     b.session.watch();
-    await a.order('A-1');
+    await a.command('A-1');
     await heard();
-    await b.order('A-2');
+    await b.command('A-2');
     await heard();
     for (const tab of [a, b]) {
       expect(tab.queue()).toEqual(['A-1', 'A-2']);
@@ -267,9 +267,9 @@ describe('two tabs on one save', () => {
     await store.exclusively(BROWSER_SID, async () => {});
   };
 
-  it('follow any orders the other gave meanwhile', async () => {
+  it('follow any commands the other gave meanwhile', async () => {
     const [a, b] = [await openTab(), await openTab()];
-    const give = (command: OrderCommand) => b.session.order(b.empire, b.planet, command);
+    const give = (command: Command) => b.session.command(b.empire, b.planet, command);
     atTick(BIRTH + 30);
     await give(upgrade('A-1', BIRTH + 3));
     await give(upgrade('A-2', BIRTH + 3));
@@ -286,7 +286,7 @@ describe('two tabs on one save', () => {
 
   it('start anew when the same empire was imported from a later tick, and only once', async () => {
     const [a, b] = [await openTab(), await openTab()];
-    await a.order('A-1');
+    await a.command('A-1');
     await listen(b);
     atTick(BIRTH + 5);
     const save = await store.load(BROWSER_SID);
@@ -304,10 +304,10 @@ describe('two tabs on one save', () => {
     expect(reloaded.shown.frontier).toBe(BIRTH + 5);
   });
 
-  it('start anew when an import brings new orders and a later tick', async () => {
+  it('start anew when an import brings new commands and a later tick', async () => {
     const [a, b] = [await openTab(), await openTab()];
     atTick(BIRTH + 9);
-    await b.order('A-1');
+    await b.command('A-1');
     const save = await store.load(BROWSER_SID);
     const later = new Injector().inject(EngineFactory).createEmpire(save.empire);
     await store.save(BROWSER_SID, { ...save, empire: later.update(BIRTH + 9).toJSON() });
@@ -327,16 +327,16 @@ describe('a browser that refuses to store', () => {
     const injector = new Injector({ providers: [[BrowserSaveStore, { value: saves }]] });
     const session = injector.inject(BrowserSession);
     const { empire, sessionLost } = await session.start();
-    const order = (id: string) =>
-      session.order(empire.id, empire.entities[0].id, upgrade(id, BIRTH));
-    return { session, empire, sessionLost, order };
+    const command = (id: string) =>
+      session.command(empire.id, empire.entities[0].id, upgrade(id, BIRTH));
+    return { session, empire, sessionLost, command };
   }
 
   it('starts, orders, exports and logs out on what was handed over', async () => {
     const handover = new HandoverInMemory();
     const { empire } = await openWith(handover);
     full();
-    await (await openWith(handover)).order('A-1');
+    await (await openWith(handover)).command('A-1');
 
     const tab = await openWith(handover);
     expect(tab.sessionLost).toBe(false);
@@ -352,10 +352,10 @@ describe('a browser that refuses to store', () => {
 
   it('says so without a handover either, keeps the old save and still logs out', async () => {
     const store = new BrowserSaveStore('/');
-    const { order, session } = await openWith();
+    const { command, session } = await openWith();
     const before = store.textOf(BROWSER_SID);
     full();
-    await expect(order('A-1')).rejects.toThrow('Quota exceeded');
+    await expect(command('A-1')).rejects.toThrow('Quota exceeded');
     expect(store.textOf(BROWSER_SID)).toBe(before);
 
     await session.logout();
@@ -380,9 +380,9 @@ describe('BrowserSession', () => {
 
   it('saves a snapshot that is the replay of its log from genesis', async () => {
     const { port, empire, planet } = await browserGame();
-    await port.order(empire, planet, upgrade('A-1', BIRTH));
+    await port.command(empire, planet, upgrade('A-1', BIRTH));
     atTick(BIRTH + 20);
-    await port.order(empire, planet, upgrade('A-2', BIRTH + 20));
+    await port.command(empire, planet, upgrade('A-2', BIRTH + 20));
 
     const save = await store.load(BROWSER_SID);
     const replayed = universe.birth(save.genesis).applyLog(save.empire.log, BIRTH + 20);
@@ -391,18 +391,18 @@ describe('BrowserSession', () => {
 
   it('orders nothing below the frontier when the clock was set back', async () => {
     const { port, empire, planet } = await browserGame();
-    await port.order(empire, planet, upgrade('A-1', BIRTH));
+    await port.command(empire, planet, upgrade('A-1', BIRTH));
     const before = localStorage.getItem(store.keyOf(BROWSER_SID));
     atTick(BIRTH - 10);
-    await expect(port.order(empire, planet, upgrade('A-2', BIRTH - 10))).rejects.toThrow(
+    await expect(port.command(empire, planet, upgrade('A-2', BIRTH - 10))).rejects.toThrow(
       'Cannot backdate',
     );
     expect(localStorage.getItem(store.keyOf(BROWSER_SID))).toBe(before);
   });
 
-  it('refuses an order for an empire that is no longer the stored one', async () => {
+  it('refuses a command for an empire that is no longer the stored one', async () => {
     const { port, planet } = await browserGame();
-    await expect(port.order('E-OTHER', planet, upgrade('A-1', BIRTH))).rejects.toThrow('E-OTHER');
+    await expect(port.command('E-OTHER', planet, upgrade('A-1', BIRTH))).rejects.toThrow('E-OTHER');
   });
 
   const spoiled: [string, (save: Record<string, any>) => string][] = [
@@ -427,7 +427,7 @@ describe('BrowserSession', () => {
     const { empire, sessionLost } = await session.start();
     expect(sessionLost).toBe(true);
     await expect(
-      session.order(empire.id, empire.entities[0].id, upgrade('A-1', BIRTH)),
+      session.command(empire.id, empire.entities[0].id, upgrade('A-1', BIRTH)),
     ).rejects.toThrow();
     expect(localStorage.getItem(store.keyOf(BROWSER_SID))).toBe(stored);
 

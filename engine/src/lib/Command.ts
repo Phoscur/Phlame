@@ -2,8 +2,8 @@ import type { Grade } from './Economy';
 import type { PhelopmentIdentifier } from './Phelopment';
 import type { TimeUnit } from './resources';
 
-/** what a player can order on one of their planets */
-export type OrderCommand = {
+/** what a player can command on one of their planets */
+export type Command = {
   /** the tick to order at (ADR 0020); now when left out */
   at?: TimeUnit;
 } & (
@@ -14,23 +14,23 @@ export type OrderCommand = {
   | { type: 'cancel'; payload: { action: string } }
 );
 
-/** the rules say no to an order that is well-formed; nothing is logged then */
-export class OrderRefused extends Error {}
+/** the rules say no to a command that is well-formed; nothing is logged then */
+export class CommandRefused extends Error {}
 
-export class QueueFull extends OrderRefused {
+export class QueueFull extends CommandRefused {
   constructor(waiting: number, slots: number) {
     super(`Queue is full (${waiting}/${slots})`);
   }
 }
 
 /** ADR 0020: what an empire has observed is immutable */
-export class TickObserved extends OrderRefused {
+export class TickObserved extends CommandRefused {
   constructor(tick: TimeUnit, frontier: TimeUnit) {
     super(`Cannot backdate to tick ${tick}: tick ${frontier} is observed`);
   }
 }
 
-export class NotCancellable extends OrderRefused {
+export class NotCancellable extends CommandRefused {
   constructor(actionId: string, reason: string) {
     super(`Cannot cancel [${actionId}]: ${reason}`);
   }

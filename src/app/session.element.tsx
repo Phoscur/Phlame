@@ -104,8 +104,8 @@ function refusalText(t: I18n, refusal: ImportRefused): string {
 }
 
 function questionText(t: I18n, { stored, imported }: ImportReady): string {
-  const summary = ({ empire, orders, tick }: SaveSummary) =>
-    t('save.summary', empire, orders, tick);
+  const summary = ({ empire, commands, tick }: SaveSummary) =>
+    t('save.summary', empire, commands, tick);
   return t(
     'save.import.description',
     stored ? summary(stored) : t('save.unreadable'),

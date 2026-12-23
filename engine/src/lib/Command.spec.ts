@@ -1,6 +1,6 @@
 import { ActionTypes } from './Action';
 import { defaultPhelopments, phormulae, stock, type Resources } from './examples';
-import { NotCancellable, type OrderCommand, OrderRefused, QueueFull, TickObserved } from './Order';
+import { NotCancellable, type Command, CommandRefused, QueueFull, TickObserved } from './Command';
 import type { PhelopmentIdentifier } from './Phelopment';
 import { Universe } from './Universe';
 
@@ -11,30 +11,30 @@ const universe = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
 const BIRTH = 10;
 const newborn = () => universe.birth(universe.genesis('E', ['P1', 'P2'], BIRTH));
 
-const upgrade = (id: string, at?: number): OrderCommand => ({
+const upgrade = (id: string, at?: number): Command => ({
   type: 'update',
   payload: { id, phelopmentID: 2, grade: 'up' },
   at,
 });
-const cancel = (action: string, at?: number): OrderCommand => ({
+const cancel = (action: string, at?: number): Command => ({
   type: 'cancel',
   payload: { action },
   at,
 });
 
-function refusalOf(order: () => unknown): Error {
+function refusalOf(command: () => unknown): Error {
   try {
-    order();
+    command();
   } catch (e) {
     return e as Error;
   }
-  throw new Error('The order was taken');
+  throw new Error('The command was taken');
 }
 
-describe('ordering on an empire', () => {
+describe('commanding an empire', () => {
   it('logs an upgrade for the planet it names, at the tick it names', () => {
     const empire = newborn();
-    const entry = empire.order('P2', upgrade('a', 12), 15);
+    const entry = empire.command('P2', upgrade('a', 12), 15);
 
     expect(entry).toEqual({
       seq: 0,
@@ -51,8 +51,8 @@ describe('ordering on an empire', () => {
 
   it('logs a cancel as a command of its own', () => {
     const empire = newborn();
-    empire.order('P1', upgrade('a'), BIRTH);
-    const entry = empire.order('P1', cancel('a'), BIRTH);
+    empire.command('P1', upgrade('a'), BIRTH);
+    const entry = empire.command('P1', cancel('a'), BIRTH);
 
     expect(entry).toMatchObject({ seq: 1, type: ActionTypes.CANCEL, payload: { action: 'a' } });
     expect(empire.entity('P1').upcoming).toHaveLength(0);
@@ -60,14 +60,14 @@ describe('ordering on an empire', () => {
 
   it('orders nothing ahead of now, and now when no tick is named', () => {
     const empire = newborn();
-    expect(empire.order('P1', upgrade('ahead', 99), 15).tick).toBe(15);
-    expect(empire.order('P1', upgrade('unnamed'), 16).tick).toBe(16);
+    expect(empire.command('P1', upgrade('ahead', 99), 15).tick).toBe(15);
+    expect(empire.command('P1', upgrade('unnamed'), 16).tick).toBe(16);
   });
 
   it('refuses a tick it has observed', () => {
     const empire = newborn();
     empire.update(20);
-    const refusal = refusalOf(() => empire.order('P1', upgrade('a', 19), 25));
+    const refusal = refusalOf(() => empire.command('P1', upgrade('a', 19), 25));
 
     expect(refusal).toBeInstanceOf(TickObserved);
     expect(refusal.message).toBe('Cannot backdate to tick 19: tick 20 is observed');
@@ -76,8 +76,8 @@ describe('ordering on an empire', () => {
 
   it('refuses a build when the queue is full', () => {
     const empire = newborn();
-    for (const id of ['a', 'b', 'c', 'd', 'e']) empire.order('P1', upgrade(id), BIRTH);
-    const refusal = refusalOf(() => empire.order('P1', upgrade('f'), BIRTH));
+    for (const id of ['a', 'b', 'c', 'd', 'e']) empire.command('P1', upgrade(id), BIRTH);
+    const refusal = refusalOf(() => empire.command('P1', upgrade('f'), BIRTH));
 
     expect(refusal).toBeInstanceOf(QueueFull);
     expect(refusal.message).toBe('Queue is full (5/5)');
@@ -86,19 +86,19 @@ describe('ordering on an empire', () => {
 
   it('refuses to cancel what is not queued', () => {
     const empire = newborn();
-    const refusal = refusalOf(() => empire.order('P1', cancel('nobody'), BIRTH));
+    const refusal = refusalOf(() => empire.command('P1', cancel('nobody'), BIRTH));
 
     expect(refusal).toBeInstanceOf(NotCancellable);
     expect(refusal.message).toBe('Cannot cancel [nobody]: not queued');
   });
 
-  it('tells a refusal from a broken order', () => {
+  it('tells a refusal from a broken command', () => {
     const empire = newborn();
     for (const broken of [
-      () => empire.order('nowhere', upgrade('a'), BIRTH),
-      () => empire.order('P1', upgrade('a', 10.5), 15),
+      () => empire.command('nowhere', upgrade('a'), BIRTH),
+      () => empire.command('P1', upgrade('a', 10.5), 15),
     ]) {
-      expect(refusalOf(broken)).not.toBeInstanceOf(OrderRefused);
+      expect(refusalOf(broken)).not.toBeInstanceOf(CommandRefused);
     }
   });
 

@@ -145,7 +145,7 @@ test('logout drops the save once it is confirmed, and a new game begins', async 
 const hearNothing = () =>
   window.addEventListener('storage', (event) => event.stopImmediatePropagation());
 
-test('two tabs that order at once lose no order', async ({ page, context }) => {
+test('two tabs that order at once lose no command', async ({ page, context }) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -173,7 +173,7 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await expect(queue(other)).toHaveCount(2);
 });
 
-test('a tab that still sees the save from before an order keeps that order', async ({
+test('a tab that still sees the save from before a command keeps that command', async ({
   page,
   context,
 }) => {
@@ -198,7 +198,7 @@ test('a tab that still sees the save from before an order keeps that order', asy
   await expect(queue(other)).toHaveCount(2);
 });
 
-test('an order shows in the other tab at once, and neither is loaded again', async ({
+test('a command shows in the other tab at once, and neither is loaded again', async ({
   page,
   context,
 }) => {

@@ -1,5 +1,5 @@
 import { inject, injectable, StaticToken } from '@joist/di';
-import type { ID, LogEntryJSON, OrderCommand } from '@phlame/engine';
+import type { ID, LogEntryJSON, Command } from '@phlame/engine';
 import { parseSave, SessionCorruptError, type PhlameSave } from '../../save-store';
 import { Debug } from '../debug.element';
 import {
@@ -17,7 +17,7 @@ import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
 import { empireID, generateID, phlameID } from './ids';
-import { EmpireService, type OrderPort } from './services';
+import { EmpireService, type CommandPort } from './services';
 import { emptyEmpire, universe } from './universe';
 
 /** a browser holds one save per game; the id is the store's key, not a secret */
@@ -50,12 +50,12 @@ export interface StartedSession extends Zeit {
  * The stored empire stays as lazy as the server's: it only advances when a command is
  * ordered, so the observed frontier (ADR 0020) means the same in both.
  * Other tabs play the same save: whatever reads and then writes it does so under the store's
- * lock. Their orders reach this page's empire the way its own do; only another game than the
+ * lock. Their commands reach this page's empire the way its own do; only another game than the
  * one it shows makes the page start anew.
  * Not part of the engine barrel: it brings zod, which the served client does without.
  */
 @injectable()
-export class BrowserSession implements OrderPort, SaveFiles {
+export class BrowserSession implements CommandPort, SaveFiles {
   #logger = inject(Debug);
   #saves = inject(BrowserSaveStore);
   #engine = inject(EngineFactory);
@@ -122,14 +122,14 @@ export class BrowserSession implements OrderPort, SaveFiles {
   }
 
   /**
-   * An order moves the stored empire to its own tick and no further. A snapshot that orders alone
+   * A command moves the stored empire to its own tick and no further. A snapshot that commands alone
    * do not lead to was put there by an import, even if it is the same empire.
    */
-  #isReached(stored: EmpireSave, seen: EmpireSave, orders: LogEntryJSON[]): boolean {
+  #isReached(stored: EmpireSave, seen: EmpireSave, commands: LogEntryJSON[]): boolean {
     try {
       const reached = this.#engine()
         .createEmpire(seen)
-        .applyLog(orders, orders.at(-1)?.tick ?? 0);
+        .applyLog(commands, commands.at(-1)?.tick ?? 0);
       return JSON.stringify(reached) === JSON.stringify(stored);
     } catch {
       return false;
@@ -141,22 +141,22 @@ export class BrowserSession implements OrderPort, SaveFiles {
   }
 
   /** the same rules as `POST /empires/:eid/entities/:id/actions`, see src/actions.ts */
-  order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
+  command(empireId: ID, planetId: ID, command: Command): Promise<LogEntryJSON> {
     return this.#saves().exclusively(BROWSER_SID, async () => {
       if (!this.#playAlong()) {
         this.#showAnew()();
         throw new Error('Empire mismatch: the page does not show the stored game');
       }
-      return this.#order(empireId, planetId, command);
+      return this.#command(empireId, planetId, command);
     });
   }
 
-  async #order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
+  async #command(empireId: ID, planetId: ID, command: Command): Promise<LogEntryJSON> {
     const { save, empire } = await this.#load();
     if (empire.id !== empireId) {
       throw new Error(`Empire mismatch: ${empire.id} is stored, not ${empireId}`);
     }
-    const entry = empire.order(planetId, command, this.time.tick);
+    const entry = empire.command(planetId, command, this.time.tick);
     await this.#saves().save(BROWSER_SID, { ...save, empire: empire.toJSON() });
     this.#seen = this.#saves().textOf(BROWSER_SID);
     return entry;

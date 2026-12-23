@@ -95,7 +95,7 @@ describe('Universe', () => {
     expect(JSON.stringify(proof.replayed)).toBe(JSON.stringify(empire));
   });
 
-  it('proves neither a snapshot from another birth nor one that misses an order', () => {
+  it('proves neither a snapshot from another birth nor one that misses a command', () => {
     const { genesis, empire } = played();
     expect(universe.prove({ ...genesis, tick: 8 }, empire).ok).toBe(false);
 

@@ -29,7 +29,7 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │       │                   resources.ts (resource types), phelopments.ts (phelopment defs/lookups),
 │       │                   factory.ts (JSON -> entities), universe.ts (the game's Universe),
 │       │                   services.ts (EmpireService, EconomyService,
-│       │                   OrderPort), session.ts (BrowserSession, the static build's EngineService)
+│       │                   CommandPort), session.ts (BrowserSession, the static build's EngineService)
 │       ├── signals/     <- zeitgeber.ts: the Zeitgeber (game-tick clock, Signal-based)
 │       ├── tick/        <- clock/tick/percent/slider elements (Zeit debugging UI)
 │       └── *.element.tsx<- Custom Elements (app, game, planet, resources, session, i18n, modal)
@@ -56,7 +56,7 @@ diagrams), [docs/glossary.md](docs/glossary.md) (domain terms), and
   `DOMInjector` + context elements (`game-ctx`, `zeit-ctx`, `empire-ctx`...).
 - **Sessions**: cookie `sid` -> `data/session/<env>-<sid>.json` holding `{ sid, zeit, empire }`.
   `EngineFactory` (src/app/engine/factory.ts) revives the JSON into Empire/Phlame/Economy objects.
-- **Two ways to play, one order path**: `EmpireService` hands upgrades and cancels to an `OrderPort`
+- **Two ways to play, one command path**: `EmpireService` hands upgrades and cancels to a `CommandPort`
   and projects the log entry it answers. The served game posts to the server. The static build
   (`--mode static`, ADR 0010) has no server: `BrowserSession` births, loads and saves the empire in
   localStorage through the same `SaveStore` interface and schema, and `main.ts` renders the page.

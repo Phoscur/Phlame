@@ -2,7 +2,7 @@ import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import { Signal } from 'signal-polyfill';
 import { type EmpireJSON, type ID, type ResourceTable, tickOf } from '@phlame/engine';
-import type { Grade, LogEntryJSON, OrderCommand } from '@phlame/engine';
+import type { Grade, LogEntryJSON, Command } from '@phlame/engine';
 import type { PhelopmentIdentifier } from './phelopments';
 import type { ResourceIdentifier } from './resources';
 import { type EmpireEntity, EngineFactory, type PhlameEntity } from './factory';
@@ -14,13 +14,13 @@ import { emptyEmpire, universe } from './universe';
  * entry. The served game posts to the server; the static build orders on the save in this
  * browser (`BrowserSession` in session.ts).
  */
-export interface OrderPort {
+export interface CommandPort {
   /** @throws when the command is refused; nothing is logged then */
-  order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON>;
+  command(empireId: ID, planetId: ID, command: Command): Promise<LogEntryJSON>;
 }
 
-export const serverOrders: OrderPort = {
-  async order(empireId, planetId, command) {
+export const serverCommands: CommandPort = {
+  async command(empireId, planetId, command) {
     const response = await fetch(`/empires/${empireId}/entities/${planetId}/actions`, {
       method: 'POST',
       headers: {
@@ -38,13 +38,13 @@ export const serverOrders: OrderPort = {
   },
 };
 
-export const ORDER_PORT = new StaticToken<OrderPort>('OrderPort', () => serverOrders);
+export const COMMAND_PORT = new StaticToken<CommandPort>('CommandPort', () => serverCommands);
 
 @injectable()
 export class EmpireService {
   #engine = inject(EngineFactory);
   #zeit = inject(Zeitgeber);
-  #orders = inject(ORDER_PORT);
+  #commands = inject(COMMAND_PORT);
 
   /** the first snapshot of the current empire, as lazy as the trusted one it came from */
   #loaded?: EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>;
@@ -55,7 +55,7 @@ export class EmpireService {
   }
 
   #revision = new Signal.State(0);
-  /** changes with every order that reached the empire, wherever it was given (Signal) */
+  /** changes with every command that reached the empire, wherever it was given (Signal) */
   get revision(): number {
     return this.#revision.get();
   }
@@ -92,7 +92,7 @@ export class EmpireService {
       throw new Error(`Unknown phelopment: ${type}`);
     }
     const actionId = actionID();
-    await this.#order(planetId, {
+    await this.#command(planetId, {
       at: this.#zeit().tick,
       type: 'update',
       payload: {
@@ -107,19 +107,19 @@ export class EmpireService {
 
   /**
    * Cancel a waiting build through the empire log, like any other command (ADR 0012):
-   * the order port appends the entry, the client projects what came back
+   * the command port appends the entry, the client projects what came back
    * @throws when the port refuses (started or unknown action)
    */
   async cancelGrade(planetId: ID, actionId: string) {
-    await this.#order(planetId, {
+    await this.#command(planetId, {
       at: this.#zeit().tick,
       type: 'cancel',
       payload: { action: actionId },
     });
   }
 
-  async #order(planetId: ID, command: OrderCommand) {
-    this.follow([await this.#orders().order(this.#current.id, planetId, command)]);
+  async #command(planetId: ID, command: Command) {
+    this.follow([await this.#commands().command(this.#current.id, planetId, command)]);
   }
 
   /** take in what the trusted log holds beyond this empire's, in its order */
@@ -129,7 +129,7 @@ export class EmpireService {
   }
 
   /**
-   * Project a log entry the order port appended into the client empire. Entities here are
+   * Project a log entry the command port appended into the client empire. Entities here are
    * fast-forwarded to the present every tick, so a backdated command cannot land in
    * place: the empire is rebuilt from the loaded snapshot plus everything ordered
    * since - the snapshot is only a cache of the log (ADR 0002/0012).

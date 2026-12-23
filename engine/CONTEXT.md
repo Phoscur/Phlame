@@ -77,8 +77,8 @@ Game layer (`src/lib/`):
   the concerned entities), `update(tick)` drives the shared timeline, and
   `applyLog(entries, tick)` replays — `replay(genesis, log)` ≡ incremental play is the
   standing invariant (see `EmpireLog.ts` for the save schema).
-  `order(planetId, command, now)` is the way in for players: it clamps to `now` and builds or
-  cancels; a refusal is an `OrderRefused` (`Order.ts`). `replayedWith(entry, earlier)` answers
+  `command(planetId, command, now)` is the way in for players: it clamps to `now` and builds or
+  cancels; a refusal is a `CommandRefused` (`Command.ts`). `replayedWith(entry, earlier)` answers
   the present empire had the entry been known at its tick, played again from an earlier state.
 - **Universe** — the Phormulae plus what a newborn planet starts with (ADR 0021): writes a
   `genesis`, gives `birth` from one, assembles a `save`, tells whether a save or genesis is its own

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { OrderRefused } from '@phlame/engine';
+import { CommandRefused } from '@phlame/engine';
 import { getCookie } from 'hono/cookie';
 import type { EngineService } from './engine.server';
 import type { EmpireEnv } from './empire.middleware';
@@ -76,8 +76,8 @@ export function createActionsRoute(engine: EngineService) {
     const command = parsed.data;
 
     try {
-      // the server's Zeitgeber is the now of every order (ADR 0012), backdating is the client's call
-      const logEntry = empire.order(entity.id, command, engine.time.tick);
+      // the server's Zeitgeber is the now of every command (ADR 0012), backdating is the client's call
+      const logEntry = empire.command(entity.id, command, engine.time.tick);
 
       const sid = getCookie(c, 'sid');
       if (sid) {
@@ -86,7 +86,7 @@ export function createActionsRoute(engine: EngineService) {
 
       return c.json(logEntry, 201);
     } catch (e: any) {
-      if (e instanceof OrderRefused) {
+      if (e instanceof CommandRefused) {
         return c.json({ error: e.message }, 409);
       }
       return c.json({ error: e.message || 'Unknown error' }, 500);

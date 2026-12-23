@@ -12,7 +12,7 @@ export interface SaveFile {
 /** what a player needs to tell two saves apart */
 export interface SaveSummary {
   empire: string;
-  orders: number;
+  commands: number;
   /** the tick of the snapshot, not of the clock */
   tick: number;
 }
@@ -55,7 +55,7 @@ export class SaveFileError extends Error {
 export function summaryOf({ empire }: PhlameSave): SaveSummary {
   return {
     empire: `${empire.id}`,
-    orders: empire.log.length,
+    commands: empire.log.length,
     tick: tickOf(empire),
   };
 }
@@ -78,7 +78,7 @@ export async function readSaveFile(file: Pick<Blob, 'size' | 'text'>): Promise<s
   });
 }
 
-/** ADR 0012: no row is ever removed, so an order's number is its place in the log */
+/** ADR 0012: no row is ever removed, so a command's number is its place in the log */
 function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
   return log.every(({ seq }, i) => seq === i);
 }
@@ -117,7 +117,7 @@ export function proveSave(text: string, engine: EngineFactory, now: number): Phl
     throw new SaveFileError({ refused: 'replay' }, 'The replay does not match the snapshot');
   }
 
-  // an empire ahead of the clock would refuse every order as backdated (ADR 0020)
+  // an empire ahead of the clock would refuse every command as backdated (ADR 0020)
   if (tick > now) {
     throw new SaveFileError(
       { refused: 'ahead', ticks: tick - now },
