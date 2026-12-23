@@ -7,8 +7,8 @@ export type PhlameSave = SaveJSON<ResourceIdentifier, PhelopmentIdentifier>;
 
 /**
  * Where saves live, keyed by session id. The server keeps them in files
- * (`FileSaveStore` in data.server.ts); client-only mode (PLAN M3) adds a localStorage
- * backend against the same interface. Every backend hands `load` results through
+ * (`FileSaveStore` in data.server.ts), the static build in localStorage
+ * (`BrowserSaveStore` in app/save-store.browser.ts). Every backend hands `load` results through
  * `parseSave`, so a malformed save is refused here and never reaches the engine.
  */
 export interface SaveStore {

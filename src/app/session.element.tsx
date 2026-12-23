@@ -1,5 +1,5 @@
 import { render } from 'hono/jsx/dom';
-import { injectable, inject } from '@joist/di';
+import { injectable, inject, StaticToken } from '@joist/di';
 import { I18n } from './i18n';
 import { TranslationProvider } from './app.element';
 import { Debug } from './debug.element';
@@ -13,6 +13,9 @@ function logout(reload = false) {
     if (reload) window.location.reload();
   });
 }
+
+/** how a confirmed logout ends the session: cookies here, the stored save in the static build */
+export const LOGOUT = new StaticToken<() => void | Promise<void>>('Logout', () => () => logout());
 
 export function SessionDropdown({ t, logout }: { t: I18n; logout: () => void }) {
   return (
@@ -62,6 +65,7 @@ export function SessionDropdown({ t, logout }: { t: I18n; logout: () => void }) 
 export class SessionDropdownElement extends HTMLElement {
   #i18n = inject(TranslationProvider);
   logger = inject(Debug);
+  #endSession = inject(LOGOUT);
 
   connectedCallback() {
     render(
@@ -81,8 +85,8 @@ export class SessionDropdownElement extends HTMLElement {
     this.logger().log('SessionDropdown connected!', this, selects);
   }
 
-  logout() {
+  async logout() {
     this.logger().log('Session logging out');
-    logout();
+    await this.#endSession()();
   }
 }

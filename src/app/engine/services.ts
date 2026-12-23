@@ -1,4 +1,4 @@
-import { inject, injectable } from '@joist/di';
+import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import {
   Economy,
@@ -92,10 +92,51 @@ export class Repository<T extends Entity> {
   }
 }
 
+/** what a player can order: the body of `POST /empires/:eid/entities/:id/actions` */
+export type OrderCommand = { /** the tick to order at (ADR 0020) */ at: number } & (
+  | {
+      type: 'update';
+      payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: 'up' | 'down' };
+    }
+  | { type: 'cancel'; payload: { action: string } }
+);
+
+/**
+ * Where commands go: whoever keeps the trusted log appends the command and answers the
+ * entry. The served game posts to the server; the static build orders on the save in this
+ * browser (`BrowserSession` in session.ts).
+ */
+export interface OrderPort {
+  /** @throws when the command is refused; nothing is logged then */
+  order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON>;
+}
+
+export const serverOrders: OrderPort = {
+  async order(empireId, planetId, command) {
+    const response = await fetch(`/empires/${empireId}/entities/${planetId}/actions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(command),
+    });
+
+    if (response.status !== 201) {
+      const errText = await response.text();
+      throw new Error(errText);
+    }
+
+    return (await response.json()) as LogEntryJSON;
+  },
+};
+
+export const ORDER_PORT = new StaticToken<OrderPort>('OrderPort', () => serverOrders);
+
 @injectable()
 export class EmpireService {
   #engine = inject(EngineFactory);
   #zeit = inject(Zeitgeber);
+  #orders = inject(ORDER_PORT);
 
   #empires = new Repository<Empire<ResourceIdentifier, PhelopmentIdentifier>>();
   #entities = new Repository<Phlame<ResourceIdentifier, PhelopmentIdentifier>>();
@@ -170,6 +211,7 @@ export class EmpireService {
 
     const actionId = actionID();
     await this.#order(planetId, {
+      at: this.#zeit().tick,
       type: 'update',
       payload: {
         id: actionId,
@@ -183,33 +225,23 @@ export class EmpireService {
 
   /**
    * Cancel a waiting build through the empire log, like any other command (ADR 0012):
-   * the server appends the entry, the client projects what came back
-   * @throws when the server refuses (started or unknown action)
+   * the order port appends the entry, the client projects what came back
+   * @throws when the port refuses (started or unknown action)
    */
   async cancelGrade(planetId: ID, actionId: string) {
-    await this.#order(planetId, { type: 'cancel', payload: { action: actionId } });
+    await this.#order(planetId, {
+      at: this.#zeit().tick,
+      type: 'cancel',
+      payload: { action: actionId },
+    });
   }
 
-  async #order(planetId: ID, command: { type: string; payload: Record<string, unknown> }) {
-    const response = await fetch(`/empires/${this.#current.id}/entities/${planetId}/actions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ ...command, at: this.#zeit().tick }),
-    });
-
-    if (response.status !== 201) {
-      const errText = await response.text();
-      throw new Error(errText);
-    }
-
-    const entry = (await response.json()) as LogEntryJSON;
-    this.#project(entry);
+  async #order(planetId: ID, command: OrderCommand) {
+    this.#project(await this.#orders().order(this.#current.id, planetId, command));
   }
 
   /**
-   * Project a server-appended log entry into the client empire. Entities here are
+   * Project a log entry the order port appended into the client empire. Entities here are
    * fast-forwarded to the present every tick, so a backdated command cannot land in
    * place: the empire is rebuilt from the loaded snapshot plus everything ordered
    * since - the snapshot is only a cache of the log (ADR 0002/0012).

@@ -59,7 +59,7 @@ export class EngineFactory {
       }),
       [],
       tick,
-      consequences,
+      [...consequences], // the entity appends its echoes, a loaded snapshot stays pristine
     );
     // rehydrate the circular concerns reference (actions are stored chronologically)
     for (const action of actions) {
