@@ -1,4 +1,4 @@
-import { inject, injectable } from '@joist/di';
+import { inject, injectable, injected } from '@joist/di';
 import { defaultLang, I18n, Language, useTranslations } from './i18n';
 import { Debug } from './debug.element';
 import { Zeitgeber } from './signals/zeitgeber';
@@ -74,6 +74,7 @@ export class AppElement extends HTMLElement {
   #empire = inject(EmpireService);
   #zeit = inject(Zeitgeber);
   #cleanup = () => {};
+  #early: (() => void)[] | null = [];
 
   get environment() {
     // well it's not unnecessary for testing
@@ -155,15 +156,26 @@ export class AppElement extends HTMLElement {
   disconnectedCallback() {
     this.#cleanup();
     this.#logger().log('AppElement disconnected!');
+    this.#early = [];
+  }
+
+  // joist's fix covers @attrChanged of @joist/element, not the native callback
+  @injected()
+  applyEarlyLanguages() {
+    const early = this.#early ?? [];
+    this.#early = null;
+    early.forEach((apply) => apply());
   }
 
   attributeChangedCallback(name = 'lang', oldValue: string, newValue: string) {
     if (name !== 'lang' || !newValue) {
       return;
     }
-    // TODO! revert after https://github.com/joist-framework/joist/issues/1276
-    //const logger = this.#logger();
-    const logger = console;
+    if (this.#early) {
+      this.#early.push(() => this.attributeChangedCallback(name, oldValue, newValue));
+      return;
+    }
+    const logger = this.#logger();
     const i18n = this.#i18n();
     const updated = i18n.set(newValue as Language);
     if (!updated || !oldValue) {
