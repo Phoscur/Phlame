@@ -1,6 +1,7 @@
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { parseArgs } from 'node:util';
+import type { Grade } from '@phlame/engine';
 import { GameSession } from '../kit/session';
 import { Zeitgeber } from '../../src/app/signals/zeitgeber';
 
@@ -132,7 +133,7 @@ for await (const line of rl) {
           duration,
           wait,
           cost,
-        } = session.grade(type, command as 'up' | 'down', planetID, at);
+        } = session.grade(type, command as Grade, planetID, at);
         const waiting =
           wait === Infinity ? 'waiting for production, ' : wait > 0 ? `wait ~${wait} + ` : '';
         console.log(

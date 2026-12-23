@@ -11,7 +11,7 @@ import {
 } from './icons.svg';
 import { resourcesToJSX } from './resources.element';
 import { PhlameEntity } from './engine';
-import { ActionTypes } from '@phlame/engine';
+import { ActionTypes, type Grade } from '@phlame/engine';
 
 // constrain the fixed 90x90 SVGs to row height (class beats the width/height attributes)
 const iconSize = 'h-10 w-10 shrink-0';
@@ -123,7 +123,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
             const payload = action.consequence.payload as {
               id: string;
               phelopmentID: string;
-              grade: 'up' | 'down';
+              grade: Grade;
             };
             let currentLevel = phelopments.find((p) => p.type === payload.phelopmentID)?.level ?? 0;
 

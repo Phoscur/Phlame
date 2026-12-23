@@ -3,17 +3,18 @@ import { join } from 'node:path';
 import { Injector } from '@joist/di';
 import {
   ActionTypes,
-  Economy,
   type Action,
   type ActionType,
   type GenesisJSON,
+  type Grade,
   type LogEntryJSON,
   type Proof,
+  type Quote,
   type SaveJSON,
   type TimeUnit,
 } from '@phlame/engine';
 // deliberately NOT the app barrel (it exports DOM custom elements) - config modules only
-import { type PhelopmentIdentifier, type Resources } from '../../src/app/engine/phelopments';
+import type { PhelopmentIdentifier } from '../../src/app/engine/phelopments';
 import type { ResourceIdentifier } from '../../src/app/engine/resources';
 import { universe } from '../../src/app/engine/universe';
 import { actionID } from '../../src/app/engine/ids';
@@ -40,7 +41,6 @@ const SAVE_FOLDER = join('data', 'console');
  */
 export class GameSession {
   private currentTick: TimeUnit;
-  private engineFactory = new Injector().inject(EngineFactory);
   public empire: EmpireEntity;
 
   constructor(
@@ -119,7 +119,7 @@ export class GameSession {
    */
   grade(
     type: string,
-    direction: 'up' | 'down',
+    direction: Grade,
     planetID?: string,
     atTick?: TimeUnit,
   ): { id: string; at: TimeUnit; duration: TimeUnit; wait: TimeUnit; cost: string } {
@@ -130,18 +130,7 @@ export class GameSession {
       );
     }
     const planet = this.planet(planetID);
-    const economy = this.economyView(planet);
-    const phelopment = economy.phelopments.find((p) => p.type === type);
-    if (!phelopment) {
-      throw new Error(
-        `Unknown phelopment: ${type} (have: ${economy.phelopments.map((p) => p.type).join(', ')})`,
-      );
-    }
-    const cost =
-      direction === 'up' ? economy.upgradeCost(phelopment) : economy.downgradeCost(phelopment);
-    const duration =
-      direction === 'up' ? economy.upgradeTime(phelopment) : economy.downgradeTime(phelopment);
-    const wait = economy.ticksUntilAffordable(cost);
+    const { cost, duration, wait } = this.quote(planet, type, direction);
 
     // display estimate only - actual start/completion are consequence echoes (ADR 0018)
     const at = queueAt + (wait === Infinity ? duration : wait + duration);
@@ -194,23 +183,20 @@ export class GameSession {
   }
 
   list(planetID?: string): PhelopmentRow[] {
-    const economy = this.economyView(this.planet(planetID));
-    return economy.phelopments.map((p) => ({
-      type: p.type,
-      level: p.level,
-      speed: p.speed,
-      upgradeCost: economy.upgradeCost(p).prettyAmount,
-      upgradeTime: economy.upgradeTime(p),
-    }));
+    const planet = this.planet(planetID);
+    return planet.phelopments.map(({ type, level, speed }) => {
+      const { cost, duration } = this.quote(planet, type, 'up');
+      return { type, level, speed, upgradeCost: cost.prettyAmount, upgradeTime: duration };
+    });
   }
 
-  /** A cost/prosumption view over a planet's current state (values are immutable, this is cheap) */
-  protected economyView(planet: PhlameEntity): Economy<Resources, PhelopmentIdentifier> {
-    const { stock, phelopments, id } = planet.toJSON();
-    return this.engineFactory.createEconomy({ name: `${id}`, stock, phelopments }) as Economy<
-      Resources,
-      PhelopmentIdentifier
-    >;
+  private quote(planet: PhlameEntity, type: string, direction: Grade): Quote<ResourceIdentifier> {
+    const quote = planet.quote(type, direction);
+    if (!quote) {
+      const have = planet.phelopments.map((p) => p.type).join(', ');
+      throw new Error(`Unknown phelopment: ${type} (have: ${have})`);
+    }
+    return quote;
   }
 
   upcoming(planetID?: string): Action<ActionType>[] {
@@ -241,8 +227,8 @@ export class GameSession {
             .map((a) => {
               const actionId = String(a.consequence.payload.id);
               // consequence.at is the orderedAt tick; build progress is an echo (ADR 0018)
-              const started = planet.echoes.find((c) => c.id === `${actionId}:started`);
-              const status = started ? `building since ${started.at}` : 'waiting';
+              const start = planet.startOf(actionId);
+              const status = start === undefined ? 'waiting' : `building since ${start}`;
               return `[${actionId}] ${String(a.consequence.payload.phelopmentID)} ${String(a.consequence.payload.grade)} ordered@${a.consequence.at} (${status})`;
             })
             .join(', ')}`,

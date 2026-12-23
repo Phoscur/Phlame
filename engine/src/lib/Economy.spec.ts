@@ -4,6 +4,7 @@ import { TumbleResource, BlubbResource, SaltyResource, ResourceTypes } from './r
 import {
   stock,
   phelopments,
+  defaultPhelopments,
   overconsumingPhelopments,
   underBlubberPhelopments,
   phormulae,
@@ -148,6 +149,40 @@ describe('Economy', () => {
         'Phelopment(2, 1, 100%)' +
         ']',
     );
+  });
+
+  describe('quoting a grade', () => {
+    const economy = new Economy('Eco', stock, defaultPhelopments, phormulae);
+    const [mine] = defaultPhelopments;
+
+    it('answers cost, duration and wait of an upgrade', () => {
+      const quote = economy.quote(1, 'up')!;
+      expect(quote.cost).to.eql(economy.upgradeCost(mine));
+      expect(quote.duration).to.eql(4);
+      expect(quote.wait).to.eql(5);
+    });
+
+    it('answers the cheaper way down', () => {
+      const quote = economy.quote(1, 'down')!;
+      expect(quote.cost).to.eql(economy.downgradeCost(mine));
+      expect(quote.duration).to.eql(2);
+      expect(quote.wait).to.eql(3);
+    });
+
+    it('waits forever for what nothing produces, and not at all for what is there', () => {
+      const idle = new Economy('Idle', stock, [mine], phormulae);
+      expect(idle.quote(1, 'up')!.wait).to.eql(Infinity);
+      expect(economy.tick(5).quote(1, 'up')!.wait).to.eql(0);
+    });
+
+    it('has no quote for a phelopment that is not there', () => {
+      expect(economy.quote(12, 'up')).to.eql(undefined);
+    });
+
+    it('grades up and down like upgrade and downgrade', () => {
+      expect(economy.graded(1, 'up').toJSON()).to.eql(economy.upgrade(1).toJSON());
+      expect(economy.graded(1, 'down').toJSON()).to.eql(economy.downgrade(1).toJSON());
+    });
   });
 
   it('should tick: simply exhausting fuel', () => {

@@ -41,6 +41,15 @@ describe('GameSession (console/MCP kit)', () => {
     expect(session.upcoming()).toHaveLength(0);
   });
 
+  it('shows which build runs since when, and which one waits', () => {
+    const session = GameSession.create('Running');
+    session.grade('mine-metallic', 'up');
+    session.grade('power-solar', 'up');
+    session.advance(1);
+    expect(session.state()).toContain('mine-metallic up ordered@0 (building since 0)');
+    expect(session.state()).toContain('power-solar up ordered@0 (waiting)');
+  });
+
   it('cancels a queued action by id, but not twice', () => {
     const session = GameSession.create('Canceller');
     const { id } = session.grade('mine-metallic', 'up');
