@@ -106,6 +106,13 @@ describe('the tick slider while another tab orders', () => {
     expect(zeit.running).toBe(true);
   });
 
+  it('never turns around when the running clock is behind the frontier', async () => {
+    await orderedElsewhere(NOW + 10);
+
+    expect(slider()).toEqual({ min: NOW + 10, value: NOW + 10, max: NOW + 10 });
+    expect(zeit.running).toBe(true);
+  });
+
   it('raises only the floor while the clock runs', async () => {
     await orderedElsewhere(BIRTH + 10);
 
