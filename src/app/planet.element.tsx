@@ -80,6 +80,10 @@ function getNameFor(t: I18n, type: string) {
   return key ? t(key) : t('building.missing');
 }
 
+/** the engine refuses to cancel a build whose cost is already paid */
+const hasStarted = (planet: PhlameEntity, actionId: string) =>
+  planet.echoes.some((echo) => echo.id === `${actionId}:started`);
+
 export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
   const phelopments = planet.toJSON().phelopments;
   // queued update phelopment commands with their FIFO start/completion estimates
@@ -144,21 +148,23 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
                   : t('building.queue.remaining', remaining);
             return (
               <li
-                class={`${getColorClassFor(payload.phelopmentID)} flex items-center gap-3 rounded-lg
+                class={`${getColorClassFor(payload.phelopmentID)} flex flex-wrap items-center gap-3 rounded-lg
                   border-2 border-dashed border-gray-400/70 px-3 py-2`}
               >
                 {getIconFor(payload.phelopmentID)}
-                <span class="min-w-0 flex-1 truncate font-medium">
+                <span class="building-name min-w-0 grow basis-40 font-medium">
                   {getNameFor(t, payload.phelopmentID)} — {t('building.level')} {level} ({etaText})
                 </span>
-                <button
-                  data-action-id={payload.id}
-                  data-planet={planet.id}
-                  class="phlame-cancel-btn inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2
-                    text-sm font-semibold shadow-sm ring-1 ring-inset ring-gray-400 hover:bg-gray-500"
-                >
-                  {t('app.cancel')}
-                </button>
+                {!hasStarted(planet, payload.id) && (
+                  <button
+                    data-action-id={payload.id}
+                    data-planet={planet.id}
+                    class="phlame-cancel-btn ml-auto inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2
+                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-gray-400 hover:bg-gray-500"
+                  >
+                    {t('app.cancel')}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -179,16 +185,16 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
 
             return (
               <li
-                class={`${getColorClassFor(p.type)} flex items-center gap-3 rounded-lg px-3 py-2`}
+                class={`${getColorClassFor(p.type)} flex flex-wrap items-center gap-3 rounded-lg px-3 py-2`}
               >
                 {getIconFor(p.type)}
-                <span class="min-w-0 flex-1 truncate font-medium">
+                <span class="building-name min-w-0 grow basis-40 font-medium">
                   {getNameFor(t, p.type)} — {t('building.level')} {p.level}
                   {effectiveLevel !== p.level && (
                     <span class="ml-2 text-sm text-gray-500 opacity-75">(→ {effectiveLevel})</span>
                   )}
                 </span>
-                <span class="flex shrink-0 gap-2">
+                <span class="ml-auto flex shrink-0 gap-2">
                   <button
                     data-type={p.type}
                     data-direction="up"

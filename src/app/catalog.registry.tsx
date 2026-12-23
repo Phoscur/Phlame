@@ -106,15 +106,22 @@ function withQueue(planet: PhlameEntity, grades: readonly PhelopmentIdentifier[]
   return planet;
 }
 
+function oneTickLater(planet: PhlameEntity) {
+  planet.update(fixtureTick + 1);
+  return planet;
+}
+
 const freshEmpire = () => emptyEmpire('catalog', 'catalog-planet', fixtureTick);
 
 const planets = {
   fresh: () => freshEmpire().entities[0],
   'queue building': () =>
-    withQueue(planetFixture('catalog-building', [10000, 10000, 10000], startLevels), [
-      'mine-metallic',
-      'power-solar',
-    ]),
+    oneTickLater(
+      withQueue(planetFixture('catalog-building', [10000, 10000, 10000], startLevels), [
+        'mine-metallic',
+        'power-solar',
+      ]),
+    ),
   'queue waiting for resources': () =>
     withQueue(planetFixture('catalog-waiting', [0, 0, 0], levelZero), ['mine-metallic']),
   'level 0': () => planetFixture('catalog-level-0', [10000, 10000, 10000], levelZero),

@@ -23,21 +23,21 @@ export function App({ t, empire, tick, timeMS, language, environment, sessionLos
     <>
       <div class="wrapper">
         <zeit-ctx time={timeMS} tick={tick}>
-          <div class="flex flex-row-reverse">
+          <div class="flex flex-wrap items-start justify-center lg:items-stretch lg:flex-nowrap lg:flex-row-reverse lg:justify-start">
             <ph-tick />
             <app-clock />
             <app-i18n-select class="grid" language={language} />
             <app-session class="grid" />
-            <ph-tick-slider />
+            <ph-tick-slider class="w-full lg:w-64" />
           </div>
           {sessionLost && (
             <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-slate-900 px-4 py-3 text-sm text-gray-300 ring-1 ring-energy">
               {t('session.lost.hint')}
             </div>
           )}
-          <div class="container mx-auto py-8">
-            <div class="text-center mb-6">
-              <h1 class="text-2xl font-bold" environment={environment}>
+          <div class="container mx-auto py-4 lg:py-8">
+            <div class="text-center">
+              <h1 class="text-lg font-semibold" environment={environment}>
                 {t('nav.home')}
               </h1>
             </div>

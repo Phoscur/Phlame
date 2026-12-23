@@ -39,8 +39,7 @@ async function metal(page: Page) {
   const row = page.locator('ph-resources');
   const amount = await row.locator('.resource-amount').first().textContent();
   const rate = await row.locator('.resource-rate').first().textContent();
-  const unit = amount!.endsWith('K') ? 1000 : 1;
-  return { amount: Math.round(parseFloat(amount!) * unit), rate: Number(rate) };
+  return { amount: Number(amount!.replaceAll(',', '')), rate: Number(rate) };
 }
 
 /** for the reviewer: attached to the test in the playwright-report artifact */

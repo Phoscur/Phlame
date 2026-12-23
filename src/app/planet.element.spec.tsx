@@ -5,11 +5,16 @@ import { planetToJSX } from './planet.element';
 import type { PhlameEntity } from './engine';
 
 describe('planetToJSX queue countdown', () => {
-  function makeMockPlanet(lastTick: number, completeAts: number[]): PhlameEntity {
+  function makeMockPlanet(
+    lastTick: number,
+    completeAts: number[],
+    echoIds: string[] = [],
+  ): PhlameEntity {
     return {
       id: 'P1',
       lastTick,
       productionTable: [],
+      echoes: echoIds.map((id) => ({ id })),
       toJSON: () => ({ phelopments: [{ type: 'mine-metallic', level: 1 }] }),
       queue: completeAts.map((completeAt, idx) => ({
         action: {
@@ -47,5 +52,13 @@ describe('planetToJSX queue countdown', () => {
     expect(html).toContain('(in 5 Ticks)');
     expect(html).toContain('(wird fertig)');
     expect(html).toContain('(wartet auf Rohstoffe)');
+  });
+
+  it('offers Cancel for a waiting build and none for a started one', () => {
+    const planet = makeMockPlanet(100, [103, 108], ['action-0:started']);
+    const html = planetToJSX(useTranslations('en'), planet).toString();
+
+    expect(html).not.toContain('data-action-id="action-0"');
+    expect(html).toContain('data-action-id="action-1"');
   });
 });

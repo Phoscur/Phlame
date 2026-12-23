@@ -44,6 +44,9 @@ don't inline a palette color as a one-off.
 - Extra-wide breakpoints exist: `3xl` (1920px) up to `7xl` (8K) — for the game's
   big-screen layouts.
 - Monospace (`font-mono`) for resource amounts and anything that ticks.
+- A theme variable needs the name Tailwind reads (`--text-sm`, `--font-weight-bold`), or its class
+  silently does nothing. `styles.spec.ts` compiles the CSS and names such a class.
+- Everything fits a phone: `tests/phone.spec.ts` uses every control at 390 px in both languages.
 
 ## The catalog
 

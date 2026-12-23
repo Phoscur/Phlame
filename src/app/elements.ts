@@ -18,8 +18,8 @@ import { SessionDropdownElement } from './session.element';
 export type ElementDefinition = readonly [tag: string, element: CustomElementConstructor];
 
 export const elements: readonly ElementDefinition[] = [
+  ['app-root', AppElement], // first: what is defined before it never sees the language it provides
   ['debug-ctx', DebugCtx],
-  ['app-root', AppElement],
   ['zeit-ctx', ZeitContextElement],
   ['game-ctx', GameContextElement],
   ['empire-ctx', EmpireElement],

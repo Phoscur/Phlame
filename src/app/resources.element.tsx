@@ -17,8 +17,14 @@ function abbreviateAmount(t: I18n, amount: number, rate: number): string {
     return Math.floor(num * factor) / factor;
   };
 
-  if (amount < 10000) {
-    return String(floor(amount));
+  const written = (num: number, digits = 0) =>
+    num.toLocaleString(t('number.locale'), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+
+  if (amount < 1000000) {
+    return written(floor(amount));
   }
 
   const absAmount = Math.abs(amount);
@@ -27,7 +33,7 @@ function abbreviateAmount(t: I18n, amount: number, rate: number): string {
   let decimals = 1;
   if (absRate > 0) {
     // Calculate how many decimal places are needed to see the rate change
-    const divisor = absAmount >= 1e9 ? 1e9 : absAmount >= 1e6 ? 1e6 : 1e3;
+    const divisor = absAmount >= 1e9 ? 1e9 : 1e6;
     const scaledRate = absRate / divisor;
     if (scaledRate > 0) {
       // Add 1 to the result of log10 to ensure visibility of the change
@@ -37,18 +43,13 @@ function abbreviateAmount(t: I18n, amount: number, rate: number): string {
   // Cap decimals to a reasonable number
   decimals = Math.min(decimals, 5);
 
-  if (amount < 1000000) {
-    decimals = Math.min(decimals, 3); // Cap for thousands
-    const value = floor(amount / 1000, decimals);
-    return value.toFixed(decimals) + 'K';
-  }
   if (amount < 1000000000) {
     const value = floor(amount / 1000000, decimals);
-    return value.toFixed(decimals) + 'M';
+    return written(value, decimals) + 'M';
   }
 
   const value = floor(amount / 1000000000, decimals);
-  return value.toFixed(decimals) + 'G';
+  return written(value, decimals) + 'G';
 }
 
 interface ResourceProps {
@@ -146,6 +147,11 @@ export const resourcesToJSX: FC<{ t: I18n; productionTable: ProductionTable }> =
 export class ResourceElement extends HTMLElement {
   public static observedAttributes = ['type', 'amount', 'rate', 'min', 'max'];
   #i18n = inject(TranslationProvider);
+  #connected = false;
+
+  connectedCallback() {
+    this.#connected = true;
+  }
 
   get amountElement(): Element | null {
     return (
@@ -162,6 +168,8 @@ export class ResourceElement extends HTMLElement {
   }
 
   attributeChangedCallback(name: string, _oldValue: string, newValue: string) {
+    // asked before it is connected, the injector hands out a translator of its own, in English
+    if (!this.#connected) return;
     if ('amount' === name && this.amountElement) {
       const rate = Number(this.getAttribute('rate') ?? '0');
       this.amountElement.innerHTML = abbreviateAmount(

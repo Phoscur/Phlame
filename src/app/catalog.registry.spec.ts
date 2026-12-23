@@ -47,6 +47,7 @@ describe('catalog registry', () => {
       'energy deficit',
     ]);
     expect(html['queue building']).toMatch(/\(in \d+ ticks?\)/);
+    expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(1);
     expect(html['queue waiting for resources']).toContain('(waiting for resources)');
     expect(html['level 0']).not.toContain('data-direction="down"');
     expect(html['energy deficit']).toMatch(/energy-rate">-\d+/);
@@ -58,7 +59,7 @@ describe('catalog registry', () => {
 
     expect(pills.states.map((s) => s.name)).toEqual(['zero', 'thousands', 'billions']);
     expect(html[0]).toContain('resource-amount font-mono">0<');
-    expect(html[1]).toMatch(/resource-amount font-mono">\d+(\.\d+)?K</);
+    expect(html[1]).toContain('resource-amount font-mono">12,345<');
     expect(html[2]).toMatch(/resource-amount font-mono">\d+(\.\d+)?G</);
   });
 });
