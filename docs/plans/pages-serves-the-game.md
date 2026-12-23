@@ -4,6 +4,9 @@ opened: 2026-12-19
 priority: P2
 writable:
   - .github/workflows/pages.yml
+  - vite.config.ts
+  - playwright.config.ts
+  - tests/static.spec.ts
   - README.md
   - CONTRIBUTING.md
   - PLAN.md
@@ -46,9 +49,39 @@ opened in a browser is no universe yet.
 
 - [ ] The workflow's run on `main` is green, and the published address starts a new game: the
       address and the run are in the Outcome.
-- [ ] A red static e2e stops the deploy, shown once on a branch.
-- [ ] The workflow file names no owner and no repository.
+- [x] A red static e2e stops the deploy, shown once on a branch.
+- [x] The workflow file names no owner and no repository.
 
 The maintainer turns Pages on once, under Settings, Pages, Source: GitHub Actions.
 
 ## Outcome
+
+Built, not yet live. **What is left**, all of it after the merge:
+
+1. The maintainer sets Settings, Pages, Source to GitHub Actions. Until then the deploy job on
+   `main` is red. Switched on later, the "Pages" workflow is run once by hand on `main`.
+2. Somebody opens <https://phoscur.github.io/Phlame/> and starts a new game.
+3. The address and the run go in here, the first box and the PLAN.md box are ticked, and the
+   ticket moves to the archive.
+
+What is there now: `.github/workflows/pages.yml` plays the static game in three browsers and
+uploads that same `dist/static`, without a second build. Pull requests run this part too. The
+deploy is a job of its own that needs the first one, runs on `main` only and alone may write to
+Pages.
+
+The base path is `/<repository>/`, or `/` for a repository named `<owner>.github.io`. It comes
+from the repository's name and not from `actions/configure-pages`, because that action fails
+while Pages is off and would turn every pull request red. A project with a domain of its own
+would need `/`, which this does not handle.
+
+`playwright.config.ts` and `tests/static.spec.ts` had the path `/Phlame/` written in. They read
+`STATIC_BASE` now, which added them to `writable`. `vite.config.ts` builds `catalog.html` as a
+second page, and the static spec opens it.
+
+Proven on a throwaway branch, deleted since, where the deploy job only echoed and ran on that
+branch instead of `main`:
+
+- [green](https://github.com/Phoscur/Phlame/actions/runs/51324796657): the stand-in deploy ran.
+  The repository posed as `<owner>.github.io`, so all 15 tests played at `/`.
+- [red](https://github.com/Phoscur/Phlame/actions/runs/51324831280): with the catalog taken out
+  of the build the spec failed in all three browsers, and the stand-in deploy was skipped.
