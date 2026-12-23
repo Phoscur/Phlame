@@ -34,13 +34,21 @@ export class Phlame<
   ResourceType extends ResourceIdentifier,
   UnitType extends PhelopmentIdentifier,
 > implements Entity {
+  private readonly echoesById = new Map<string, ConsequenceJSON>();
+  private open: Action<ActionType>[];
+
   constructor(
     public readonly id: ID,
     private economy: Economy<ResourceType, UnitType>,
     private actions: Action<ActionType>[] = [],
     private tick: TimeUnit = 0,
     private consequences: ConsequenceJSON[] = [],
-  ) {}
+  ) {
+    for (const echo of consequences) {
+      if (!this.echoesById.has(echo.id)) this.echoesById.set(echo.id, echo);
+    }
+    this.open = actions.filter((action) => !this.echoOf(actionID(action), 'completed'));
+  }
 
   /**
    * The open build queue: commands without a terminal consequence echo (ADR 0018).
@@ -48,7 +56,7 @@ export class Phlame<
    */
   get upcoming(): Action<ActionType>[] {
     // TODO drop actions (keep full count on the entity, then - after persistence - paginate long history?)
-    return this.actions.filter((a) => !this.echoOf(actionID(a), 'completed'));
+    return [...this.open];
   }
 
   /** the consequence echo log - derived facts, never edits of the commands (ADR 0018) */
@@ -57,7 +65,7 @@ export class Phlame<
   }
 
   protected echoOf(actionId: string, event: 'started' | 'completed'): ConsequenceJSON | undefined {
-    return this.consequences.find((c) => c.id === `${actionId}:${event}`);
+    return this.echoesById.get(`${actionId}:${event}`);
   }
 
   /**
@@ -68,19 +76,23 @@ export class Phlame<
     event: 'started' | 'completed' | 'voided' | 'cancelled',
     at: TimeUnit,
   ) {
-    const terminal = event === 'voided' || event === 'cancelled';
-    const id = `${actionID(action)}:${terminal ? 'completed' : event}`;
-    if (this.consequences.some((c) => c.id === id)) {
+    const actionId = actionID(action);
+    const closing = event !== 'started';
+    const id = `${actionId}:${closing ? 'completed' : event}`;
+    if (this.echoesById.has(id)) {
       return;
     }
     const { phelopmentID, grade } = action.consequence.payload;
-    this.consequences.push({
+    const echo: ConsequenceJSON = {
       id,
       at,
       type: EventTypes.CONSEQUENCE,
       concerns: [this.id],
-      payload: { action: actionID(action), event, phelopmentID, grade },
-    });
+      payload: { action: actionId, event, phelopmentID, grade },
+    };
+    this.consequences.push(echo);
+    this.echoesById.set(id, echo);
+    if (closing) this.open = this.open.filter((a) => actionID(a) !== actionId);
   }
 
   /**
@@ -161,6 +173,7 @@ export class Phlame<
       throw new Error(`Queue is full (${this.upcoming.length}/${slots})`);
     }
     this.actions.push(action);
+    if (!this.echoOf(actionID(action), 'completed')) this.open.push(action);
     return this;
   }
 
