@@ -1,7 +1,9 @@
 import { raw } from 'hono/html';
-import { Language, languages } from './i18n';
+import { appearances, connectAppearanceButtons } from './appearance';
+import { Language, languages, useTranslations } from './i18n';
 
 export function LanguageSelect({ currentLanguage }: { currentLanguage: Language }) {
+  const t = useTranslations(currentLanguage);
   return (
     <>
       <button
@@ -42,6 +44,17 @@ export function LanguageSelect({ currentLanguage }: { currentLanguage: Language 
               </>
             ))}
         </ul>
+        <div class="py-2 text-sm" role="group" aria-label={t('app.appearance')}>
+          {appearances.map((appearance) => (
+            <button
+              type="button"
+              class="w-full py-2 hover:bg-hover aria-pressed:bg-hover aria-pressed:underline"
+              data-appearance-choice={appearance}
+            >
+              {t(`app.appearance.${appearance}`)}
+            </button>
+          ))}
+        </div>
       </div>
     </>
   );
@@ -58,7 +71,8 @@ export class LanguageSelectDropdownElement extends HTMLElement {
       dropdown.classList.contains('hidden')
         ? dropdown.classList.remove('hidden')
         : dropdown.classList.add('hidden');
-    const selects = dropdown.getElementsByTagName('button');
+    connectAppearanceButtons(this);
+    const selects = dropdown.querySelectorAll<HTMLElement>('button[data-value]');
     for (const select of selects) {
       select.onclick = () => {
         const parent = this.appRootParent;

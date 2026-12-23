@@ -22,6 +22,19 @@ test('capture home screen', async ({ page }) => {
   await page.screenshot({ path: 'screenshots/home.png', fullPage: true });
 });
 
+for (const appearance of ['night', 'day']) {
+  for (const width of [390, 1280]) {
+    test(`capture the game by ${appearance} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 720 });
+      await page.addInitScript((a) => localStorage.setItem('appearance', a), appearance);
+      await page.goto(game);
+      await page.getByRole('button', { name: 'Upgrade' }).first().click();
+      await expect(page.locator('.buildingQueue li')).toHaveCount(1);
+      await page.screenshot({ path: `screenshots/${appearance}-${width}.png`, fullPage: true });
+    });
+  }
+}
+
 test('capture the catalog and its open modal', async ({ page }) => {
   await page.goto('/catalog.html');
   await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();

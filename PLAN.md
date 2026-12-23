@@ -394,7 +394,8 @@ landed.
 - [x] Save sharing v1: export and import as a JSON file. A URL waits for a real save's size.
       ([ticket](docs/archive/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
-- [x] Colours by role, each with a night and a day value ([design guide](docs/design-guide.md)).
+- [x] Colours by role, each with a night and a day value, and the player's choice
+      between them ([design guide](docs/design-guide.md)).
 - [ ] Polish: i18n completeness, e2e core flows.
 
 ## Matches — two players before multiplayer

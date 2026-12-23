@@ -9,7 +9,8 @@ for humans. Decision background: [ADR 0017](./decisions/0017-keep-tailwind-domai
   [`src/app/styles.css`](../src/app/styles.css) — there is no `tailwind.config.js`.
 - No inline `style=` attributes. No new CSS files: if a utility can't express it,
   add a rule to `styles.css` (and question the need first).
-- Every colour has a night and a day value, so do **not** use `dark:` variants.
+- Every colour has a night and a day value, so do **not** use `dark:` variants. The catalog
+  switches between the two. Look at both.
 
 ## Color rules (binding)
 

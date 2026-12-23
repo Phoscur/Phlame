@@ -1,12 +1,16 @@
 import { DOMInjector, injectable } from '@joist/di';
 import { render } from 'hono/jsx/dom';
 import { TranslationProvider } from './app.element';
+import { appearances, connectAppearanceButtons } from './appearance';
 import { catalog, facelessElements, type CatalogEntry } from './catalog.registry';
 import { defineElements, elements } from './elements';
+import { useTranslations } from './i18n';
 
 export const previewWidths = [390, 1280, 2560] as const;
 
 const boundToTheRunningGame: ReadonlySet<string> = new Set([...facelessElements, 'ph-resources']);
+
+const t = useTranslations('en');
 
 const slugOf = (title: string) => title.toLowerCase().replaceAll(' ', '-');
 
@@ -53,6 +57,13 @@ const Catalog = () => (
           </button>
         ))}
       </span>
+      <span class="flex gap-2" role="group" aria-label={t('app.appearance')}>
+        {appearances.map((appearance) => (
+          <button type="button" data-appearance-choice={appearance} class={pickerButton}>
+            {t(`app.appearance.${appearance}`)}
+          </button>
+        ))}
+      </span>
     </header>
     <main id="catalog-preview">
       {catalog.map((entry) => (
@@ -85,6 +96,7 @@ function main() {
 
   const root = document.getElementById('catalog')!;
   render(<Catalog />, root);
+  connectAppearanceButtons(root);
 
   root.addEventListener('change', (event) => {
     const target = event.target as HTMLElement;
