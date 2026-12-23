@@ -1,3 +1,4 @@
+import { tickOf } from '@phlame/engine';
 import { parseSave, type PhlameSave } from '../save-store';
 import type { EngineFactory } from './engine/factory';
 import { universe } from './engine/universe';
@@ -55,7 +56,7 @@ export function summaryOf({ empire }: PhlameSave): SaveSummary {
   return {
     empire: `${empire.id}`,
     orders: empire.log.length,
-    tick: empire.entities.reduce((max, e) => Math.max(max, e.tick), 0),
+    tick: tickOf(empire),
   };
 }
 

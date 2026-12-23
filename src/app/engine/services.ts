@@ -1,34 +1,13 @@
 import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import { Signal } from 'signal-polyfill';
-import { type EmpireJSON, Entity, Phlame, type ID, ResourceTable, Empire } from '@phlame/engine';
+import { type EmpireJSON, type ID, type ResourceTable, tickOf } from '@phlame/engine';
 import type { Grade, LogEntryJSON, OrderCommand } from '@phlame/engine';
 import type { PhelopmentIdentifier } from './phelopments';
 import type { ResourceIdentifier } from './resources';
-import { type EmpireEntity, EngineFactory } from './factory';
+import { type EmpireEntity, EngineFactory, type PhlameEntity } from './factory';
 import { actionID } from './ids';
 import { emptyEmpire, universe } from './universe';
-
-export class Repository<T extends Entity> {
-  #entities: T[] = [];
-
-  add(entities: T[]) {
-    this.#entities.push(...entities);
-  }
-
-  clear() {
-    this.#entities = [];
-  }
-
-  find(id: ID): T {
-    for (const e of this.#entities) {
-      if (e.id === id) {
-        return e;
-      }
-    }
-    throw new Error(`Entity [${id}] not found!`);
-  }
-}
 
 /**
  * Where commands go: whoever keeps the trusted log appends the command and answers the
@@ -67,11 +46,8 @@ export class EmpireService {
   #zeit = inject(Zeitgeber);
   #orders = inject(ORDER_PORT);
 
-  #empires = new Repository<Empire<ResourceIdentifier, PhelopmentIdentifier>>();
-  #entities = new Repository<Phlame<ResourceIdentifier, PhelopmentIdentifier>>();
-  #jsonBackup?: EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>;
-  /** the empire's tick when its snapshot was loaded - the floor of the frontier */
-  #loadedTick = 0;
+  /** the first snapshot of the current empire, as lazy as the trusted one it came from */
+  #loaded?: EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>;
 
   #current = emptyEmpire('Preset', 'defaultPhlame');
   get current() {
@@ -91,37 +67,23 @@ export class EmpireService {
    * or the last ordered one - that is what the server enforces.
    */
   get frontier(): number {
-    return this.#current.log.reduce((max, e) => Math.max(max, e.tick), this.#loadedTick);
+    const loadedAt = this.#loaded ? tickOf(this.#loaded) : 0;
+    return this.#current.log.reduce((max, e) => Math.max(max, e.tick), loadedAt);
   }
 
-  getEntity(id: ID): Phlame<ResourceIdentifier, PhelopmentIdentifier> {
-    return this.#entities.find(id);
+  getEntity(id: ID): PhlameEntity {
+    return this.#current.entity(id);
   }
 
   setupFromJSON(json: EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>) {
-    if (this.#jsonBackup?.id !== json.id) {
-      // the first snapshot of an empire is the server's: the backup a rebuild restores
-      // from, its tick the floor of the frontier. Client re-renders re-hydrate the same
-      // empire from its fast-forwarded state (empire-ctx reconnects) and move neither.
-      this.#jsonBackup = json;
-      this.#loadedTick = json.entities.reduce((max, e) => Math.max(max, e.tick), 0);
-    }
-    const factory = this.#engine();
-    const empire = factory.createEmpire(json);
-    return this.setup(empire);
-  }
-
-  restoreFromBackup() {
-    if (!this.#jsonBackup) throw new Error('Missing JSON Empire Backup');
-    return this.setupFromJSON(this.#jsonBackup);
+    // client re-renders re-hydrate the same empire from its fast-forwarded state (empire-ctx
+    // reconnects): that is no new snapshot, it must not move the frontier
+    if (this.#loaded?.id !== json.id) this.#loaded = json;
+    return this.setup(this.#engine().createEmpire(json));
   }
 
   setup(empire: EmpireEntity) {
-    this.#empires.clear();
-    this.#entities.clear();
     this.#current = empire;
-    this.#empires.add([this.#current]);
-    this.#entities.add(empire.entities);
     return this;
   }
 
@@ -173,14 +135,12 @@ export class EmpireService {
    * since - the snapshot is only a cache of the log (ADR 0002/0012).
    */
   #project(entry: LogEntryJSON) {
-    const present = this.#current.lastTick;
-    if (entry.tick >= present || !this.#jsonBackup) {
+    if (entry.tick >= this.#current.lastTick || !this.#loaded) {
       this.#current.applyLog([entry], entry.tick);
       return;
     }
-    const since = this.#current.log.slice(this.#jsonBackup.log.length);
-    this.restoreFromBackup();
-    this.#current.applyLog([...since, entry], present);
+    const loaded = this.#engine().createEmpire(this.#loaded);
+    this.setup(this.#current.replayedWith(entry, loaded));
   }
 }
 

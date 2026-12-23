@@ -78,7 +78,8 @@ Game layer (`src/lib/`):
   `applyLog(entries, tick)` replays — `replay(genesis, log)` ≡ incremental play is the
   standing invariant (see `EmpireLog.ts` for the save schema).
   `order(planetId, command, now)` is the way in for players: it clamps to `now` and builds or
-  cancels; a refusal is an `OrderRefused` (`Order.ts`).
+  cancels; a refusal is an `OrderRefused` (`Order.ts`). `replayedWith(entry, earlier)` answers
+  the present empire had the entry been known at its tick, played again from an earlier state.
 - **Universe** — the Phormulae plus what a newborn planet starts with (ADR 0021): writes a
   `genesis`, gives `birth` from one, assembles a `save`, tells whether a save or genesis is its own
   (`owns`) and proves that a snapshot is the replay of its log (`prove`). The app creates its own in

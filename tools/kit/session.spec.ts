@@ -155,4 +155,12 @@ describe('GameSession (console/MCP kit)', () => {
     expect(new Set(seqs).size).toBe(seqs.length);
     expect(session.replayCheck().ok).toBe(true);
   });
+  it('rebases no further back than the birth of the empire', () => {
+    const session = GameSession.create('Newborn', undefined, 5);
+    session.advance(10);
+    expect(() => session.grade('mine-metallic', 'up', undefined, 4)).toThrow('Cannot backdate');
+    expect(session.empire.log).toEqual([]);
+    session.grade('mine-metallic', 'up', undefined, 5);
+    expect(session.replayCheck().ok).toBe(true);
+  });
 });

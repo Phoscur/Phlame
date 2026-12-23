@@ -2,9 +2,10 @@ import { ResourceCollection } from './resources/ResourceCollection';
 import { Stock } from './resources/Stock';
 import { Economy } from './Economy';
 import { Phlame } from './Phlame';
-import { Empire } from './Empire';
+import { Empire, tickOf } from './Empire';
 import examples, { Types } from './resources/examples';
-import { phelopments, phormulae } from './examples';
+import { defaultPhelopments, phelopments, phormulae, stock, type Resources } from './examples';
+import { Universe } from './Universe';
 import type { PhelopmentIdentifier } from './Phelopment';
 import { ActionTypes } from './Action';
 
@@ -39,6 +40,8 @@ describe('Empire Entity', () => {
     const p2 = new Phlame<Types, PhelopmentIdentifier>('Phlame2', eco, [], 20);
     const empire = new Empire('LastPhlameAhead', [p1, p2]);
     expect(empire.lastTick).to.eql(20);
+    expect(tickOf(empire.toJSON())).to.eql(20);
+    expect(tickOf({ entities: [] })).to.eql(0);
     // thanks copilot
   });
 
@@ -189,5 +192,61 @@ describe('Empire Entity', () => {
     const replayed = fresh().applyLog(live.log, 40);
     expect(JSON.stringify(replayed.toJSON())).to.eql(JSON.stringify(live.toJSON()));
     expect(replayed.log).to.eql(live.log);
+  });
+
+  describe('replayed with an order from before its present', () => {
+    const order = (empire: Empire<Resources, PhelopmentIdentifier>, id: string, at: number) =>
+      empire.enqueue(ActionTypes.UPDATE, { id, phelopmentID: 2, grade: 'up' }, empire.entities, at);
+    const universe = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
+      stock,
+      phelopments: defaultPhelopments,
+    });
+    const birth = () => universe.birth(universe.genesis('E', ['P1'], 10));
+
+    function played() {
+      const empire = birth();
+      order(empire, 'a', 12);
+      order(empire, 'b', 40);
+      return empire.update(60);
+    }
+    const late = { ...order(birth(), 'late', 20), seq: 2 };
+
+    it('is the empire that had known the order all along', () => {
+      const present = played();
+      const before = JSON.stringify(present);
+      const known = birth();
+      order(known, 'a', 12);
+      order(known, 'late', 20);
+      order(known, 'b', 40);
+      known.update(60);
+
+      const replayed = present.replayedWith(late, birth());
+
+      expect(replayed.lastTick).toBe(60);
+      expect(replayed.log.map(({ payload }) => payload['id'])).toEqual(['a', 'late', 'b']);
+      expect(replayed.echoes).toEqual(known.echoes);
+      expect(replayed.toJSON().entities).toEqual(known.toJSON().entities);
+      expect(JSON.stringify(present)).toBe(before);
+    });
+
+    it('is the same from any earlier state', () => {
+      const later = birth();
+      order(later, 'a', 12);
+      later.update(18);
+      expect(JSON.stringify(played().replayedWith(late, later))).toBe(
+        JSON.stringify(played().replayedWith(late, birth())),
+      );
+    });
+
+    it('is refused when the earlier state has observed the tick itself', () => {
+      expect(() => played().replayedWith({ ...late, tick: 9 }, birth())).toThrow(
+        'Cannot backdate to tick 9: tick 10 is observed',
+      );
+    });
+
+    it('leaves ordering into the observed past refused', () => {
+      const empire = played().replayedWith(late, birth());
+      expect(() => order(empire, 'again', 59)).toThrow('Cannot backdate');
+    });
   });
 });

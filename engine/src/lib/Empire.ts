@@ -14,6 +14,11 @@ export interface EmpireJSON<
   log: LogEntryJSON[];
 }
 
+/** the tick a snapshot was taken at */
+export function tickOf({ entities }: { entities: { tick: TimeUnit }[] }): TimeUnit {
+  return entities.reduce((latest, { tick }) => Math.max(latest, tick), 0);
+}
+
 /**
  * Empire - the aggregate root owning the command log (ADR 0012/0018):
  * commands enter through enqueue() which appends the trusted log entry and projects
@@ -164,6 +169,24 @@ export class Empire<
       this.log.push(entry);
     }
     return this.update(tick);
+  }
+
+  /**
+   * The present empire if `entry` had been ordered back at its tick. An empire cannot go back, so
+   * `earlier`, a state of this one from before that tick, plays everything again and is the result.
+   * Not a way to order: `enqueue` refuses the past. It shows what a trusted log already holds
+   * (the client) or tries a different past (the sandbox), see ADR 0020.
+   * @throws TickObserved when the entry lies before the earlier state itself
+   */
+  replayedWith(
+    entry: LogEntryJSON,
+    earlier: Empire<ResourceType, PhelopmentType>,
+  ): Empire<ResourceType, PhelopmentType> {
+    if (entry.tick < earlier.lastTick) {
+      throw new TickObserved(entry.tick, earlier.lastTick);
+    }
+    const since = this.log.slice(earlier.log.length);
+    return earlier.applyLog([...since, entry], this.lastTick);
   }
 
   /** all consequence echoes of the empire's entities (the verifiable echo, ADR 0018) */
