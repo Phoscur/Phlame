@@ -38,7 +38,6 @@ async function serveFromBrowser(app: DOMInjector) {
     environment: 'static',
     ...(await session.start()),
   })}`;
-  document.getElementById('starting')?.remove();
   document.body.prepend(root);
   session.watch();
 }
@@ -51,6 +50,7 @@ async function main() {
   if (import.meta.env.MODE === 'static') await serveFromBrowser(app);
 
   defineElements();
+  document.getElementById('starting')?.remove();
 
   htmx.on('htmx:load', (e: Event) => {
     console.log('htmx:load', e);
