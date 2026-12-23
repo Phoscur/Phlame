@@ -78,9 +78,9 @@ export async function readSaveFile(file: Pick<Blob, 'size' | 'text'>): Promise<s
   });
 }
 
-/** ADR 0012: seq is strictly monotonic; an order after a number past counting would repeat it */
+/** ADR 0012: no row is ever removed, so an order's number is its place in the log */
 function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
-  return log.every(({ seq }, i) => Number.isSafeInteger(seq) && (i === 0 || seq > log[i - 1].seq));
+  return log.every(({ seq }, i) => seq === i);
 }
 
 /**

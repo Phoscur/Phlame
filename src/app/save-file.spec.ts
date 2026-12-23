@@ -180,6 +180,11 @@ describe('a save file', () => {
       (text) => edited(text, (save) => (save.empire.log[1].seq = 1e300)),
     ],
     [
+      'whose log skips to the last number that can be counted',
+      { refused: 'replay' },
+      (text) => edited(text, (save) => (save.empire.log[1].seq = Number.MAX_SAFE_INTEGER)),
+    ],
+    [
       'whose log cannot be played',
       { refused: 'replay' },
       (text) => edited(text, (save) => (save.empire.log[0].concerns = ['P-NOBODY'])),
