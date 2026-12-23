@@ -96,4 +96,4 @@ The game page entry therefore renders `App` without a running clock.
 Verified locally: the touched unit specs, `npm run tsc`, `npm run lint`, `npm run build`, and
 `tests/catalog.spec.ts` in Chromium. The full unit suite and e2e on three browsers run in CI.
 Not done: the catalog is not yet a production build entry. That is
-[pages-serves-the-game](../../plans/pages-serves-the-game.md), which no longer waits on this ticket.
+[pages-serves-the-game](pages-serves-the-game.md), which no longer waits on this ticket.

@@ -46,7 +46,7 @@ and do not reload on an edit.
 
 **Out:**
 
-- Publishing the catalog with the game: [pages-serves-the-game](../../plans/pages-serves-the-game.md).
+- Publishing the catalog with the game: [pages-serves-the-game](pages-serves-the-game.md).
 - The restyle itself.
 
 ## Acceptance

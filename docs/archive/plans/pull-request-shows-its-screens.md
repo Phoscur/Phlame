@@ -40,7 +40,7 @@ are.
 **Out:**
 
 - A playable preview per pull request: it needs the game served from static hosting,
-  [pages-serves-the-game](../../plans/pages-serves-the-game.md), and becomes its own ticket after that.
+  [pages-serves-the-game](pages-serves-the-game.md), and becomes its own ticket after that.
 - Visual regression.
 
 ## Acceptance

@@ -62,7 +62,7 @@ The engine already runs in the browser, so only the services around it are missi
 **Out:**
 
 - Export and import: [save-leaves-and-comes-back](save-leaves-and-comes-back.md).
-- Publishing: [pages-serves-the-game](../../plans/pages-serves-the-game.md).
+- Publishing: [pages-serves-the-game](pages-serves-the-game.md).
 - Offline use and a service worker: PLAN.md, Milestone 3.
 
 ## Acceptance
@@ -133,7 +133,7 @@ Proven by:
 
 For the next slices:
 
-- [pages-serves-the-game](../../plans/pages-serves-the-game.md) wants the catalog beside the game.
+- [pages-serves-the-game](pages-serves-the-game.md) wants the catalog beside the game.
   The build has only `index.html` as its entry, so that ticket needs `vite.config.ts` in its
   `writable`.
 - [save-leaves-and-comes-back](save-leaves-and-comes-back.md) owns `i18n.ts`. The hint
