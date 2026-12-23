@@ -101,11 +101,9 @@ taken out, the e2e spec fails on an empire named like markup.
 
 For the next slices:
 
-- The replay gets slow much faster than the log grows, because `Phlame.upcoming` searches all echoes
-  for every action. On a fast desktop, 100 finished builds take about 0.3 s and 300 take 4.5 s. The
-  size limit does not bound that: 5 MB hold several thousand builds. `EngineFactory.createEmpire`
-  has the same curve, 0.05 s and 1.1 s, and runs on every load and order. This needs an engine
-  ticket.
+- The replay used to slow down much faster than the log grew: 1000 finished builds took 156 s on a
+  fast desktop. A planet now finds its echoes by id, and
+  `src/app/engine/long-history.spec.ts` replays a thousand builds in about a second.
 - The catalog draws the Session dropdown closed and as the served game has it. The open menu with
   both entries is not in it.
 - An import does not seal the past (PLAN.md, open question 4). In single-player the tick of the
