@@ -51,11 +51,11 @@ and do not reload on an edit.
 
 ## Acceptance
 
-- [ ] One command starts the container, and `/catalog.html` answers 200 on the port given in the
+- [x] One command starts the container, and `/catalog.html` answers 200 on the port given in the
       environment, and on the default port without it.
 - [ ] Live: an edit to a catalog entry shows in an open browser without a reload. A person checks
       it once.
-- [ ] `npm run e2e` still passes on the development server.
+- [x] `npm run e2e` still passes on the development server.
 
 ## Outcome
 
