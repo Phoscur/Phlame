@@ -29,3 +29,21 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+
+      # the pictures tests/screenshot.spec.ts takes, for the reviewer (CONTRIBUTING.md)
+      - uses: actions/upload-artifact@v4
+        id: screens
+        if: ${{ !cancelled() }}
+        with:
+          name: screens
+          path: |
+            screenshots/home.png
+            screenshots/catalog.png
+            screenshots/modal.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link the screens in the job summary
+        if: ${{ !cancelled() && steps.screens.outputs.artifact-url }}
+        env:
+          SCREENS_URL: ${{ steps.screens.outputs.artifact-url }}
+        run: echo "[Download the screens]($SCREENS_URL) (game page, catalog, open modal)" >> "$GITHUB_STEP_SUMMARY"
