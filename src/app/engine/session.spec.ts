@@ -6,7 +6,9 @@ import { createActionsRoute } from '../../actions';
 import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
 import { EngineService } from '../../engine.server';
+import type { ImportReady } from '../save-file';
 import { BrowserSaveStore } from '../save-store.browser';
+import { EngineFactory } from './factory';
 import {
   EmpireService,
   fromGenesis,
@@ -150,7 +152,7 @@ describe('two tabs on one save', () => {
     };
     const queue = () =>
       shown.getEntity(planet.id).upcoming.map(({ consequence }) => consequence.payload['id']);
-    return { session, showAnew, empire: empire.id, order, queue };
+    return { session, showAnew, shown, empire: empire.id, planet: planet.id, order, queue };
   }
 
   it('opened at once share one new empire', async () => {
@@ -172,7 +174,8 @@ describe('two tabs on one save', () => {
     const refused = a.session.order('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
     const next = b.order('A-2');
     await expect(refused).rejects.toThrow('Empire mismatch');
-    expect(await storedLog()).toEqual([await next]);
+    const entry = await next;
+    expect(await storedLog()).toEqual([entry]);
   });
 
   it('take turns through the lock all tabs share, named by the key of the save', async () => {
@@ -237,6 +240,60 @@ describe('two tabs on one save', () => {
     await openTab();
     await heard();
     expect(b.showAnew).toHaveBeenCalledOnce();
+  });
+
+  const listen = async ({ session }: Awaited<ReturnType<typeof openTab>>) => {
+    session.watch();
+    await store.exclusively(BROWSER_SID, async () => {});
+  };
+
+  it('follow any orders the other gave meanwhile', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const give = (command: OrderCommand) => b.session.order(b.empire, b.planet, command);
+    atTick(BIRTH + 30);
+    await give(upgrade('A-1', BIRTH + 3));
+    await give(upgrade('A-2', BIRTH + 3));
+    await give(cancel('A-2', BIRTH + 3));
+    await expect(give(upgrade('A-3', BIRTH + 1))).rejects.toThrow('Cannot backdate');
+    await give(upgrade('A-4', BIRTH + 20));
+
+    await listen(a);
+
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(a.shown.current.log).toEqual(await storedLog());
+    expect(a.shown.frontier).toBe(BIRTH + 20);
+  });
+
+  it('start anew when the same empire was imported from a later tick, and only once', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    await a.order('A-1');
+    await listen(b);
+    atTick(BIRTH + 5);
+    const save = await store.load(BROWSER_SID);
+    const later = new Injector().inject(EngineFactory).createEmpire(save.empire);
+    const text = JSON.stringify({ ...save, empire: later.update(BIRTH + 5) });
+    const file = { size: text.length, text: async () => text };
+    await ((await b.session.proveImport(file)) as ImportReady).accept();
+
+    await listen(a);
+    expect(a.showAnew).toHaveBeenCalledOnce();
+
+    const reloaded = await openTab();
+    await listen(reloaded);
+    expect(reloaded.showAnew).not.toHaveBeenCalled();
+    expect(reloaded.shown.frontier).toBe(BIRTH + 5);
+  });
+
+  it('start anew when an import brings new orders and a later tick', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    atTick(BIRTH + 9);
+    await b.order('A-1');
+    const save = await store.load(BROWSER_SID);
+    const later = new Injector().inject(EngineFactory).createEmpire(save.empire);
+    await store.save(BROWSER_SID, { ...save, empire: later.update(BIRTH + 9).toJSON() });
+
+    await listen(a);
+    expect(a.showAnew).toHaveBeenCalledOnce();
   });
 });
 

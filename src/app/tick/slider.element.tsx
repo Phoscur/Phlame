@@ -54,15 +54,15 @@ export class TickSliderElement extends HTMLElement {
 
     const range = this.getElementsByClassName('tickRange')[0] as HTMLInputElement;
 
+    const frontierOfAllOrders = () => (empire.revision, empire.frontier);
     const updateMin = () => {
       // timewarping backwards stops at the observed frontier (ADR 0020) - the server
       // refuses anything earlier, so the slider does not offer it
-      range.min = `${empire.frontier}`;
-      if (Number(range.value) < Number(range.min)) {
-        range.value = range.min;
-        if (this.onHold) {
-          zeit.hold(Number(range.value));
-        }
+      const frontier = frontierOfAllOrders();
+      range.min = `${frontier}`;
+      if (this.onHold && zeit.tick < frontier) {
+        range.max = `${Math.max(Number(range.max), frontier)}`;
+        zeit.hold(frontier);
       }
     };
 
@@ -79,8 +79,10 @@ export class TickSliderElement extends HTMLElement {
 
     const playPause = this.getElementsByClassName('playPause')[0] as HTMLButtonElement;
     playPause.onclick = () => {
-      if (zeit.running) zeit.stop();
-      else {
+      if (zeit.running) {
+        zeit.stop();
+        this.onHold = true;
+      } else {
         zeit.start();
         this.onHold = false;
       }

@@ -36,7 +36,9 @@ export const SHOW_ANEW = new StaticToken<() => void>(
   () => () => window.location.reload(),
 );
 
-function empireIn(text: string | null): PhlameSave['empire'] | null {
+type EmpireSave = PhlameSave['empire'];
+
+function empireIn(text: string | null): EmpireSave | null {
   try {
     return parseSave(JSON.parse(text ?? ''), BROWSER_SID).empire;
   } catch {
@@ -116,11 +118,26 @@ export class BrowserSession implements OrderPort, SaveFiles {
     const text = this.#saves().textOf(BROWSER_SID);
     const [seen, stored] = [empireIn(this.#seen), empireIn(text)];
     if (!seen || !stored || stored.id !== this.#shown().current.id) return false;
-    const known = seen.log.length;
-    if (JSON.stringify(stored.log.slice(0, known)) !== JSON.stringify(seen.log)) return false;
-    this.#shown().follow(stored.log.slice(known));
+    const news = stored.log.slice(seen.log.length);
+    if (!this.#isReached(stored, seen, news)) return false;
+    this.#shown().follow(news);
     this.#seen = text;
     return true;
+  }
+
+  /**
+   * An order moves the stored empire to its own tick and no further. A snapshot that orders alone
+   * do not lead to was put there by an import, even if it is the same empire.
+   */
+  #isReached(stored: EmpireSave, seen: EmpireSave, orders: LogEntryJSON[]): boolean {
+    try {
+      const reached = this.#engine()
+        .createEmpire(seen)
+        .applyLog(orders, orders.at(-1)?.tick ?? 0);
+      return JSON.stringify(reached) === JSON.stringify(stored);
+    } catch {
+      return false;
+    }
   }
 
   get #changedElsewhere(): boolean {
