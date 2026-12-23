@@ -64,6 +64,17 @@ describe('an empire with a long history', () => {
     expect(twiceAsMany / some).toBeLessThan(2.1);
   });
 
+  it('cannot be changed through the echoes it hands out', () => {
+    const { empire } = replayCountingIdReads(2);
+    const planet = empire.entity('planet');
+    const before = JSON.stringify(planet);
+
+    (planet.echoes as unknown[]).splice(0);
+    planet.toJSON().consequences.splice(0);
+
+    expect(JSON.stringify(planet)).toBe(before);
+  });
+
   it('replays a thousand builds', () => {
     const { empire } = replayCountingIdReads(1000);
 

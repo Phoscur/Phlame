@@ -60,8 +60,8 @@ export class Phlame<
   }
 
   /** the consequence echo log - derived facts, never edits of the commands (ADR 0018) */
-  get echoes(): ConsequenceJSON[] {
-    return this.consequences;
+  get echoes(): readonly ConsequenceJSON[] {
+    return [...this.consequences];
   }
 
   protected echoOf(actionId: string, event: 'started' | 'completed'): ConsequenceJSON | undefined {
@@ -282,7 +282,7 @@ export class Phlame<
       ...economy.toJSON(),
       actions: actions.map((a) => ({ ...a, concerns: a.concerns.id })),
       // open consequences are state while saves are snapshot-based (ADR 0018)
-      consequences,
+      consequences: [...consequences],
     };
   }
 }
