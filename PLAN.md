@@ -432,38 +432,40 @@ well as it can.
 | 500 of each | tick 50   | MSMSMSC                       | 100%  | 99.0%  | 99.9%   |
 | 500 of each | tick 200  | MSMSMMSMSMSCCCC               | 99.2% | 100%   | 99.7%   |
 | 500 of each | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLLL | 99.2% | 98.0%  | 100%    |
-| nothing     | tick 50   | MSMSML                        | 100%  | 92.8%  | 98.6%   |
+| nothing     | tick 50   | MSMSML                        | 100%  | 93.0%  | 98.6%   |
 | nothing     | tick 200  | MSMSMMSMSMSCCCL               | 100%  | 100%   | 99.0%   |
-| nothing     | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLL  | 100%  | 98.9%  | 100%    |
+| nothing     | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLL  | 100%  | 98.6%  | 100%    |
 
-- **One opening wins everywhere**: metal and solar in turn, crystal later, liquid last.
+- **Counting all resources alike, one opening wins at all three ends**: metal and solar in turn,
+  crystal later, liquid last.
 - **An end nobody knows does not make a strategy yet.** Guessing it wrong costs up to 2 percent
   from 500 of each, and up to 7 from nothing. Whoever played for the wrong end recovers nearly all of it later.
-- **500 of each is not scarce.** The same three lists win from 10000 of each. A planet builds one
-  thing at a time, so what limits it is build time, not resources.
-- **Weighing the resources moves the opening, not the picture.** With crystal at 1.5 and liquid at
-  3, solar comes first and crystal earlier, and the wrong end costs at most 6 percent.
+- **At today's build times 500 of each is not scarce.** The same three lists win from 10000 of
+  each. A planet builds one thing at a time, so build time limits it before resources do.
+- **Weighing the resources changes the opening but not that.** With crystal at 1.5 and liquid at 3,
+  solar comes first and crystal earlier, and the wrong end costs at most 6 percent.
 
-The search keeps the few richest ways to reach the same levels. For the plain sum 1, 4 and 16 of
-them find the same lists up to tick 200. With weights, a wider search still finds up to 1 percent
-more, so those numbers are approximate.
+The search keeps the few best ways to reach the same levels, so its winners are the best it found
+and not proven best. For the plain sum 1, 4 and 16 of them find the same lists up to tick 200. With
+weights, a wider search still finds up to 1 percent more.
 
 Fourth trial, the same day: builds ten times as fast (`--faster 10`), so that resources run out
 first. 500 of each to start, 32 ways kept, and 128 find the same.
 
 | what counts       | best for | build list            | at 20 | at 50 |
 | ----------------- | -------- | --------------------- | ----- | ----- |
-| produced          | tick 20  | MSMCSMSMCSMCSCC       | 100%  | 98.6% |
-| produced          | tick 50  | MSMCSMSMCSMMSMSCMSCCC | 98.3% | 100%  |
-| left in the stock | tick 20  | MSMCSMSMMSC           | 100%  | 96.2% |
-| left in the stock | tick 50  | MSMCSMSMCSMMSMSCM     | 71.3% | 100%  |
+| produced          | tick 20  | MSMCSMSMCSMCSCC       | 100%  | 98.7% |
+| produced          | tick 50  | MSMCSMSMCSMMSMSCMSCCC | 97.6% | 100%  |
+| left in the stock | tick 20  | MSMCSMSMMSC           | 100%  | 98.3% |
+| left in the stock | tick 50  | MSMCSMSMCSMMSMSCM     | 76.9% | 100%  |
 
 - **Scarce resources alone do not make strategies compete either.** Counting what was produced, the
-  two lists share their first eleven builds and differ by less than 2 percent.
-- **What counts at the end does.** If only the stock counts, whoever is still investing when the
-  game ends early loses 29 percent, and whoever stopped investing too soon loses 4. At today's
-  speed the first number is 7 (ends 50 and 200). That is a real decision under an unknown end. It
-  also rewards hoarding, which the goal of 1.0 rules out, so it is a finding and not a plan.
+  two lists share their first eleven builds and differ by less than 3 percent.
+- **What counts at the end matters more.** If only the stock counts, whoever is still investing
+  when the game ends early loses 23 percent. Part of that is simply the price of the one build
+  still running. Whoever stopped investing too soon loses 2. At today's speed the first number is 7
+  (ends 50 and 200). It also rewards hoarding, which the goal of 1.0 rules out, so it is a finding
+  and not a plan.
 
 - [x] Test the strategies before building them (2026-12-23): `tools/kit/strategies.ts`. A rule is
       good when no list beats all the others. Today's rules fail this, as expected.

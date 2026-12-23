@@ -137,18 +137,21 @@ function ticksUntil(cost: Amounts, stock: Amounts, rates: Amounts): number {
   return ticks;
 }
 
-/** a position nobody would trade for the other: as early, and never poorer from there on */
+/**
+ * As early, and at least as rich in everything once the other arrives. Not a proof: a list never
+ * idles, so where an upgrade starves the mines of energy, being earlier can turn out worse.
+ */
 function dominates(a: Position, b: Position, rates: Amounts): boolean {
   if (a.tick > b.tick) return false;
   const later = add(a.stock, rates, b.tick - a.tick);
   return later[0] >= b.stock[0] && later[1] >= b.stock[1] && later[2] >= b.stock[2];
 }
 
-/** the richest few, all compared at the tick the slowest of them arrives */
-function richest(rivals: Position[], rates: Amounts, width: number): Position[] {
+/** the few that serve the goal best, all compared at the tick the slowest of them arrives */
+function richest(rivals: Position[], rates: Amounts, goal: Goal, width: number): Position[] {
   if (rivals.length <= width) return rivals;
   const arrival = Math.max(...rivals.map(({ tick }) => tick));
-  const wealth = ({ stock, tick }: Position) => sum(add(stock, rates, arrival - tick));
+  const wealth = (position: Position) => goal(leftAlone(position, arrival, rates));
   return rivals.sort((a, b) => wealth(b) - wealth(a)).slice(0, width);
 }
 
@@ -163,12 +166,13 @@ export const birth = (start: Amounts): Position => ({
 /**
  * The build lists worth playing from a position up to a tick. Two lists that end on the same levels
  * have spent the same, so the one that is there earlier and at least as rich replaces the other.
- * Of those that remain on the same levels only the `width` richest go on: with Infinity the search
- * is exact, and slow beyond a few dozen ticks.
+ * Of those that remain on the same levels only the `width` that serve the goal best go on: with
+ * Infinity all of them do, which is slow beyond a few dozen ticks.
  */
 export function openings(
   from: Position,
   until: number,
+  goal: Goal,
   width = 16,
   rules: Phormulae = phormulae,
 ): Position[] {
@@ -206,7 +210,7 @@ export function openings(
       }
     }
     generation = [...next.values()].flatMap((rivals) =>
-      richest(rivals, rulesOf(rivals[0]!.levels).rates, width),
+      richest(rivals, rulesOf(rivals[0]!.levels).rates, goal, width),
     );
   }
   return worthPlaying;

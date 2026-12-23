@@ -36,7 +36,7 @@ const letters: Record<Buildable, string> = {
   'power-solar': 'S',
 };
 
-const positions = openings(birth(start), Math.max(...ends), width, rules);
+const positions = openings(birth(start), Math.max(...ends), goal, width, rules);
 const champions = ends.map((end) => best(positions, end, goal, rules));
 const scores = champions.map((champion, i) =>
   goal(play(start, buildListOf(champion), ends[i]!, rules)),
@@ -54,7 +54,7 @@ for (const [i, champion] of champions.entries()) {
         ? goal(
             play(
               start,
-              buildListOf(best(openings(champion, end, width, rules), end, goal, rules)),
+              buildListOf(best(openings(champion, end, goal, width, rules), end, goal, rules)),
               end,
               rules,
             ),
