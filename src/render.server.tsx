@@ -2,6 +2,7 @@ import { raw } from 'hono/html';
 import type { FC } from 'hono/jsx';
 import { App, AppProps } from './app/app.element';
 import { Language, useTranslations } from './app/i18n';
+import { timeSliderIsOn } from './app/time-slider';
 import { EngineService } from './engine.server';
 import { Injector } from '@joist/di';
 
@@ -14,10 +15,11 @@ const AppRoot: FC<AppProps> = ({
   language,
   environment,
   sessionLost,
+  timeSlider,
 }) => (
   <>
     <app-root lang={language}>
-      {App({ t, title, empire, tick, timeMS, language, environment, sessionLost })}
+      {App({ t, title, empire, tick, timeMS, language, environment, sessionLost, timeSlider })}
     </app-root>
   </>
 );
@@ -61,6 +63,7 @@ export class GameRenderer {
           language,
           environment: this.environment,
           sessionLost,
+          timeSlider: timeSliderIsOn(),
         }),
       ),
     );

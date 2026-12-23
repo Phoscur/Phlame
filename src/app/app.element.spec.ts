@@ -41,6 +41,18 @@ describe('AppElement', () => {
     expect(app.querySelector('h1')!.innerHTML).toContain('Übersicht');
   });
 
+  it('keeps the time slider, or its absence, when the language changes', () => {
+    document.body.append(app);
+    app.setAttribute('lang', 'en');
+    app.setAttribute('lang', 'de');
+    expect(app.querySelector('ph-tick')).not.toBeNull();
+    expect(app.querySelector('ph-tick-slider')).toBeNull();
+
+    app.append(document.createElement('ph-tick-slider'));
+    app.setAttribute('lang', 'en');
+    expect(app.querySelector('zeit-ctx ph-tick-slider')).not.toBeNull();
+  });
+
   it('leaves the icon row and the /sum button to the catalog', () => {
     document.body.append(app);
     app.setAttribute('lang', 'en');

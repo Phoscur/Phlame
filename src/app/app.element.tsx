@@ -16,9 +16,20 @@ export interface AppProps {
   environment: string;
   /** the sid cookie points to a session the server could not load (stale/corrupt) */
   sessionLost?: boolean;
+  /** whether this deployment shows the time slider (time-slider.ts) */
+  timeSlider?: boolean;
 }
 
-export function App({ t, empire, tick, timeMS, language, environment, sessionLost }: AppProps) {
+export function App({
+  t,
+  empire,
+  tick,
+  timeMS,
+  language,
+  environment,
+  sessionLost,
+  timeSlider,
+}: AppProps) {
   return (
     <>
       <div class="wrapper">
@@ -28,7 +39,7 @@ export function App({ t, empire, tick, timeMS, language, environment, sessionLos
             <app-clock />
             <app-i18n-select class="grid" language={language} />
             <app-session class="grid" />
-            <ph-tick-slider class="w-full lg:w-64" />
+            {timeSlider && <ph-tick-slider class="w-full lg:w-64" />}
           </div>
           {sessionLost && (
             <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-slate-900 px-4 py-3 text-sm text-gray-300 ring-1 ring-energy">
@@ -200,6 +211,7 @@ export class AppElement extends HTMLElement {
         language={newValue as Language}
         environment={environment}
         sessionLost={this.querySelector('.session-lost') !== null}
+        timeSlider={this.querySelector('ph-tick-slider') !== null}
       />,
       this,
     );

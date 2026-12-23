@@ -72,6 +72,9 @@ been displayed — echoes are "never believed" (ADR 0018), but the UI had shown 
   (`Zeitgeber.hold` moves the label, never the state). A truthful scrubber is
   `fromGenesis(genesis).applyLog(log, t)` — pure and cheap once the client has the
   genesis (persistence v2). Until then the label lies knowingly.
+  _Note 2026-12-23:_ that label confuses players, so the slider is a development tool for
+  now. A deployment shows it only with `VITE_TIME_SLIDER=on`; the dev server has it on.
+  Only the display is switched: orders at a past tick stay valid as decided above.
 - `cancel` is client-only and not a log entry, so a rebase — which re-derives from the
   log alone — resurrects cancelled commands. Cancel becomes a command with the
   server-side cancel follow-up (PLAN M1); a hard prerequisite before rebase is a

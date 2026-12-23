@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { staticGame as game } from '../playwright.config';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
  * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads exactly these files as the
@@ -14,10 +15,10 @@ test.skip(
 test.use({ viewport: { width: 1280, height: 720 } });
 
 test('capture home screen', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(game);
   await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
-  // the server renders the planet; the tick only counts once the client runs
-  await expect(page.locator('ph-tick-slider .tick')).toHaveText(/^\[\d+\]$/);
+  // the tick only counts once the elements run
+  await expect(page.locator('ph-tick .tick')).toHaveText(/^\[\d+\]$/);
   await page.screenshot({ path: 'screenshots/home.png', fullPage: true });
 });
 
