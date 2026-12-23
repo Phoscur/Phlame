@@ -14,7 +14,7 @@ export const Slider = () => (
         class="tickRange w-full h-2 mt-4 lg:mt-10 bg-edge rounded-lg appearance-none cursor-pointer"
       />
       <div class="block text-center mt-2 text-sm font-medium">
-        <span class="tick p-2" style="transition: --tick 1s">
+        <span class="tick p-2 tabular-nums" style="transition: --tick 1s">
           [-1]
         </span>
         <button

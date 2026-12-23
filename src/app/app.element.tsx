@@ -48,7 +48,7 @@ export function App({
           )}
           <div class="container mx-auto py-4 lg:py-8">
             <div class="text-center">
-              <h1 class="text-lg font-semibold" environment={environment}>
+              <h1 class="font-display text-lg font-semibold" environment={environment}>
                 {t('nav.home')}
               </h1>
             </div>

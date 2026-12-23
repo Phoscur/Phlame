@@ -2,6 +2,13 @@
 @import 'tailwindcss/preflight' layer(base);
 @import 'tailwindcss/utilities' layer(utilities);
 
+@font-face {
+  font-family: 'Archivo Black';
+  src: url('./fonts/archivo-black.woff2') format('woff2');
+  font-weight: 400 900; /* it has one weight: a bold headline must not be thickened again */
+  font-display: swap;
+}
+
 /* light-dark(day, night): the element's color-scheme picks one. Roles: docs/design-guide.md */
 @theme static {
   --color-ground: light-dark(#f4f2e9, #101820);
@@ -52,7 +59,7 @@
 }
 
 @theme {
-  --font-display: 'Satoshi', 'sans-serif';
+  --font-display: 'Archivo Black', 'Arial Black', var(--font-sans);
 
   --breakpoint-3xl: 1920px; /* 1080p */
   --breakpoint-4xl: 2560px; /* 1440p */

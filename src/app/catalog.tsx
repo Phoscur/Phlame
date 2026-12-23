@@ -23,7 +23,7 @@ class SpecimenElement extends HTMLElement {}
 
 const Entry = ({ entry }: { entry: CatalogEntry }) => (
   <section class="catalog-entry mb-10" data-entry={slugOf(entry.title)}>
-    <h2 class="text-xl font-bold">{entry.title}</h2>
+    <h2 class="font-display text-xl font-bold">{entry.title}</h2>
     {entry.tag && <code class="text-sm text-muted">{`<${entry.tag}>`}</code>}
     <div class="mt-4 flex flex-wrap gap-6">
       {entry.states.map((state) => (
@@ -39,7 +39,7 @@ const Entry = ({ entry }: { entry: CatalogEntry }) => (
 const Catalog = () => (
   <div class="p-6">
     <header class="mb-8 flex flex-wrap items-center gap-4">
-      <h1 class="text-2xl font-bold">Phlame catalog</h1>
+      <h1 class="font-display text-2xl font-bold">Phlame catalog</h1>
       <select
         id="catalog-picker"
         aria-label="Component"
