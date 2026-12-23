@@ -1,3 +1,4 @@
+import type { Grade } from './Economy';
 import { PhelopmentIdentifier } from './Phelopment';
 import { TimeUnit } from './resources';
 
@@ -55,7 +56,7 @@ export class ActionFactory {
     at: TimeUnit,
     concerns: Entity,
     phelopmentID: PhelopmentIdentifier,
-    grade: 'up' | 'down',
+    grade: Grade,
     // callers supply the id - the engine stays pure and replay-deterministic (ADR 0009),
     // randomness belongs at the app boundary
     id: string,

@@ -113,12 +113,13 @@ function rulebook(rules: Phormulae) {
       economy.resources.productionTable.find((row) => row[0] === type)?.[1] ?? 0;
     const read: Rules = {
       rates: [rateOf(stocked[0]), rateOf(stocked[1]), rateOf(stocked[2])],
-      builds: economy.phelopments.map((phelopment) => {
-        const cost = economy.upgradeCost(phelopment).asArray;
-        const costOf = (type: ResourceTypes) => cost.find((r) => r.type === type)?.amount ?? 0;
+      builds: buildables.map((phelopment) => {
+        const { cost, duration } = economy.quote(phelopment, 'up')!;
+        const costOf = (type: ResourceTypes) =>
+          cost.asArray.find((r) => r.type === type)?.amount ?? 0;
         return {
           cost: [costOf(stocked[0]), costOf(stocked[1]), costOf(stocked[2])],
-          duration: economy.upgradeTime(phelopment),
+          duration,
         };
       }),
     };

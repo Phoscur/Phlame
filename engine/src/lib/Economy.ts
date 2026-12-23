@@ -24,6 +24,17 @@ export interface EconomyJSON<
   name: string;
 }
 
+export type Grade = 'up' | 'down';
+
+/** the price of a grade at the moment it was asked for */
+export interface Quote<ResourceType extends ResourceIdentifier> {
+  cost: ResourceCollection<ResourceType>;
+  /** ticks the build takes once it has started */
+  duration: TimeUnit;
+  /** ticks until the cost can be paid, Infinity when production never gets there; worked out on demand */
+  readonly wait: TimeUnit;
+}
+
 /**
  * Economy is the sum of production and consumption of resources and energy
  * for a set of phelopment prosumers
@@ -101,12 +112,21 @@ export class Economy<
       ) as ResourceCollection<ResourceType>;
   }
 
-  upgradeTime(phelopment: Phelopment<ResourceType, PhelopmentType>): TimeUnit {
-    return this.buildTime(this.upgradeCost(phelopment));
-  }
-
-  downgradeTime(phelopment: Phelopment<ResourceType, PhelopmentType>): TimeUnit {
-    return this.buildTime(this.downgradeCost(phelopment));
+  /**
+   * What the next grade of a phelopment takes; undefined when there is none of that type
+   */
+  quote(type: PhelopmentIdentifier, grade: Grade): Quote<ResourceType> | undefined {
+    const phelopment = this.phelopments.find((p) => p.type === type);
+    if (!phelopment) return undefined;
+    const cost = grade === 'up' ? this.upgradeCost(phelopment) : this.downgradeCost(phelopment);
+    const ticksUntilAffordable = () => this.ticksUntilAffordable(cost);
+    return {
+      cost,
+      duration: this.buildTime(cost),
+      get wait() {
+        return ticksUntilAffordable();
+      },
+    };
   }
 
   /**
@@ -229,6 +249,10 @@ export class Economy<
         return phelopment;
       }),
     );
+  }
+
+  graded(type: PhelopmentIdentifier, grade: Grade): Economy<ResourceType, PhelopmentType> {
+    return grade === 'up' ? this.upgrade(type) : this.downgrade(type);
   }
 
   tick(cycles = 1): Economy<ResourceType, PhelopmentType> {

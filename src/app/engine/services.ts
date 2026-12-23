@@ -2,7 +2,7 @@ import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import { Signal } from 'signal-polyfill';
 import { type EmpireJSON, Entity, Phlame, type ID, ResourceTable, Empire } from '@phlame/engine';
-import type { LogEntryJSON, OrderCommand } from '@phlame/engine';
+import type { Grade, LogEntryJSON, OrderCommand } from '@phlame/engine';
 import type { PhelopmentIdentifier } from './phelopments';
 import type { ResourceIdentifier } from './resources';
 import { type EmpireEntity, EngineFactory } from './factory';
@@ -125,25 +125,10 @@ export class EmpireService {
     return this;
   }
 
-  async queueGrade(planetId: ID, type: PhelopmentIdentifier, direction: 'up' | 'down') {
-    const planet = this.getEntity(planetId);
-    const { stock, phelopments } = planet.toJSON();
-    const economy = this.#engine().createEconomy({ name: `${planet.id}`, stock, phelopments });
-
-    const phelopment = economy.phelopments.find((p) => p.type === type);
-    if (!phelopment) {
+  async queueGrade(planetId: ID, type: PhelopmentIdentifier, grade: Grade) {
+    if (!this.getEntity(planetId).phelopments.some((p) => p.type === type)) {
       throw new Error(`Unknown phelopment: ${type}`);
     }
-    const duration =
-      direction === 'up' ? economy.upgradeTime(phelopment) : economy.downgradeTime(phelopment);
-    // display estimate only - actual start/completion are consequence echoes (ADR 0018)
-    const at =
-      planet.lastTick +
-      economy.ticksUntilAffordable(
-        direction === 'up' ? economy.upgradeCost(phelopment) : economy.downgradeCost(phelopment),
-      ) +
-      duration;
-
     const actionId = actionID();
     await this.#order(planetId, {
       at: this.#zeit().tick,
@@ -151,11 +136,11 @@ export class EmpireService {
       payload: {
         id: actionId,
         phelopmentID: type,
-        grade: direction,
+        grade,
       },
     });
 
-    return { at, duration, actionId };
+    return { actionId };
   }
 
   /**

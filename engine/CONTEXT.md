@@ -64,7 +64,7 @@ Game layer (`src/lib/`):
   (**PhelopmentRequirement**: `costs * costFactor^level` plus dependency list;
   build time = cost sum / `buildTimeDivisor`).
 - **Economy** — Stock + Phelopments + its Phormulae, which it interprets
-  (`prosumes(phelopment)`, `upgradeCost/Time(phelopment)`); `tick(cycles)` loops: advance
+  (`prosumes(phelopment)`, `quote(type, grade)`: cost, duration and wait); `tick(cycles)` loops: advance
   while rates stay valid, then apply `recalculationStrategy` (halt phelopments whose
   consumption can't be met — sets their speed to 0) and continue.
 - **Phlame** — a planet entity: id + Economy + its projected command queue + the

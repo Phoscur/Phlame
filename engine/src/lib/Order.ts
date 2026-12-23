@@ -1,3 +1,4 @@
+import type { Grade } from './Economy';
 import type { PhelopmentIdentifier } from './Phelopment';
 import type { TimeUnit } from './resources';
 
@@ -8,7 +9,7 @@ export type OrderCommand = {
 } & (
   | {
       type: 'update';
-      payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: 'up' | 'down' };
+      payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: Grade };
     }
   | { type: 'cancel'; payload: { action: string } }
 );

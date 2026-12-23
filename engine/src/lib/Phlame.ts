@@ -1,8 +1,8 @@
 import { type TimeUnit, type ResourceIdentifier, type StockJSON } from './resources';
-import type { PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
+import type { Phelopment, PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
 import { Action, ActionType, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
-import { Economy } from './Economy';
+import type { Economy, Grade, Quote } from './Economy';
 import { NotCancellable, QueueFull } from './Order';
 
 export interface PhlameJSON<
@@ -20,6 +20,11 @@ export interface PhlameJSON<
 /** the command id every queue action carries in its payload (generated at the app boundary) */
 function actionID(action: Action<ActionType>): string {
   return String(action.consequence.payload['id']);
+}
+
+function gradeOf(action: Action<ActionType>) {
+  const { phelopmentID, grade } = action.consequence.payload;
+  return { type: phelopmentID as PhelopmentIdentifier, grade: grade as Grade };
 }
 
 /** FIFO queue estimate for one open command (display only - real transitions are echoes, ADR 0018) */
@@ -63,6 +68,11 @@ export class Phlame<
   /** the consequence echo log - derived facts, never edits of the commands (ADR 0018) */
   get echoes(): readonly ConsequenceJSON[] {
     return [...this.consequences];
+  }
+
+  /** the tick a build started at, its costs fetched; undefined while it waits */
+  startOf(actionId: string): TimeUnit | undefined {
+    return this.echoOf(actionId, 'started')?.at;
   }
 
   protected echoOf(actionId: string, event: 'started' | 'completed'): ConsequenceJSON | undefined {
@@ -112,23 +122,19 @@ export class Phlame<
         estimates.push({ action, startAt: Infinity, completeAt: Infinity });
         continue;
       }
-      const payload = action.consequence.payload;
-      const phelopmentID = payload['phelopmentID'] as UnitType;
-      const grade = payload['grade'] as 'up' | 'down';
-      const phelopment = eco.phelopments.find((p) => p.type === phelopmentID);
-      if (!phelopment) {
+      const { type, grade } = gradeOf(action);
+      const quote = eco.quote(type, grade);
+      if (!quote) {
         // unknown target: update() will void it, the queue moves past it
         continue;
       }
-      const cost = grade === 'up' ? eco.upgradeCost(phelopment) : eco.downgradeCost(phelopment);
-      const duration = grade === 'up' ? eco.upgradeTime(phelopment) : eco.downgradeTime(phelopment);
 
       const started = this.echoOf(actionID(action), 'started');
       let startAt: TimeUnit;
       if (started) {
         startAt = started.at; // costs are already fetched in the live economy
       } else {
-        const wait = eco.ticksUntilAffordable(cost);
+        const { wait } = quote;
         if (wait === Infinity) {
           estimates.push({ action, startAt: Infinity, completeAt: Infinity });
           blocked = true;
@@ -139,15 +145,15 @@ export class Phlame<
           eco = eco.tick(wait);
           tick = startAt;
         }
-        eco = eco.fetch(cost);
+        eco = eco.fetch(quote.cost);
       }
-      const completeAt = startAt + duration;
+      const completeAt = startAt + quote.duration;
       estimates.push({ action, startAt, completeAt });
       if (completeAt > tick) {
         eco = eco.tick(completeAt - tick);
         tick = completeAt;
       }
-      eco = grade === 'up' ? eco.upgrade(phelopmentID) : eco.downgrade(phelopmentID);
+      eco = eco.graded(type, grade);
     }
     return estimates;
   }
@@ -158,6 +164,15 @@ export class Phlame<
 
   get productionTable() {
     return this.economy.resources.productionTable;
+  }
+
+  get phelopments(): readonly Phelopment<ResourceType, UnitType>[] {
+    return this.economy.phelopments;
+  }
+
+  /** what a grade would take from here on; undefined when there is no such phelopment */
+  quote(type: PhelopmentIdentifier, grade: Grade): Quote<ResourceType> | undefined {
+    return this.economy.quote(type, grade);
   }
 
   /** build queue capacity, ruled by the Phormulae (interpreted by the economy) */
@@ -209,28 +224,17 @@ export class Phlame<
       if (!active) {
         break;
       }
-      const payload = active.consequence.payload;
-      const phelopmentID = payload['phelopmentID'] as UnitType;
-      const grade = payload['grade'] as 'up' | 'down';
-      const activePhelopment = this.economy.phelopments.find((p) => p.type === phelopmentID);
-      if (!activePhelopment) {
+      const { type, grade } = gradeOf(active);
+      const quote = this.economy.quote(type, grade);
+      if (!quote) {
         // unknown target: void the command (echoed, so the queue moves on)
         this.echo(active, 'voided', this.tick);
         continue;
       }
 
-      const cost =
-        grade === 'up'
-          ? this.economy.upgradeCost(activePhelopment)
-          : this.economy.downgradeCost(activePhelopment);
-      const duration =
-        grade === 'up'
-          ? this.economy.upgradeTime(activePhelopment)
-          : this.economy.downgradeTime(activePhelopment);
-
       const started = this.echoOf(actionID(active), 'started');
       if (started) {
-        const completionTick = started.at + duration;
+        const completionTick = started.at + quote.duration;
         if (completionTick > tick) {
           break; // still building past the target
         }
@@ -239,22 +243,19 @@ export class Phlame<
           this.economy = this.economy.tick(cycles);
           this.tick = completionTick;
         }
-        this.economy =
-          grade === 'up'
-            ? this.economy.upgrade(phelopmentID)
-            : this.economy.downgrade(phelopmentID);
+        this.economy = this.economy.graded(type, grade);
         this.echo(active, 'completed', completionTick);
         continue;
       }
 
-      if (this.economy.resources.stock.isFetchable(cost)) {
-        this.economy = this.economy.fetch(cost);
+      if (this.economy.resources.stock.isFetchable(quote.cost)) {
+        this.economy = this.economy.fetch(quote.cost);
         this.echo(active, 'started', this.tick);
         continue;
       }
 
       // Wartefunktion: wait for production to afford the cost
-      const waitTicks = this.economy.ticksUntilAffordable(cost);
+      const waitTicks = quote.wait;
       const startTick = this.tick + waitTicks;
       if (waitTicks === Infinity || startTick > tick) {
         break; // keeps waiting (upcoming is echo-based, the command cannot expire)
