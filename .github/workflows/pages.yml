@@ -1,0 +1,71 @@
+name: Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one run per branch: two deploys of main never overlap, and a pull request never holds one up
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test the static game
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      # Pages serves <owner>.github.io at the root and every other repository under its name
+      - name: Take the base path from the repository's name
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          if [ "${REPOSITORY,,}" = "${OWNER,,}.github.io" ]; then base=/; else base="/$REPOSITORY/"; fi
+          echo "STATIC_BASE=$base" | tee -a "$GITHUB_ENV"
+
+      # playwright.config.ts builds dist/static for STATIC_BASE and serves it to the spec;
+      # with BASE_URL set it leaves the game's own server out
+      - name: Build and play the static game
+        run: npx playwright test static.spec.ts
+        env:
+          BASE_URL: http://localhost:4300
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-static
+          path: playwright-report/
+          retention-days: 30
+
+      # no second build: what was played is what is deployed
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/static
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

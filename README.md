@@ -1,5 +1,8 @@
 # Phlame
 
+**Play in the browser: <https://phoscur.github.io/Phlame/>**, the address of `main` on GitHub
+Pages. A 404 there means that Pages is not switched on yet.
+
 A nice little single-player idle game in the making — and a deliberate playground for
 minimal web technology: [Hono](https://hono.dev/concepts/motivation) SSR with
 [JSX](https://hono.dev/jsx#usage), pure
@@ -20,6 +23,12 @@ The roadmap — 1.0 milestones and the 2.0 combat/P2P vision — lives in [PLAN.
 - `npx vitest` — app unit tests; `npm run test-engine` — engine library tests (watch)
 - `npm run e2e` — Playwright end-to-end tests (`npm run ci` starts its own server)
 - `npm run build && NODE_ENV=production npm run preview` — production server (tsx)
+
+## Your fork, your own site
+
+1. In your fork, set Settings → Pages → Source to **GitHub Actions**.
+2. Enable workflows in the Actions tab, then run **Pages** on `main`. Every later push to `main` deploys again.
+3. Play at `https://<you>.github.io/<your fork's name>/`; the component catalog is beside it at `catalog.html`.
 
 ## Docs
 
