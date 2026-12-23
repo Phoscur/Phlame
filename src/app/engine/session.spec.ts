@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Injector } from '@joist/di';
 import { Hono } from 'hono';
-import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
+import { ActionTypes, type ID, type LogEntryJSON, type OrderCommand } from '@phlame/engine';
 import { createActionsRoute } from '../../actions';
 import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
@@ -11,7 +11,7 @@ import type { ImportReady } from '../save-file';
 import type { SaveHandover } from '../save-handover';
 import { BrowserSaveStore } from '../save-store.browser';
 import { EngineFactory } from './factory';
-import { EmpireService, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
+import { EmpireService, ORDER_PORT, type OrderPort } from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 import { universe } from './universe';
 

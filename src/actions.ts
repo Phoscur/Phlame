@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { ActionTypes } from '@phlame/engine';
+import { OrderRefused } from '@phlame/engine';
 import { getCookie } from 'hono/cookie';
 import type { EngineService } from './engine.server';
 import type { EmpireEnv } from './empire.middleware';
@@ -76,16 +76,8 @@ export function createActionsRoute(engine: EngineService) {
     const command = parsed.data;
 
     try {
-      // the server is tick-authoritative (ADR 0012): nothing is ordered ahead of its
-      // Zeitgeber (a client clock running ahead is clamped to the server's now), while
-      // backdating is the client's call - the engine refuses anything below the empire's
-      // observed frontier (ADR 0020)
-      const now = engine.time.tick;
-      const tick = Math.min(command.at ?? now, now);
-      const logEntry =
-        command.type === 'cancel'
-          ? empire.cancel(command.payload.action, entity, tick)
-          : empire.enqueue(ActionTypes.UPDATE, command.payload, [entity], tick);
+      // the server's Zeitgeber is the now of every order (ADR 0012), backdating is the client's call
+      const logEntry = empire.order(entity.id, command, engine.time.tick);
 
       const sid = getCookie(c, 'sid');
       if (sid) {
@@ -94,12 +86,7 @@ export function createActionsRoute(engine: EngineService) {
 
       return c.json(logEntry, 201);
     } catch (e: any) {
-      if (
-        e.message &&
-        ['Queue is full', 'Cannot backdate', 'Cannot cancel'].some((refusal) =>
-          e.message.includes(refusal),
-        )
-      ) {
+      if (e instanceof OrderRefused) {
         return c.json({ error: e.message }, 409);
       }
       return c.json({ error: e.message || 'Unknown error' }, 500);

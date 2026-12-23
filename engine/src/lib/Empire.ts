@@ -3,6 +3,7 @@ import type { PhelopmentIdentifier } from './Phelopment';
 import { Phlame, PhlameJSON } from './Phlame';
 import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
+import { type OrderCommand, TickObserved } from './Order';
 
 export interface EmpireJSON<
   ResourceType extends ResourceIdentifier,
@@ -60,6 +61,19 @@ export class Empire<
   }
 
   /**
+   * Take a player's order for one of the planets. Nothing is ordered ahead of `now`: whoever
+   * asks may run on a clock of their own (ADR 0012).
+   * @throws OrderRefused when the rules say no
+   */
+  order(planetId: ID, command: OrderCommand, now: TimeUnit): LogEntryJSON {
+    const planet = this.entity(planetId);
+    const at = Math.min(command.at ?? now, now);
+    return command.type === 'cancel'
+      ? this.cancel(command.payload.action, planet, at)
+      : this.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
+  }
+
+  /**
    * Append a command to the trusted log and project it into the concerned entities'
    * queues (Phlame.actions is the projection, ADR 0012). The action's consequence.at
    * is the orderedAt tick - one meaning, deterministically replayable.
@@ -77,7 +91,7 @@ export class Empire<
       throw new Error(`Cannot enqueue at tick ${at}: not an integer`);
     }
     if (at < this.lastTick) {
-      throw new Error(`Cannot backdate to tick ${at}: tick ${this.lastTick} is observed`);
+      throw new TickObserved(at, this.lastTick);
     }
     this.update(at);
     const entry: LogEntryJSON = {

@@ -2,7 +2,7 @@ import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import { Signal } from 'signal-polyfill';
 import { type EmpireJSON, Entity, Phlame, type ID, ResourceTable, Empire } from '@phlame/engine';
-import type { LogEntryJSON } from '@phlame/engine';
+import type { LogEntryJSON, OrderCommand } from '@phlame/engine';
 import type { PhelopmentIdentifier } from './phelopments';
 import type { ResourceIdentifier } from './resources';
 import { type EmpireEntity, EngineFactory } from './factory';
@@ -29,15 +29,6 @@ export class Repository<T extends Entity> {
     throw new Error(`Entity [${id}] not found!`);
   }
 }
-
-/** what a player can order: the body of `POST /empires/:eid/entities/:id/actions` */
-export type OrderCommand = { /** the tick to order at (ADR 0020) */ at: number } & (
-  | {
-      type: 'update';
-      payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: 'up' | 'down' };
-    }
-  | { type: 'cancel'; payload: { action: string } }
-);
 
 /**
  * Where commands go: whoever keeps the trusted log appends the command and answers the
