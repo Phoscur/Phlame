@@ -38,6 +38,7 @@ async function serveFromBrowser(app: DOMInjector) {
     environment: 'static',
     ...(await session.start()),
   })}`;
+  document.getElementById('starting')?.remove();
   document.body.prepend(root);
   session.watch();
 }

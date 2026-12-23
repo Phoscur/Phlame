@@ -5,6 +5,7 @@ priority: P2
 writable:
   - .github/workflows/pages.yml
   - vite.config.ts
+  - src/app/main.ts
   - playwright.config.ts
   - tests/static.spec.ts
   - README.md
@@ -65,9 +66,9 @@ Built, not yet live. **What is left**, all of it after the merge:
    ticket moves to the archive.
 
 What is there now: `.github/workflows/pages.yml` plays the static game in three browsers and
-uploads that same `dist/static`, without a second build. Pull requests run this part too. The
-deploy is a job of its own that needs the first one, runs on `main` only and alone may write to
-Pages.
+uploads that same `dist/static`, without a second build. Pull requests play it too, without the
+upload. The deploy is a job of its own that needs the first one, runs on `main` only and alone may
+write to Pages.
 
 The base path is `/<repository>/`, or `/` for a repository named `<owner>.github.io`. It comes
 from the repository's name and not from `actions/configure-pages`, because that action fails
@@ -77,6 +78,13 @@ would need `/`, which this does not handle.
 `playwright.config.ts` and `tests/static.spec.ts` had the path `/Phlame/` written in. They read
 `STATIC_BASE` now, which added them to `writable`. `vite.config.ts` builds `catalog.html` as a
 second page, and the static spec opens it.
+
+After a deploy a cached page can ask for scripts that no longer exist, and would stay blank.
+`vite.config.ts` puts a hint into the page that shows after three seconds and asks for a reload.
+The game removes it when it starts, which added `src/app/main.ts` to `writable`.
+
+On GitHub Pages the catalog's Upgrade button posts to an address that is not there. It is for
+looking, not for playing.
 
 Proven on a throwaway branch, deleted since, where the deploy job only echoed and ran on that
 branch instead of `main`:

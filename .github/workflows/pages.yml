@@ -52,6 +52,7 @@ jobs:
 
       # no second build: what was played is what is deployed
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist/static
 

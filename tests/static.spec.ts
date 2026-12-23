@@ -59,6 +59,20 @@ async function logout(page: Page) {
 const start = new Date('2026-12-24T18:00:00Z');
 const tick = 10_000;
 
+test('a page whose scripts a deploy has replaced says so instead of staying blank', async ({
+  page,
+}) => {
+  const hint = page.getByText('Phlame has not started');
+  await page.route('**/*.js', (route) => route.fulfill({ status: 404 }));
+  await page.goto(game);
+  await expect(hint).toBeVisible();
+
+  await page.unroute('**/*.js');
+  await page.reload();
+  await expect(planet(page)).toBeVisible();
+  await expect(hint).toHaveCount(0);
+});
+
 test('a new player upgrades a mine, leaves, and finds it where the ticks put it', async ({
   page,
 }, testInfo) => {
