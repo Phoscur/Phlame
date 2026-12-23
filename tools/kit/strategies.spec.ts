@@ -3,6 +3,7 @@ import {
   best,
   birth,
   buildables,
+  buildingFaster,
   buildListOf,
   goals,
   openings,
@@ -10,6 +11,7 @@ import {
   type Amounts,
   type Buildable,
 } from './strategies';
+import { phormulae } from '../../src/app/engine/phelopments';
 
 const scarce: Amounts = [500, 500, 500];
 
@@ -19,6 +21,11 @@ function everyListUpTo(length: number): Buildable[][] {
   const longest = shorter.filter((list) => list.length === length - 1);
   return [...shorter, ...longest.flatMap((list) => buildables.map((type) => [...list, type]))];
 }
+
+it('builds at the same speed under the same rules', () => {
+  expect(buildingFaster(1).phingerprint).toBe(phormulae.phingerprint);
+  expect(buildingFaster(10).phingerprint).not.toBe(phormulae.phingerprint);
+});
 
 describe('the best build list for a start and an end', () => {
   it.each(['produced', 'stock'] as const)('is not beaten by any short list on %s', (name) => {

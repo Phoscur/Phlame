@@ -448,12 +448,29 @@ The search keeps the few richest ways to reach the same levels. For the plain su
 them find the same lists up to tick 200. With weights, a wider search still finds up to 1 percent
 more, so those numbers are approximate.
 
+Fourth trial, the same day: builds ten times as fast (`--faster 10`), so that resources run out
+first. 500 of each to start, 32 ways kept, and 128 find the same.
+
+| what counts       | best for | build list            | at 20 | at 50 |
+| ----------------- | -------- | --------------------- | ----- | ----- |
+| produced          | tick 20  | MSMCSMSMCSMCSCC       | 100%  | 98.6% |
+| produced          | tick 50  | MSMCSMSMCSMMSMSCMSCCC | 98.3% | 100%  |
+| left in the stock | tick 20  | MSMCSMSMMSC           | 100%  | 96.2% |
+| left in the stock | tick 50  | MSMCSMSMCSMMSMSCM     | 71.3% | 100%  |
+
+- **Scarce resources alone do not make strategies compete either.** Counting what was produced, the
+  two lists share their first eleven builds and differ by less than 2 percent.
+- **What counts at the end does.** If only the stock counts, whoever is still investing when the
+  game ends early loses 29 percent, and whoever stopped investing too soon loses 4. At today's
+  speed the first number is 7 (ends 50 and 200). That is a real decision under an unknown end. It
+  also rewards hoarding, which the goal of 1.0 rules out, so it is a finding and not a plan.
+
 - [x] Test the strategies before building them (2026-12-23): `tools/kit/strategies.ts`. A rule is
       good when no list beats all the others. Today's rules fail this, as expected.
 - [ ] Count what an economy produced, and let that decide a match. The search does; a match still
       compares stocks. Open: whether metal, crystal and liquid weigh the same.
-- [ ] Next trial: change one rule at a time and search again. Candidates: shorter build times, so
-      that resources are what runs out; officers, where one pick rules out the others. A candidate
+- [ ] Next trial: change one rule at a time and search again. Shorter build times are tried and not
+      enough. Next: officers, where one pick rules out the others. A candidate
       is worth building when two different lists each win somewhere by a clear margin.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).

@@ -1,4 +1,12 @@
-import { ActionTypes, Economy, Empire, Phlame, ResourceCollection, Stock } from '@phlame/engine';
+import {
+  ActionTypes,
+  Economy,
+  Empire,
+  Phlame,
+  Phormulae,
+  ResourceCollection,
+  Stock,
+} from '@phlame/engine';
 // deliberately NOT the app barrel (it exports DOM custom elements) - config modules only
 import {
   phelopments,
@@ -59,7 +67,21 @@ const add = (a: Amounts, b: Amounts, times = 1): Amounts => [
   a[2] + b[2] * times,
 ];
 
-function economyOf(stock: Amounts, levels: Levels) {
+/** today's rules with builds that take a fraction of the time; the floor falls with them */
+export const buildingFaster = (times: number) =>
+  new Phormulae(
+    phormulae.resourceTypes,
+    phormulae.energyTypes,
+    phormulae.buildTimeDivisor * times,
+    phormulae.downgradeCostDivisor,
+    phormulae.rebalancingExponent,
+    Math.max(1, Math.floor(phormulae.minBuildTime / times)),
+    phormulae.queueSlots,
+    phormulae.requirements,
+    phormulae.prosumptions,
+  );
+
+function economyOf(stock: Amounts, levels: Levels, rules: Phormulae) {
   return new Economy<ResourceIdentifier, PhelopmentIdentifier>(
     'strategies',
     new Stock<ResourceIdentifier>(
@@ -70,7 +92,7 @@ function economyOf(stock: Amounts, levels: Levels) {
       ]),
     ),
     buildables.map((type, i) => phelopments[type](levels[i])),
-    phormulae,
+    rules,
   );
 }
 
@@ -80,16 +102,16 @@ interface Rules {
 }
 
 /** rates, costs and build times depend on the levels alone, so each is read from the engine once */
-function rulebook() {
+function rulebook(rules: Phormulae) {
   const known = new Map<string, Rules>();
   return (levels: Levels): Rules => {
     const key = levels.join();
     const cached = known.get(key);
     if (cached) return cached;
-    const economy = economyOf([1, 1, 1], levels);
+    const economy = economyOf([1, 1, 1], levels, rules);
     const rateOf = (type: ResourceTypes) =>
       economy.resources.productionTable.find((row) => row[0] === type)?.[1] ?? 0;
-    const rules: Rules = {
+    const read: Rules = {
       rates: [rateOf(stocked[0]), rateOf(stocked[1]), rateOf(stocked[2])],
       builds: economy.phelopments.map((phelopment) => {
         const cost = economy.upgradeCost(phelopment).asArray;
@@ -100,8 +122,8 @@ function rulebook() {
         };
       }),
     };
-    known.set(key, rules);
-    return rules;
+    known.set(key, read);
+    return read;
   };
 }
 
@@ -144,8 +166,13 @@ export const birth = (start: Amounts): Position => ({
  * Of those that remain on the same levels only the `width` richest go on: with Infinity the search
  * is exact, and slow beyond a few dozen ticks.
  */
-export function openings(from: Position, until: number, width = 4): Position[] {
-  const rulesOf = rulebook();
+export function openings(
+  from: Position,
+  until: number,
+  width = 16,
+  rules: Phormulae = phormulae,
+): Position[] {
+  const rulesOf = rulebook(rules);
   const worthPlaying: Position[] = [];
   let generation: Position[] = [from];
   while (generation.length) {
@@ -200,8 +227,13 @@ export function buildListOf(position: Position): Buildable[] {
 }
 
 /** the position whose list, played out and then left alone, serves a goal best at a tick */
-export function best(positions: Position[], tick: number, goal: Goal): Position {
-  const rulesOf = rulebook();
+export function best(
+  positions: Position[],
+  tick: number,
+  goal: Goal,
+  rules: Phormulae = phormulae,
+): Position {
+  const rulesOf = rulebook(rules);
   let winner: Position | undefined;
   let most = -Infinity;
   for (const position of positions) {
@@ -222,14 +254,19 @@ function leftAlone(position: Position, tick: number, rates: Amounts): Result {
 }
 
 /** Play a list on the real engine, each build ordered the moment the one before it is done. */
-export function play(start: Amounts, list: readonly Buildable[], until: number): Result {
+export function play(
+  start: Amounts,
+  list: readonly Buildable[],
+  until: number,
+  rules: Phormulae = phormulae,
+): Result {
   const planet = new Phlame<ResourceIdentifier, PhelopmentIdentifier>(
     'planet',
-    economyOf(start, levelsAtBirth),
+    economyOf(start, levelsAtBirth, rules),
   );
   const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('empire', [planet]);
   const spent: number[] = [0, 0, 0];
-  const rulesOf = rulebook();
+  const rulesOf = rulebook(rules);
   let levels = levelsAtBirth;
   for (const [n, phelopmentID] of list.entries()) {
     const payload = { id: `build-${n}`, phelopmentID, grade: 'up' };
