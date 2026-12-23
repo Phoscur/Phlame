@@ -34,8 +34,19 @@ function esbuildDecorators(): Plugin {
 }
 
 /**
+ * A cached page can name scripts that the last deploy has replaced. No script can report that,
+ * so the page itself holds the hint, and the game takes it away once it is there.
+ */
+const startingHint = `<style>
+      @keyframes late { from { visibility: hidden } }
+      #starting { animation: late 3s step-end; padding: 1rem }
+    </style>
+    <p id="starting">Phlame has not started. A new version may just have come out: reload the page.</p>`;
+
+/**
  * `--mode static` builds the game that plays without a server (ADR 0010): src/app/main.ts
- * reads the mode, this plugin gives it a folder of its own and fills the page's title in.
+ * reads the mode, this plugin gives it a folder of its own, fills the page's title in and
+ * builds the component catalog beside it.
  */
 function staticGame(): Plugin {
   return {
@@ -43,9 +54,17 @@ function staticGame(): Plugin {
     apply: (_config, { mode }) => mode === 'static',
     config: () => ({
       appType: 'mpa', // `preview` answers 404 for a missing file instead of the game's page
-      build: { outDir: path.resolve('dist/static') },
+      build: {
+        outDir: path.resolve('dist/static'),
+        rolldownOptions: {
+          input: [path.resolve('src/app/index.html'), path.resolve('src/app/catalog.html')],
+        },
+      },
     }),
-    transformIndexHtml: (html) => html.replace('<!-- inject title here -->', 'Phlame'),
+    transformIndexHtml: (html) =>
+      html
+        .replace('<!-- inject title here -->', 'Phlame')
+        .replace('<!--inject app-root here -->', startingHint),
   };
 }
 

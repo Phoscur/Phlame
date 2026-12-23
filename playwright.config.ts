@@ -10,6 +10,11 @@ import { defineConfig, devices } from '@playwright/test';
  * and disables the local webServer — the compose stack owns the server there. */
 const baseURL = process.env.BASE_URL ?? 'http://localhost:4200';
 
+/* The path the static build is made for and served under. The Pages workflow sets it to its
+ * repository's own path, so the build it tests is the build it deploys. */
+const staticBase = process.env.STATIC_BASE ?? '/Phlame/';
+export const staticGame = `http://localhost:4300${staticBase}`;
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -92,9 +97,8 @@ export default defineConfig({
           },
         ]),
     {
-      command:
-        'npm run build:static -- --base /Phlame/ && npm run preview:static -- --base /Phlame/',
-      url: 'http://localhost:4300/Phlame/',
+      command: `npm run build:static -- --base ${staticBase} && npm run preview:static -- --base ${staticBase}`,
+      url: staticGame,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

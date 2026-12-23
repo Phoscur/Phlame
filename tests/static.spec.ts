@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test as base, expect, type Page, type TestInfo } from '@playwright/test';
-
 /* The static build (`npm run build:static`) under a sub-path, from a plain file server:
  * playwright.config.ts builds and serves it. */
-const game = 'http://localhost:4300/Phlame/';
+import { staticGame as game } from '../playwright.config';
+
 const buildFolder = 'dist/static';
 
 function isStaticFile(method: string, address: string): boolean {
@@ -59,6 +59,20 @@ async function logout(page: Page) {
 const start = new Date('2026-12-24T18:00:00Z');
 const tick = 10_000;
 
+test('a page whose scripts a deploy has replaced says so instead of staying blank', async ({
+  page,
+}) => {
+  const hint = page.getByText('Phlame has not started');
+  await page.route('**/*.js', (route) => route.fulfill({ status: 404 }));
+  await page.goto(game);
+  await expect(hint).toBeVisible();
+
+  await page.unroute('**/*.js');
+  await page.reload();
+  await expect(planet(page)).toBeVisible();
+  await expect(hint).toHaveCount(0);
+});
+
 test('a new player upgrades a mine, leaves, and finds it where the ticks put it', async ({
   page,
 }, testInfo) => {
@@ -92,6 +106,14 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   const built = await metal(page);
   expect(built.rate).toBeGreaterThan(building.rate);
   expect(built.amount).toBe(building.amount + 3 * building.rate + 2 * built.rate);
+});
+
+test('the catalog ships beside the game', async ({ page }, testInfo) => {
+  await page.goto(`${game}catalog.html`);
+  await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Planet panel', exact: true })).toBeVisible();
+  await expect(page.locator('app-modal[open] .modal')).toBeVisible();
+  await picture(page, testInfo, 'the catalog from static files');
 });
 
 test('a cancelled build stays cancelled after a reload', async ({ page }) => {
