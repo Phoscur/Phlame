@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ActionTypes } from '@phlame/engine';
-import { fromGenesis, genesisFor } from './services';
+import { universe } from './universe';
 import type { EmpireEntity } from './factory';
 import { phormulae } from './phelopments';
 
@@ -13,7 +13,7 @@ import { phormulae } from './phelopments';
 const TARGET_TICK = 100;
 
 function genesis() {
-  return genesisFor('Determinismus', ['P1']);
+  return universe.genesis('Determinismus', ['P1']);
 }
 
 function enqueueGrade(empire: EmpireEntity, id: string, type: string, at?: number) {
@@ -23,10 +23,10 @@ function enqueueGrade(empire: EmpireEntity, id: string, type: string, at?: numbe
 
 describe('replay invariant (M0)', () => {
   it('derives the same empire from the same genesis, and refuses foreign universes', () => {
-    const [a, b] = [fromGenesis(genesis()), fromGenesis(genesis())];
+    const [a, b] = [universe.birth(genesis()), universe.birth(genesis())];
     expect(JSON.stringify(a.toJSON())).toBe(JSON.stringify(b.toJSON()));
     expect(genesis().universe).toBe(phormulae.phingerprint);
-    expect(() => fromGenesis({ ...genesis(), universe: 'deadbeef' })).toThrow(
+    expect(() => universe.birth({ ...genesis(), universe: 'deadbeef' })).toThrow(
       'Phingerprint mismatch',
     );
   });
@@ -39,7 +39,7 @@ describe('replay invariant (M0)', () => {
       enqueueGrade(empire, 'a3', 'power-solar');
       return empire;
     };
-    const reference = playbook(fromGenesis(genesis()));
+    const reference = playbook(universe.birth(genesis()));
     reference.update(TARGET_TICK);
     const expected = JSON.stringify(reference.toJSON());
 
@@ -50,7 +50,7 @@ describe('replay invariant (M0)', () => {
       Array.from({ length: TARGET_TICK }, () => 1), // the hardest case: every single tick
     ];
     for (const split of splits) {
-      const empire = playbook(fromGenesis(genesis()));
+      const empire = playbook(universe.birth(genesis()));
       let tick = 0;
       for (const step of split) {
         tick += step;
@@ -63,7 +63,7 @@ describe('replay invariant (M0)', () => {
 
   it('replay(genesis, log) ≡ interactive play with commands over time (ADR 0012/0018)', () => {
     // an interactive session: commands arrive at different ticks on the shared timeline
-    const live = fromGenesis(genesis());
+    const live = universe.birth(genesis());
     enqueueGrade(live, 'b1', 'mine-metallic', 0);
     live.update(10);
     enqueueGrade(live, 'b2', 'power-solar', 10);
@@ -72,7 +72,7 @@ describe('replay invariant (M0)', () => {
     live.update(TARGET_TICK);
 
     // the authoritative save is genesis + command log; the snapshot is its cache
-    const replayed = fromGenesis(genesis()).applyLog(live.log, TARGET_TICK);
+    const replayed = universe.birth(genesis()).applyLog(live.log, TARGET_TICK);
     expect(JSON.stringify(replayed.toJSON())).toBe(JSON.stringify(live.toJSON()));
     // including the regenerated consequence echoes - the verifiable echo (ADR 0018)
     expect(replayed.echoes).toEqual(live.echoes);
@@ -81,7 +81,7 @@ describe('replay invariant (M0)', () => {
   it('order, cancel, replay from genesis ≡ live play, any tick split', () => {
     const CANCEL_TICK = 2;
     const play = (split: number[]) => {
-      const live = fromGenesis(genesis());
+      const live = universe.birth(genesis());
       const [planet] = live.entities;
       enqueueGrade(live, 'c1', 'mine-metallic', 0);
       enqueueGrade(live, 'c2', 'mine-crystalline', 0);
@@ -110,7 +110,7 @@ describe('replay invariant (M0)', () => {
         ActionTypes.CANCEL,
       ]);
       expect(live.entities[0].upcoming).toHaveLength(0);
-      const replayed = fromGenesis(genesis()).applyLog(live.log, TARGET_TICK);
+      const replayed = universe.birth(genesis()).applyLog(live.log, TARGET_TICK);
       expect(JSON.stringify(replayed.toJSON())).toBe(JSON.stringify(live.toJSON()));
       expect(replayed.echoes).toEqual(live.echoes);
     }

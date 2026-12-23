@@ -11,14 +11,9 @@ import type { ImportReady } from '../save-file';
 import type { SaveHandover } from '../save-handover';
 import { BrowserSaveStore } from '../save-store.browser';
 import { EngineFactory } from './factory';
-import {
-  EmpireService,
-  fromGenesis,
-  ORDER_PORT,
-  type OrderCommand,
-  type OrderPort,
-} from './services';
+import { EmpireService, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
+import { universe } from './universe';
 
 const MS_PER_TICK = 10_000;
 const BIRTH = 1000;
@@ -390,7 +385,7 @@ describe('BrowserSession', () => {
     await port.order(empire, planet, upgrade('A-2', BIRTH + 20));
 
     const save = await store.load(BROWSER_SID);
-    const replayed = fromGenesis(save.genesis).applyLog(save.empire.log, BIRTH + 20);
+    const replayed = universe.birth(save.genesis).applyLog(save.empire.log, BIRTH + 20);
     expect(JSON.parse(JSON.stringify(replayed))).toEqual(save.empire);
   });
 

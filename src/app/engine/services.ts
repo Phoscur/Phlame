@@ -1,76 +1,13 @@
 import { inject, injectable, StaticToken } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
 import { Signal } from 'signal-polyfill';
-import {
-  Economy,
-  type EmpireJSON,
-  Entity,
-  Phlame,
-  type ID,
-  ResourceTable,
-  Empire,
-} from '@phlame/engine';
-import type { GenesisJSON, LogEntryJSON } from '@phlame/engine';
-import { type PhelopmentIdentifier, defaultPhelopments, phormulae } from './phelopments';
-import {
-  type ResourceIdentifier,
-  MetallicResource,
-  CrystallineResource,
-  LiquidResource,
-} from './resources';
+import { type EmpireJSON, Entity, Phlame, type ID, ResourceTable, Empire } from '@phlame/engine';
+import type { LogEntryJSON } from '@phlame/engine';
+import type { PhelopmentIdentifier } from './phelopments';
+import type { ResourceIdentifier } from './resources';
 import { type EmpireEntity, EngineFactory } from './factory';
 import { actionID } from './ids';
-import { Stock, ResourceCollection } from '@phlame/engine';
-
-export function emptyEconomy(name: string) {
-  const startStock = new Stock<ResourceIdentifier>(
-    ResourceCollection.fromArray([
-      new MetallicResource(10000),
-      new CrystallineResource(10000),
-      new LiquidResource(10000),
-    ]),
-  );
-  return new Economy<ResourceIdentifier, PhelopmentIdentifier>(
-    name,
-    startStock,
-    defaultPhelopments,
-    phormulae,
-  );
-}
-export function emptyPlanet(id: ID, tick?: number) {
-  // economy name === planet id, so genesis-derived and snapshot-rehydrated empires
-  // serialize identically (the replay invariant compares full JSON)
-  return new Phlame<ResourceIdentifier, PhelopmentIdentifier>(id, emptyEconomy(`${id}`), [], tick);
-}
-
-export function emptyEmpire(id: ID, planetID: ID, tick?: number) {
-  return new Empire<ResourceIdentifier, PhelopmentIdentifier>(id, [emptyPlanet(planetID, tick)]);
-}
-
-/**
- * The genesis of a new empire under the current rules (M0 schema, ADR 0012)
- */
-export function genesisFor(empire: ID, planets: ID[], tick = 0, seed = ''): GenesisJSON {
-  return { universe: phormulae.phingerprint, seed, empire, planets, tick };
-}
-
-/**
- * Deterministic birth: the same genesis always derives the same starting empire -
- * a save can be just genesis + action log (ADR 0012/0018)
- * @throws on a Phingerprint mismatch (different rules = different universe, ADR 0011)
- */
-export function fromGenesis(genesis: GenesisJSON): EmpireEntity {
-  if (genesis.universe !== phormulae.phingerprint) {
-    throw new Error(
-      `Phingerprint mismatch: genesis is from universe ${genesis.universe}, ` +
-        `current rules are ${phormulae.phingerprint}`,
-    );
-  }
-  return new Empire<ResourceIdentifier, PhelopmentIdentifier>(
-    genesis.empire,
-    genesis.planets.map((planetID) => emptyPlanet(planetID, genesis.tick)),
-  );
-}
+import { emptyEmpire, universe } from './universe';
 
 export class Repository<T extends Entity> {
   #entities: T[] = [];
@@ -276,7 +213,7 @@ export type ProductionTable = ResourceTable<ResourceIdentifier>;
 export class EconomyService {
   #empire = inject(EmpireService);
 
-  #phlame = emptyPlanet('presetPhlame');
+  #phlame = universe.planet('presetPhlame');
   #setup = false;
 
   get current() {

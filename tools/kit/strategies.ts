@@ -1,11 +1,10 @@
 import {
   ActionTypes,
   Economy,
-  Empire,
-  Phlame,
   Phormulae,
   ResourceCollection,
   Stock,
+  Universe,
 } from '@phlame/engine';
 // deliberately NOT the app barrel (it exports DOM custom elements) - config modules only
 import {
@@ -81,20 +80,16 @@ export const buildingFaster = (times: number) =>
     phormulae.prosumptions,
   );
 
-function economyOf(stock: Amounts, levels: Levels, rules: Phormulae) {
-  return new Economy<ResourceIdentifier, PhelopmentIdentifier>(
-    'strategies',
-    new Stock<ResourceIdentifier>(
-      ResourceCollection.fromArray([
-        new MetallicResource(stock[0]),
-        new CrystallineResource(stock[1]),
-        new LiquidResource(stock[2]),
-      ]),
-    ),
-    buildables.map((type, i) => phelopments[type](levels[i])),
-    rules,
+const stockOf = (amounts: Amounts) =>
+  new Stock<ResourceIdentifier>(
+    ResourceCollection.fromArray([
+      new MetallicResource(amounts[0]),
+      new CrystallineResource(amounts[1]),
+      new LiquidResource(amounts[2]),
+    ]),
   );
-}
+
+const phelopmentsAt = (levels: Levels) => buildables.map((type, i) => phelopments[type](levels[i]));
 
 interface Rules {
   rates: Amounts;
@@ -108,7 +103,12 @@ function rulebook(rules: Phormulae) {
     const key = levels.join();
     const cached = known.get(key);
     if (cached) return cached;
-    const economy = economyOf([1, 1, 1], levels, rules);
+    const economy = new Economy<ResourceIdentifier, PhelopmentIdentifier>(
+      'strategies',
+      stockOf([1, 1, 1]),
+      phelopmentsAt(levels),
+      rules,
+    );
     const rateOf = (type: ResourceTypes) =>
       economy.resources.productionTable.find((row) => row[0] === type)?.[1] ?? 0;
     const read: Rules = {
@@ -264,11 +264,12 @@ export function play(
   until: number,
   rules: Phormulae = phormulae,
 ): Result {
-  const planet = new Phlame<ResourceIdentifier, PhelopmentIdentifier>(
-    'planet',
-    economyOf(start, levelsAtBirth, rules),
-  );
-  const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('empire', [planet]);
+  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(rules, {
+    stock: stockOf(start),
+    phelopments: phelopmentsAt(levelsAtBirth),
+  });
+  const empire = universe.birth(universe.genesis('empire', ['planet']));
+  const planet = empire.entity('planet');
   const spent: number[] = [0, 0, 0];
   const rulesOf = rulebook(rules);
   let levels = levelsAtBirth;

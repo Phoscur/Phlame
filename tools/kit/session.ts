@@ -8,17 +8,14 @@ import {
   type ActionType,
   type GenesisJSON,
   type LogEntryJSON,
+  type Proof,
   type SaveJSON,
   type TimeUnit,
 } from '@phlame/engine';
 // deliberately NOT the app barrel (it exports DOM custom elements) - config modules only
-import {
-  phormulae,
-  type PhelopmentIdentifier,
-  type Resources,
-} from '../../src/app/engine/phelopments';
+import { type PhelopmentIdentifier, type Resources } from '../../src/app/engine/phelopments';
 import type { ResourceIdentifier } from '../../src/app/engine/resources';
-import { fromGenesis, genesisFor } from '../../src/app/engine/services';
+import { universe } from '../../src/app/engine/universe';
 import { actionID } from '../../src/app/engine/ids';
 import { EngineFactory, type EmpireEntity, type PhlameEntity } from '../../src/app/engine/factory';
 
@@ -57,15 +54,15 @@ export class GameSession {
   }
 
   static create(name = 'Sandbox', planetID = `${name}-1`, tick: TimeUnit = 0): GameSession {
-    const genesis = genesisFor(name, [planetID], tick);
-    return new GameSession(name, genesis, fromGenesis(genesis), tick);
+    const genesis = universe.genesis(name, [planetID], tick);
+    return new GameSession(name, genesis, universe.birth(genesis), tick);
   }
 
   static fromJSON(save: SessionSave): GameSession {
-    if (save.universe !== phormulae.phingerprint) {
+    if (!universe.owns(save)) {
       throw new Error(
         `Phingerprint mismatch: save is from universe ${save.universe}, ` +
-          `current rules are ${phormulae.phingerprint} (ADR 0011 - different rules, different universe)`,
+          `current rules are ${universe.phingerprint} (ADR 0011 - different rules, different universe)`,
       );
     }
     const factory = new Injector().inject(EngineFactory);
@@ -79,7 +76,7 @@ export class GameSession {
   }
 
   get phingerprint(): string {
-    return phormulae.phingerprint;
+    return universe.phingerprint;
   }
 
   planet(id?: string): PhlameEntity {
@@ -112,11 +109,8 @@ export class GameSession {
    * The standing M0 invariant as a callable check (PLAN-MCP flagship):
    * derive a fresh empire from genesis, apply the command log, compare snapshots.
    */
-  replayCheck(): { ok: boolean; expected: string; actual: string } {
-    const expected = JSON.stringify(this.empire.toJSON());
-    const replayed = fromGenesis(this.genesis).applyLog(this.empire.log, this.currentTick);
-    const actual = JSON.stringify(replayed.toJSON());
-    return { ok: actual === expected, expected, actual };
+  replayCheck(): Proof<ResourceIdentifier, PhelopmentIdentifier> {
+    return universe.prove(this.genesis, this.empire);
   }
 
   /**
@@ -174,7 +168,9 @@ export class GameSession {
    * Sandbox-only (ADR 0020): production never rewrites observed time.
    */
   rebase(entry: LogEntryJSON): this {
-    this.empire = fromGenesis(this.genesis).applyLog([...this.empire.log, entry], this.currentTick);
+    this.empire = universe
+      .birth(this.genesis)
+      .applyLog([...this.empire.log, entry], this.currentTick);
     return this;
   }
 
@@ -252,14 +248,8 @@ export class GameSession {
   }
 
   toJSON(): SessionSave {
-    return {
-      version: 2,
-      universe: this.phingerprint,
-      genesis: this.genesis,
-      // the sandbox lab lives in the unobserved window (GameSession.rebase) - timewarp on
-      settings: { timewarp: true },
-      empire: this.empire.toJSON(),
-    };
+    // the sandbox lab lives in the unobserved window (GameSession.rebase) - timewarp on
+    return universe.save(this.genesis, { timewarp: true }, this.empire);
   }
 
   async save(name = this.name): Promise<string> {
