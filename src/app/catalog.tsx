@@ -1,5 +1,6 @@
-import { DOMInjector } from '@joist/di';
+import { DOMInjector, injectable } from '@joist/di';
 import { render } from 'hono/jsx/dom';
+import { TranslationProvider } from './app.element';
 import { catalog, facelessElements, type CatalogEntry } from './catalog.registry';
 import { defineElements, elements } from './elements';
 
@@ -13,6 +14,9 @@ const pickerButton =
   'rounded-lg px-4 py-2 text-sm font-medium ring-1 ring-inset ring-gray-500 hover:bg-slate-800 ' +
   'aria-pressed:bg-slate-800 aria-pressed:ring-gray-300';
 
+@injectable({ providers: [[TranslationProvider, { use: TranslationProvider }]] })
+class SpecimenElement extends HTMLElement {}
+
 const Entry = ({ entry }: { entry: CatalogEntry }) => (
   <section class="catalog-entry mb-10" data-entry={slugOf(entry.title)}>
     <h2 class="text-xl font-bold text-gray-300">{entry.title}</h2>
@@ -21,7 +25,7 @@ const Entry = ({ entry }: { entry: CatalogEntry }) => (
       {entry.states.map((state) => (
         <figure class="max-w-full grow rounded-lg bg-slate-900 p-4 ring-1 ring-gray-700">
           <figcaption class="mb-3 text-sm text-gray-400">{state.name}</figcaption>
-          {state.draw()}
+          <catalog-specimen class="contents">{state.draw()}</catalog-specimen>
         </figure>
       ))}
     </div>
@@ -76,6 +80,7 @@ const injector = new DOMInjector();
 
 function main() {
   injector.attach(document.body);
+  defineElements([['catalog-specimen', SpecimenElement]]);
   defineElements(elements.filter(([tag]) => !boundToTheRunningGame.has(tag)));
 
   const root = document.getElementById('catalog')!;
