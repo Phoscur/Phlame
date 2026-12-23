@@ -59,6 +59,7 @@ diagrams), [docs/glossary.md](docs/glossary.md) (domain terms), and
   and projects the log entry it answers. The served game posts to the server. The static build
   (`--mode static`, ADR 0010) has no server: `BrowserSession` births, loads and saves the empire in
   localStorage through the same `SaveStore` interface and schema, and `main.ts` renders the page.
+  Tabs share the save under a Web Lock and hand each write over through IndexedDB (ADR 0022).
 - **`@phlame/engine`** is resolved via tsconfig `paths` -> `engine/src/index.ts`
   (no npm link/workspace; `vite-tsconfig-paths` makes it work in Vite/Vitest).
 

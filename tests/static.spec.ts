@@ -158,6 +158,7 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string) {
+      if (!key.startsWith('phlame:')) return write.call(this, key, value);
       write.call(this, 'writing', 'yes');
       const end = performance.now() + 1000;
       while (performance.now() < end);
@@ -169,6 +170,31 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await Promise.all([first, upgrade(other).click()]);
 
   for (const tab of [page, other]) await expect(queue(tab)).toHaveCount(2);
+  await other.reload();
+  await expect(queue(other)).toHaveCount(2);
+});
+
+test('a tab that still sees the save from before an order keeps that order', async ({
+  page,
+  context,
+}) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.addInitScript(hearNothing);
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+
+  const before = await other.evaluate(() => Object.entries({ ...localStorage }));
+  await upgrade(page).click();
+  await expect(queue(page)).toHaveCount(1);
+  await page.close();
+  await other.evaluate((entries) => {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  }, before);
+
+  await upgrade(other).click();
+  await expect(queue(other)).toHaveCount(2);
   await other.reload();
   await expect(queue(other)).toHaveCount(2);
 });
@@ -220,7 +246,10 @@ test('a broken save is kept and the player is pointed to Logout', async ({ page 
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
     localStorage.setItem(key, '{"version":1}');
   };
-  const stored = () => Object.values({ ...localStorage });
+  const stored = () =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('phlame:'))
+      .map((key) => localStorage.getItem(key));
   await page.evaluate(spoil);
   await page.reload();
   await expect(lostHint(page)).toBeVisible();

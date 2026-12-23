@@ -1,3 +1,4 @@
+import { type Handed, IndexedDBHandover, type SaveHandover } from './save-handover';
 import {
   NotFoundError,
   parseSave,
@@ -13,12 +14,21 @@ const lastChange = new Map<string, Promise<unknown>>();
  * The browser backend of `SaveStore`: one `SaveJSON` per session id in localStorage.
  * All pages of an owner share one origin on static hosting, so the key carries the base
  * path the game is served under - a fork next door keeps its own saves.
+ * Chromium shows a localStorage write to other tabs only some time later, even after they got the
+ * lock: every write is handed over with its revision as well (ADR 0022).
  */
 export class BrowserSaveStore implements SaveStore {
-  constructor(private readonly basePath: string = import.meta.env.BASE_URL) {}
+  constructor(
+    private readonly basePath: string = import.meta.env.BASE_URL,
+    private readonly handover: SaveHandover = new IndexedDBHandover(),
+  ) {}
 
   keyOf(sid: string) {
     return `phlame:${this.basePath}:${sid}`;
+  }
+
+  #revisionKeyOf(sid: string) {
+    return `phlame-revision:${this.basePath}:${sid}`;
   }
 
   /**
@@ -28,9 +38,13 @@ export class BrowserSaveStore implements SaveStore {
    */
   exclusively<T>(sid: string, change: () => Promise<T>): Promise<T> {
     const key = this.keyOf(sid);
+    const upToDate = async () => {
+      await this.#takeOver(sid);
+      return change();
+    };
     const locks = navigator.locks as LockManager | undefined;
-    if (locks) return locks.request(key, change) as Promise<T>;
-    const turn = (lastChange.get(key) ?? Promise.resolve()).then(change);
+    if (locks) return locks.request(key, upToDate) as Promise<T>;
+    const turn = (lastChange.get(key) ?? Promise.resolve()).then(upToDate);
     lastChange.set(
       key,
       turn.catch(() => {}),
@@ -59,7 +73,7 @@ export class BrowserSaveStore implements SaveStore {
   }
 
   async save(sid: string, save: PhlameSave) {
-    localStorage.setItem(this.keyOf(sid), JSON.stringify(save));
+    await this.#write(sid, JSON.stringify(save));
   }
 
   async exists(sid: string) {
@@ -67,6 +81,29 @@ export class BrowserSaveStore implements SaveStore {
   }
 
   async remove(sid: string) {
-    localStorage.removeItem(this.keyOf(sid));
+    await this.#write(sid, null);
+  }
+
+  async #write(sid: string, text: string | null) {
+    const handed = { revision: this.#revisionOf(sid) + 1, text };
+    this.#show(sid, handed);
+    await this.handover.give(this.keyOf(sid), handed).catch(() => {});
+  }
+
+  /** the revision comes last: whoever sees it sees the text it belongs to */
+  #show(sid: string, { revision, text }: Handed) {
+    if (text === null) localStorage.removeItem(this.keyOf(sid));
+    else localStorage.setItem(this.keyOf(sid), text);
+    localStorage.setItem(this.#revisionKeyOf(sid), `${revision}`);
+  }
+
+  #revisionOf(sid: string): number {
+    return Number(localStorage.getItem(this.#revisionKeyOf(sid)) ?? 0);
+  }
+
+  /** what the tab before this one wrote, where localStorage does not show it here yet */
+  async #takeOver(sid: string) {
+    const handed = await this.handover.latest(this.keyOf(sid)).catch(() => undefined);
+    if (handed && handed.revision > this.#revisionOf(sid)) this.#show(sid, handed);
   }
 }

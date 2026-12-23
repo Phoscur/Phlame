@@ -11,7 +11,12 @@ const session = (page: Page) => page.locator('app-session');
 const refusal = (page: Page) => session(page).getByRole('alert');
 const question = (page: Page) => session(page).locator('.save-question .modal');
 const metal = (page: Page) => page.locator('ph-resources .resource-amount').first();
-const stored = (page: Page) => page.evaluate(() => Object.values({ ...localStorage }));
+const stored = (page: Page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('phlame:'))
+      .map((key) => localStorage.getItem(key)),
+  );
 
 /** for the reviewer: attached to the test in the playwright-report artifact */
 async function picture(page: Page, testInfo: TestInfo, name: string) {
