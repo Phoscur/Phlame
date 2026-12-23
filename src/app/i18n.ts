@@ -43,6 +43,7 @@ export type BuildingEntry = keyof typeof buildings;
 
 const basic = {
   en: {
+    'number.locale': 'en-US',
     'app.confirm': 'Confirm',
     'app.cancel': 'Cancel',
     'app.session': 'Session',
@@ -78,6 +79,7 @@ const basic = {
     'building.action.destroy': 'Destroy',
   },
   de: {
+    'number.locale': 'de-DE',
     'app.confirm': 'Bestätigen',
     'app.cancel': 'Abbrechen',
     'app.session': 'Session',

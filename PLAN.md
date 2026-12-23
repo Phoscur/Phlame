@@ -388,6 +388,8 @@ landed.
       ([ticket](docs/plans/pages-serves-the-game.md))
 - [x] Component catalog: every element in every state on one page, the base for a restyle.
       ([ticket](docs/archive/plans/components-show-in-a-catalog.md))
+- [x] A phone reaches every control, and the size and weight classes work again.
+      ([ticket](docs/archive/plans/phone-reaches-every-control.md))
 - [x] Save sharing v1: export and import as a JSON file. A URL waits for a real save's size.
       ([ticket](docs/archive/plans/save-leaves-and-comes-back.md))
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").

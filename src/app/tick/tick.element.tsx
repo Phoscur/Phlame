@@ -7,7 +7,7 @@ import type { PercentElement } from './percent.element';
 export const Tick = () => (
   <>
     <div class="flex flex-row">
-      <span class="tick grid font-bold text-4xl p-4" style="transition: --tick 1s">
+      <span class="tick grid p-2 lg:p-4" style="transition: --tick 1s">
         [-1]
       </span>
       <app-percent value="0.99" speedms="250"></app-percent>
