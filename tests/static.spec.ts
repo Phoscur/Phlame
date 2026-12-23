@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page, type TestInfo } from '@playwright/test';
 
 /* The static build (`npm run build:static`) under a sub-path, from a plain file server:
  * playwright.config.ts builds and serves it. */
@@ -43,6 +43,12 @@ async function metal(page: Page) {
   return { amount: Math.round(parseFloat(amount!) * unit), rate: Number(rate) };
 }
 
+/** for the reviewer: attached to the test in the playwright-report artifact */
+async function picture(page: Page, testInfo: TestInfo, name: string) {
+  const body = await page.screenshot({ fullPage: true });
+  await testInfo.attach(name, { body, contentType: 'image/png' });
+}
+
 async function logout(page: Page) {
   await page.getByRole('button', { name: 'Session' }).click();
   await page.locator('app-session .open-modal').click();
@@ -55,7 +61,7 @@ const tick = 10_000;
 
 test('a new player upgrades a mine, leaves, and finds it where the ticks put it', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.clock.install({ time: start });
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
@@ -74,7 +80,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.goto(game);
   await expect(queue(page).filter({ hasText: 'Level 2 (in 1 tick)' })).toBeVisible();
   expect((await metal(page)).amount).toBe(building.amount + 2 * building.rate);
-  await page.screenshot({ path: 'screenshots/static-game.png', fullPage: true });
+  await picture(page, testInfo, 'the game from static files');
 
   await page.goto('about:blank');
   await page.clock.fastForward(3 * tick);
@@ -114,7 +120,7 @@ test('logout drops the save once it is confirmed, and a new game begins', async 
   await expect(empire).toHaveAttribute('id', /^E-/);
 });
 
-test('a broken save is kept and the player is pointed to Logout', async ({ page }) => {
+test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const spoil = () => {
@@ -131,7 +137,7 @@ test('a broken save is kept and the player is pointed to Logout', async ({ page 
   await page.reload();
   await expect(lostHint(page)).toBeVisible();
   expect(await page.evaluate(stored)).toEqual(['{"version":1}']);
-  await page.screenshot({ path: 'screenshots/static-save-lost.png' });
+  await picture(page, testInfo, 'a broken save');
 
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Deutsch' }).click();

@@ -27,7 +27,8 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │       │                   state, from catalog.registry.tsx (docs/styleguide.md)
 │       ├── engine/      <- game config + services bridging @phlame/engine into the app:
 │       │                   resources.ts (resource types), phelopments.ts (phelopment defs/lookups),
-│       │                   factory.ts (JSON -> entities), services.ts (EmpireService, EconomyService)
+│       │                   factory.ts (JSON -> entities), services.ts (EmpireService, EconomyService,
+│       │                   OrderPort), session.ts (BrowserSession, the static build's EngineService)
 │       ├── signals/     <- zeitgeber.ts: the Zeitgeber (game-tick clock, Signal-based)
 │       ├── tick/        <- clock/tick/percent/slider elements (Zeit debugging UI)
 │       └── *.element.tsx<- Custom Elements (app, game, planet, resources, session, i18n, modal)
@@ -54,6 +55,10 @@ diagrams), [docs/glossary.md](docs/glossary.md) (domain terms), and
   `DOMInjector` + context elements (`game-ctx`, `zeit-ctx`, `empire-ctx`...).
 - **Sessions**: cookie `sid` -> `data/session/<env>-<sid>.json` holding `{ sid, zeit, empire }`.
   `EngineFactory` (src/app/engine/factory.ts) revives the JSON into Empire/Phlame/Economy objects.
+- **Two ways to play, one order path**: `EmpireService` hands upgrades and cancels to an `OrderPort`
+  and projects the log entry it answers. The served game posts to the server. The static build
+  (`--mode static`, ADR 0010) has no server: `BrowserSession` births, loads and saves the empire in
+  localStorage through the same `SaveStore` interface and schema, and `main.ts` renders the page.
 - **`@phlame/engine`** is resolved via tsconfig `paths` -> `engine/src/index.ts`
   (no npm link/workspace; `vite-tsconfig-paths` makes it work in Vite/Vitest).
 
@@ -65,6 +70,8 @@ diagrams), [docs/glossary.md](docs/glossary.md) (domain terms), and
 - `npm run e2e` / `npm run play` — Playwright; the `webServer` config starts/reuses the dev server (`ci` = same, CI never reuses)
 - `npm run lint`, `npm run tsc` — oxlint + oxfmt check (Vite+ `vp`) / typecheck
 - `npm run build` + `NODE_ENV=production npm run preview` — prod build, served with tsx on port 4000
+- `npm run build:static` + `npm run preview:static` — the game without a server, on port 4300; both
+  take `-- --base /Phlame/`. `tests/static.spec.ts` plays it, `npm run e2e` builds it first
 
 ## Status / direction
 

@@ -367,7 +367,7 @@ The way to a game anyone can open, one ticket at a time, in this order:
 
 1. [The build finds its entry](docs/archive/plans/static-build-finds-its-entry.md), landed
 2. [Saves go through one store](docs/archive/plans/save-store-behind-one-interface.md), landed
-3. [The browser keeps the save](docs/plans/browser-keeps-the-save.md)
+3. [The browser keeps the save](docs/archive/plans/browser-keeps-the-save.md), landed
 4. [Every component shows in a catalog](docs/archive/plans/components-show-in-a-catalog.md), landed: the
    base for a restyle
 5. [Pages serves the game](docs/plans/pages-serves-the-game.md): from here on anyone can play
@@ -380,9 +380,9 @@ Beside the order: [every pull request shows its screens](docs/archive/plans/pull
 the restyle, landed, and [a modal may be opened before it is on the page](docs/archive/plans/modal-opens-before-it-connects.md),
 landed.
 
-- [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
+- [x] Client-only mode: `EngineService`-equivalent in the browser, localStorage
       persistence, no server required at runtime (ADR 0010).
-      ([ticket](docs/plans/browser-keeps-the-save.md))
+      ([ticket](docs/archive/plans/browser-keeps-the-save.md))
 - [ ] Full static build deployed (GitHub Pages class hosting).
       ([ticket](docs/plans/pages-serves-the-game.md))
 - [x] Component catalog: every element in every state on one page, the base for a restyle.
