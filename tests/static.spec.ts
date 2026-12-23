@@ -242,9 +242,10 @@ test('a stale logout keeps the empire another tab began', async ({ page, context
 test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
+  // under the lock: after the look the page takes at the save once it has started
   const spoil = () => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
-    localStorage.setItem(key, '{"version":1}');
+    return navigator.locks.request(key, () => localStorage.setItem(key, '{"version":1}'));
   };
   const stored = () =>
     Object.keys(localStorage)

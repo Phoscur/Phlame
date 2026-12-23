@@ -153,9 +153,10 @@ test('a good file is a way out of a broken save, in German too', async ({ page }
   const id = (await empire(page).getAttribute('id'))!;
   await openSession(page);
   const { text } = await exportSave(page);
+  // under the lock: after the look the page takes at the save once it has started
   const spoil = () => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
-    localStorage.setItem(key, '{"version":1}');
+    return navigator.locks.request(key, () => localStorage.setItem(key, '{"version":1}'));
   };
   await page.evaluate(spoil);
   await page.reload();
