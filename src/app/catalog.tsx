@@ -72,8 +72,10 @@ function resize(root: HTMLElement, width: string) {
   }
 }
 
+const injector = new DOMInjector();
+
 function main() {
-  new DOMInjector().attach(document.body);
+  injector.attach(document.body);
   defineElements(elements.filter(([tag]) => !boundToTheRunningGame.has(tag)));
 
   const root = document.getElementById('catalog')!;
@@ -91,4 +93,37 @@ function main() {
   });
 }
 
+if (import.meta.hot) {
+  // a custom element cannot be defined twice: an edited class needs a fresh document
+  const holdsEditedClass = elements.some(([tag, element]) => {
+    const defined = customElements.get(tag);
+    return defined !== undefined && defined !== element;
+  });
+  if (holdsEditedClass) location.reload();
+
+  // the listeners of the version this one replaces stay behind on the old root
+  const root = document.getElementById('catalog')!;
+  root.replaceWith(root.cloneNode());
+}
+
 main();
+
+if (import.meta.hot) {
+  const root = document.getElementById('catalog')!;
+  const picker = root.querySelector<HTMLSelectElement>('#catalog-picker')!;
+  const pressed = 'button[data-width][aria-pressed="true"]';
+
+  const { picked, width } = import.meta.hot.data as { picked?: string; width?: string };
+  if ([...picker.options].some((option) => option.value === picked)) {
+    picker.value = picked!;
+    pick(root, picker.value);
+  }
+  if (width) resize(root, width);
+
+  import.meta.hot.accept();
+  import.meta.hot.dispose((data) => {
+    data.picked = picker.value;
+    data.width = root.querySelector<HTMLElement>(pressed)?.dataset.width;
+    injector.detach();
+  });
+}

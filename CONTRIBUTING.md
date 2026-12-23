@@ -46,6 +46,7 @@ npx vitest           # app unit tests (watch)
 npm run test-engine  # engine library tests (watch)
 npm run tsc && npm run lint
 npm run e2e          # Playwright (or: npm run ci)
+npm run catalog:up   # component catalog with hot reload, in Docker: no npm install needed
 ```
 
 ## Commits & sign-off (DCO)

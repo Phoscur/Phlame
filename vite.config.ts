@@ -52,7 +52,8 @@ export default defineConfig({
   },
   root: 'src/app',
   publicDir: path.resolve('public'),
-  cacheDir: './node_modules/.vite/.',
+  // the catalog container mounts src read-only and points the cache elsewhere (compose.catalog.yml)
+  cacheDir: process.env.PHLAME_VITE_CACHE ?? './node_modules/.vite/.',
 
   // Resolve the pure engine library from source (was vite-tsconfig-paths).
   resolve: {
