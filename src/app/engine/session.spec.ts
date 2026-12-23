@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Injector } from '@joist/di';
 import { Hono } from 'hono';
 import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
@@ -11,7 +8,7 @@ import { empireMiddleware } from '../../empire.middleware';
 import { EngineService } from '../../engine.server';
 import { BrowserSaveStore } from '../save-store.browser';
 import { fromGenesis, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
-import { BROWSER_SID, BrowserSession } from './session';
+import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 
 const MS_PER_TICK = 10_000;
 const BIRTH = 1000;
@@ -45,8 +42,18 @@ async function browserGame(): Promise<Played> {
   return { port: session, empire: empire.id, planet: empire.entities[0].id };
 }
 
+/** the server's files without a disk, which can stall for seconds on a busy CI runner */
+class DataInMemory extends Data {
+  #files = new Map<string, string>();
+  override init = async () => true;
+  override save = async (file: string, data: object) =>
+    void this.#files.set(file, JSON.stringify(data));
+  override load = async (file: string) => JSON.parse(this.#files.get(file) ?? '') as unknown;
+}
+
 async function serverGame(): Promise<Played> {
-  const engine = new Injector().inject(EngineService);
+  const server = new Injector({ providers: [[Data, { factory: () => new DataInMemory('test') }]] });
+  const engine = server.inject(EngineService);
   await engine.start('test');
   const { sid, empire } = await engine.generateSession();
   const app = new Hono()
@@ -65,24 +72,17 @@ async function serverGame(): Promise<Played> {
   };
 }
 
-let folder: string;
-const originalFolder = Data.FOLDER;
-
-beforeEach(async () => {
+beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
   atTick(BIRTH);
   vi.spyOn(console, 'log').mockImplementation(() => {});
   localStorage.clear();
-  folder = await mkdtemp(join(tmpdir(), 'phlame-session-'));
-  Data.FOLDER = folder;
 });
 
-afterEach(async () => {
-  Data.FOLDER = originalFolder;
+afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
-  await rm(folder, { recursive: true, force: true });
 });
 
 describe('both order ports', () => {
@@ -122,6 +122,103 @@ describe('both order ports', () => {
         expect.stringContaining('Cannot cancel [nobody]'),
       ]);
     }
+  });
+});
+
+describe('two tabs on one save', () => {
+  const store = new BrowserSaveStore();
+  const storedLog = async () => (await store.load(BROWSER_SID)).empire.log;
+
+  async function openTab() {
+    const showAnew = vi.fn();
+    const injector = new Injector({ providers: [[SHOW_ANEW, { factory: () => showAnew }]] });
+    const session = injector.inject(BrowserSession);
+    const { empire } = await session.start();
+    const [planet] = empire.entities;
+    const order = (id: string) => session.order(empire.id, planet.id, upgrade(id, BIRTH));
+    return { session, showAnew, empire: empire.id, order };
+  }
+
+  it('opened at once share one new empire', async () => {
+    const [a, b] = await Promise.all([openTab(), openTab()]);
+    expect(a.empire).toBe(b.empire);
+  });
+
+  it('ordering at once lose no order, and the one that came second is shown anew', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const receipts = await Promise.all([a.order('A-1'), b.order('A-2')]);
+    expect(receipts.map((entry) => entry.seq)).toEqual([0, 1]);
+    expect(await storedLog()).toEqual(receipts);
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(b.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('go on after an order that was refused', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const refused = a.session.order('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
+    const next = b.order('A-2');
+    await expect(refused).rejects.toThrow('Empire mismatch');
+    expect(await storedLog()).toEqual([await next]);
+  });
+
+  it('take turns through the lock all tabs share, named by the key of the save', async () => {
+    const names: string[] = [];
+    const request = (name: string, change: () => unknown) => {
+      names.push(name);
+      return change();
+    };
+    vi.stubGlobal('navigator', { locks: { request } });
+    const { session, order } = await openTab();
+    await order('A-1');
+    await session.logout();
+    expect(names).toEqual(Array(3).fill(store.keyOf(BROWSER_SID)));
+  });
+
+  it('keep the empire another tab began when a stale page logs out', async () => {
+    const stale = await openTab();
+    const other = await openTab();
+    await other.session.logout();
+    const next = await openTab();
+    expect(next.empire).not.toBe(stale.empire);
+
+    await stale.session.logout();
+    expect((await store.load(BROWSER_SID)).empire.id).toBe(next.empire);
+    await next.session.logout();
+    expect(await store.exists(BROWSER_SID)).toBe(false);
+  });
+
+  it('keep an order the page logging out has not seen', async () => {
+    const [stale, other] = [await openTab(), await openTab()];
+    await other.order('A-1');
+    await stale.session.logout();
+    expect(await storedLog()).toHaveLength(1);
+  });
+
+  it('show a refused order anew when the empire is gone', async () => {
+    const stale = await openTab();
+    await (await openTab()).session.logout();
+    await openTab();
+    await expect(stale.order('A-1')).rejects.toThrow('Empire mismatch');
+    expect(stale.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('catch up when the other one wrote, and only then', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const heard = async () => {
+      window.dispatchEvent(new StorageEvent('storage'));
+      await store.exclusively(BROWSER_SID, async () => {});
+    };
+    a.session.watch();
+    b.session.watch();
+    await a.order('A-1');
+    await heard();
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(b.showAnew).toHaveBeenCalledOnce();
+
+    const shownAnew = await openTab();
+    shownAnew.session.watch();
+    await heard();
+    expect(shownAnew.showAnew).not.toHaveBeenCalled();
   });
 });
 

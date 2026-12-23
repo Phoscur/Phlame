@@ -105,13 +105,29 @@ backdated order rebuilt the empire. The array is copied now, which added
 `src/app/engine/factory.ts` to `writable`. The hint also vanished when the player switched the
 language, in both games; it stays now.
 
+A review then opened the game in two tabs and found three faults:
+
+- **Two orders in the same moment lost one.** Both tabs read the save before either wrote it. Now
+  every read-change-write runs under one Web Lock named by the save's key.
+- **Logout deleted an empire the player had not seen.** Now it drops only the exact save the page
+  shows. If another tab changed or replaced it, nothing is deleted and the page loads again.
+- **A tab showed a wrong queue after another one ordered.** Now the `storage` event reloads every
+  tab but the one that wrote. An order that lands on a save its page has not seen counts, and that
+  page reloads too.
+
+Web Locks exist only on secure origins: https and localhost. Elsewhere, as on a plain http address
+in the home network, a page only waits for itself. Two tabs that order within the same moment can
+still lose an order there; the reload then shows what was kept. Refusing to play there would cost
+more than it saves.
+
 Proven by:
 
 - `src/app/save-store.browser.spec.ts`: the round trip and the refusals.
-- `src/app/engine/session.spec.ts`: both ports against the real actions route, and
-  `BrowserSession`.
-- `tests/static.spec.ts` on the build under `/Phlame/`. With the browser port taken out, it fails
-  and names the POST.
+- `src/app/engine/session.spec.ts`: both ports against the real actions route, `BrowserSession`,
+  and two tabs on one save. The server there keeps its files in memory, because a stalled disk on
+  the CI runner once timed the test out.
+- `tests/static.spec.ts` on the build under `/Phlame/`, with two real tabs for the lost order, the
+  stale logout and the catch-up. With the browser port taken out, it fails and names the POST.
 
 `playwright.config.ts` builds and serves the static game itself, so the workflow did not change.
 

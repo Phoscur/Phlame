@@ -120,6 +120,74 @@ test('logout drops the save once it is confirmed, and a new game begins', async 
   await expect(empire).toHaveAttribute('id', /^E-/);
 });
 
+/** a tab that has not heard yet what the others wrote */
+const hearNothing = () =>
+  window.addEventListener('storage', (event) => event.stopImmediatePropagation());
+
+test('two tabs that order at once lose no order', async ({ page, context }) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.addInitScript(hearNothing);
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+
+  // this tab takes a second between reading the save and writing it
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      write.call(this, 'writing', 'yes');
+      const end = performance.now() + 1000;
+      while (performance.now() < end);
+      write.call(this, key, value);
+    };
+  });
+  const first = upgrade(page).click();
+  await other.waitForFunction(() => localStorage.getItem('writing') === 'yes');
+  await Promise.all([first, upgrade(other).click()]);
+
+  for (const tab of [page, other]) await expect(queue(tab)).toHaveCount(2);
+  await other.reload();
+  await expect(queue(other)).toHaveCount(2);
+});
+
+test('an order shows in the other tab, which alone is loaded again', async ({ page, context }) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+  const loads = { page: 0, other: 0 };
+  page.on('load', () => loads.page++);
+  other.on('load', () => loads.other++);
+
+  await upgrade(page).click();
+  await expect(queue(other)).toHaveCount(1);
+  await upgrade(page).click();
+  await expect(queue(other)).toHaveCount(2);
+  await expect(queue(page)).toHaveCount(2);
+  await expect.poll(() => loads).toEqual({ page: 0, other: 2 });
+});
+
+test('a stale logout keeps the empire another tab began', async ({ page, context }) => {
+  await page.addInitScript(hearNothing);
+  await page.goto(game);
+  const empire = (tab: Page) => tab.locator('empire-ctx');
+  const first = (await empire(page).getAttribute('id'))!;
+  const other = await context.newPage();
+  await other.goto(game);
+  await expect(empire(other)).toHaveAttribute('id', first);
+  await logout(other);
+  await expect(empire(other)).not.toHaveAttribute('id', first);
+  const second = (await empire(other).getAttribute('id'))!;
+  await expect(empire(page)).toHaveAttribute('id', first);
+
+  await logout(page);
+  await expect(empire(page)).toHaveAttribute('id', second);
+  await other.reload();
+  await expect(empire(other)).toHaveAttribute('id', second);
+});
+
 test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
