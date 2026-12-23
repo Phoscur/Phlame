@@ -51,6 +51,14 @@ Look at the catalog before you add a variant. `npm start`, then open
 <http://localhost:4200/catalog.html>: every custom element in every state, the icons and the
 colour tokens, at preview widths of 390, 1280 and 2560 px. It calls no game route.
 
+Without `npm install`, `npm run catalog:up` serves the same page from a container at
+<http://localhost:4210/catalog.html>. Set `PHLAME_CATALOG_PORT` for another port. Ctrl+C stops it,
+and `npm run catalog:down` removes it.
+
+An edit to `styles.css`, the registry or the catalog page shows in the open page without a reload.
+An edit to an element, or to anything an element imports, reloads the page by itself, because the
+browser cannot define a custom element twice.
+
 What it shows comes from [`src/app/catalog.registry.tsx`](../src/app/catalog.registry.tsx). A
 state draws its fixture through the same functions the game uses (`planetToJSX`,
 `resourcesToJSX`), never a copy of their markup. A new element in

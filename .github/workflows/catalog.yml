@@ -1,0 +1,127 @@
+name: Catalog container
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - compose.catalog.yml
+      - Dockerfile.test
+      - .dockerignore
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - src/app/catalog.html
+      - src/app/catalog.tsx
+      - .github/workflows/catalog.yml
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Catalog container reloads
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHOSEN_PORT: 4311
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Start on the default port and, beside it, on a chosen one
+        run: |
+          npm run catalog:up -- --detach --wait
+          PHLAME_CATALOG_PORT=$CHOSEN_PORT npm run catalog:up -- --detach --wait
+      - name: Both ports answer 200, on loopback only
+        run: |
+          for port in 4210 $CHOSEN_PORT; do
+            curl -sS --fail -o /dev/null -w "$port %{http_code}\n" "localhost:$port/catalog.html"
+            listeners=$(ss -Hltn "sport = :$port" | awk '{ print $4 }')
+            echo "$listeners"
+            test "$listeners" = "127.0.0.1:$port"
+          done
+      - name: The container polls and writes nothing into the checkout
+        run: |
+          PHLAME_CATALOG_PORT=$CHOSEN_PORT docker compose -f compose.catalog.yml exec -T catalog \
+            sh -c 'if grep -ls "^inotify wd" /proc/[0-9]*/fdinfo/*; then exit 1; fi'
+          written=$(git status --porcelain --ignored)
+          echo "$written"
+          test -z "$written"
+      - name: Install Playwright for the runner's own Chrome
+        run: npm ci --ignore-scripts
+      - name: An edit in the checkout shows in the open page
+        shell: node {0}
+        run: |
+          const { readFileSync, writeFileSync } = require('node:fs');
+          const { createRequire } = require('node:module');
+          const { chromium, expect } = createRequire(`${process.cwd()}/`)('@playwright/test');
+
+          function edit(file, before, after) {
+            const source = readFileSync(file, 'utf8');
+            if (!source.includes(before)) throw new Error(`${file} holds no ${before}`);
+            writeFileSync(file, source.replace(before, after));
+          }
+
+          async function main() {
+            const browser = await chromium.launch({ channel: 'chrome' });
+            const page = await browser.newPage();
+            const pageErrors = [];
+            page.on('pageerror', (error) => pageErrors.push(error.message));
+            page.on('console', (message) => console.log(message.text()));
+            const isSameDocument = () => page.evaluate(() => window.openedOnce === true);
+
+            // the first visit to a cold server bundles the dependencies and reloads once
+            for (const visit of ['cold', 'warm']) {
+              await page.goto(`http://localhost:${process.env.CHOSEN_PORT}/catalog.html`);
+              await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
+              await page.waitForLoadState('networkidle');
+              console.log(`${visit} visit settled`);
+            }
+            await page.evaluate(() => (window.openedOnce = true));
+            const picker = page.getByRole('combobox', { name: 'Component' });
+            await picker.selectOption({ label: 'Planet panel' });
+            await page.getByRole('button', { name: '1280 px' }).click();
+
+            edit('src/app/styles.css', '@theme {', '#catalog-preview { outline: 7px solid; }\n@theme {');
+            await expect(page.locator('#catalog-preview')).toHaveCSS('outline-width', '7px');
+            expect(await isSameDocument()).toBe(true);
+
+            for (const [before, after] of [
+              ['fresh: () =>', "'edited once': () =>"],
+              ["'edited once'", "'edited twice'"],
+            ]) {
+              edit('src/app/catalog.registry.tsx', before, after);
+              const name = /'([^']+)'/.exec(after)[1];
+              await expect(page.getByText(name, { exact: true })).toBeVisible();
+              expect(await isSameDocument()).toBe(true);
+              await expect(picker).toHaveValue('planet-panel');
+              await expect(page.getByRole('button', { name: '1280 px' })).toHaveAttribute(
+                'aria-pressed',
+                'true',
+              );
+            }
+            await picker.selectOption({ label: 'Icons' });
+            await expect(page.getByRole('heading', { name: 'Planet panel' })).toBeHidden();
+
+            const reloaded = page.waitForEvent('load', { timeout: 20000 });
+            edit('src/app/planet.element.tsx', 'class="', 'class="edited-class ');
+            await reloaded;
+            await expect(page.locator('.edited-class').first()).toBeVisible();
+
+            expect(pageErrors).toEqual([]);
+            await browser.close();
+          }
+
+          main().then(
+            () => process.exit(0),
+            (error) => {
+              console.error(error);
+              process.exit(1);
+            },
+          );
+      - name: Container logs
+        if: failure()
+        run: |
+          docker compose -f compose.catalog.yml logs
+          PHLAME_CATALOG_PORT=$CHOSEN_PORT docker compose -f compose.catalog.yml logs

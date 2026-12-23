@@ -1,0 +1,36 @@
+# The component catalog with hot reload, for restyling without a local install:
+#
+#   npm run catalog:up      # http://localhost:4210/catalog.html, Ctrl+C stops it
+#   npm run catalog:down    # removes the stopped container
+#
+# PHLAME_CATALOG_PORT chooses another port. It is part of the project name, so two
+# checkouts on two ports are two stacks and never replace each other's container.
+name: phlame-catalog-${PHLAME_CATALOG_PORT:-4210}
+
+services:
+  catalog:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    init: true
+    command: npm start -- --host 0.0.0.0
+    environment:
+      # File events do not cross a bind mount from Windows or macOS, so the watcher polls.
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '300'
+      # Vite's default cache lies inside the read-only src mount below.
+      PHLAME_VITE_CACHE: /phlame/node_modules/.vite
+    ports:
+      - '127.0.0.1:${PHLAME_CATALOG_PORT:-4210}:4200'
+    # Only source directories are mounted, so the image keeps its own node_modules.
+    # Everything else is baked: restart after changing package.json or vite.config.ts.
+    volumes:
+      - ./src:/phlame/src:ro
+      - ./engine/src:/phlame/engine/src:ro
+      - ./public:/phlame/public:ro
+    healthcheck:
+      # 127.0.0.1, not localhost: see the phlame service in compose.test.yml.
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4200/catalog.html']
+      interval: 5s
+      timeout: 5s
+      retries: 20

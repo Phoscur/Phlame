@@ -374,8 +374,8 @@ The way to a game anyone can open, one ticket at a time, in this order:
    compare games
 
 Beside the order: [every pull request shows its screens](docs/archive/plans/pull-request-shows-its-screens.md), landed,
-[the catalog reloads live from a container](docs/plans/catalog-reloads-in-a-container.md), for the
-restyle, and [a modal may be opened before it is on the page](docs/archive/plans/modal-opens-before-it-connects.md),
+[the catalog reloads live from a container](docs/archive/plans/catalog-reloads-in-a-container.md), for
+the restyle, landed, and [a modal may be opened before it is on the page](docs/archive/plans/modal-opens-before-it-connects.md),
 landed.
 
 - [ ] Client-only mode: `EngineService`-equivalent in the browser, localStorage
