@@ -144,7 +144,8 @@ export class Economy<
       if (rate <= 0) {
         return Infinity;
       }
-      const ticks = Math.ceil(res.amount / rate);
+      const stocked = this.stock.getByType(res.type)?.amount ?? 0;
+      const ticks = Math.ceil((res.amount - stocked) / rate);
       if (ticks > maxTicks) {
         maxTicks = ticks;
       }
