@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   NotFoundError,
   SaveSchemaError,
@@ -6,7 +6,7 @@ import {
   type PhlameSave,
 } from '../save-store';
 import { fromGenesis, genesisFor, phormulae } from './engine';
-import type { Handed, SaveHandover } from './save-handover';
+import { HandoverInMemory } from './fixtures/handover-in-memory';
 import { BrowserSaveStore } from './save-store.browser';
 
 function aSave(): PhlameSave {
@@ -63,15 +63,10 @@ describe('BrowserSaveStore', () => {
   });
 });
 
-class HandoverInMemory implements SaveHandover {
-  #handed = new Map<string, Handed>();
-  give = async (key: string, handed: Handed) => void this.#handed.set(key, handed);
-  latest = async (key: string) => this.#handed.get(key);
-}
-
 describe('a tab whose localStorage lags behind the other tabs', () => {
-  const handover = new HandoverInMemory();
-  const store = new BrowserSaveStore('/Phlame/', handover);
+  let handover: HandoverInMemory;
+  let store: BrowserSaveStore;
+  let other: BrowserSaveStore;
   const first = aSave();
   const second: PhlameSave = { ...first, settings: { timewarp: true } };
   const underTheLock = () => store.exclusively('mine', async () => store.textOf('mine'));
@@ -86,26 +81,31 @@ describe('a tab whose localStorage lags behind the other tabs', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    handover = new HandoverInMemory();
+    store = new BrowserSaveStore('/Phlame/', handover);
+    other = new BrowserSaveStore('/Phlame/', handover);
     await store.save('mine', first);
   });
 
+  afterEach(() => void vi.restoreAllMocks());
+
   it('reads the last write once it has the lock', async () => {
-    await lagBehind(() => store.save('mine', second));
+    await lagBehind(() => other.save('mine', second));
     expect(store.textOf('mine')).toBe(JSON.stringify(first));
     expect(await underTheLock()).toBe(JSON.stringify(second));
   });
 
   it('reads the last of several writes', async () => {
     await lagBehind(async () => {
-      await store.save('mine', second);
-      await store.save('mine', { ...second, settings: { timewarp: false } });
-      await store.save('mine', second);
+      await other.save('mine', second);
+      await other.save('mine', { ...second, settings: { timewarp: false } });
+      await other.save('mine', second);
     });
     expect(await underTheLock()).toBe(JSON.stringify(second));
   });
 
   it('knows that the save was removed', async () => {
-    await lagBehind(() => store.remove('mine'));
+    await lagBehind(() => other.remove('mine'));
     expect(await underTheLock()).toBeNull();
   });
 
@@ -123,6 +123,41 @@ describe('a tab whose localStorage lags behind the other tabs', () => {
       await earlier.save('mine', second);
     });
     expect(earlier.textOf('mine')).toBe(JSON.stringify(second));
+  });
+
+  it('takes the handover over an unreadable revision, and counts on from there', async () => {
+    const revision = 'phlame-revision:/Phlame/:mine';
+    await other.save('mine', second);
+    for (const unreadable of ['corrupt', 'NaN', '-1', '1.5']) {
+      localStorage.setItem(store.keyOf('mine'), JSON.stringify(first));
+      localStorage.setItem(revision, unreadable);
+      expect(await underTheLock()).toBe(JSON.stringify(second));
+    }
+    await store.exclusively('mine', () => store.save('mine', first));
+    expect(localStorage.getItem(revision)).toBe('3');
+    expect(await other.exclusively('mine', () => other.load('mine'))).toEqual(first);
+  });
+
+  it('gets over an unreadable revision in the handover', async () => {
+    await handover.give(store.keyOf('mine'), { revision: NaN, text: 'broken' });
+    expect(await underTheLock()).toBe(JSON.stringify(first));
+    await store.exclusively('mine', () => store.save('mine', second));
+    expect(await handover.latest(store.keyOf('mine'))).toMatchObject({ revision: 2 });
+  });
+
+  it('counts an order as stored although its revision finds no room', async () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key.startsWith('phlame-revision:')) throw new DOMException('', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    await store.exclusively('mine', () => store.save('mine', second));
+    vi.restoreAllMocks();
+    expect(await other.exclusively('mine', () => other.load('mine'))).toEqual(second);
   });
 
   it('stores and reads without a handover where the browser refuses one', async () => {

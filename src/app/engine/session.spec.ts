@@ -6,7 +6,9 @@ import { createActionsRoute } from '../../actions';
 import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
 import { EngineService } from '../../engine.server';
+import { HandoverInMemory } from '../fixtures/handover-in-memory';
 import type { ImportReady } from '../save-file';
+import type { SaveHandover } from '../save-handover';
 import { BrowserSaveStore } from '../save-store.browser';
 import { EngineFactory } from './factory';
 import {
@@ -219,6 +221,29 @@ describe('two tabs on one save', () => {
     expect(stale.showAnew).toHaveBeenCalledOnce();
   });
 
+  it('order nothing on another state of the same empire', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const { text } = (await b.session.exportSave())!;
+    await a.order('A-1');
+    const file = { size: text.length, text: async () => text };
+    await ((await b.session.proveImport(file)) as ImportReady).accept();
+
+    await expect(a.order('A-2')).rejects.toThrow('does not show the stored game');
+    expect(await storedLog()).toEqual([]);
+    expect(a.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('listen for their own save only', async () => {
+    const tab = await openTab();
+    tab.session.watch();
+    const locked = vi.spyOn(BrowserSaveStore.prototype, 'exclusively');
+    const key = store.keyOf(BROWSER_SID);
+    for (const changed of ['phlame:/Fork/:current', `phlame-revision:/:${BROWSER_SID}`, key]) {
+      window.dispatchEvent(new StorageEvent('storage', { key: changed }));
+    }
+    expect(locked).toHaveBeenCalledOnce();
+  });
+
   it('show each other the orders without starting anew', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const heard = async () => {
@@ -294,6 +319,53 @@ describe('two tabs on one save', () => {
 
     await listen(a);
     expect(a.showAnew).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a browser that refuses to store', () => {
+  const full = () =>
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+  async function openWith(handover?: SaveHandover) {
+    const saves = new BrowserSaveStore('/', handover);
+    const injector = new Injector({ providers: [[BrowserSaveStore, { value: saves }]] });
+    const session = injector.inject(BrowserSession);
+    const { empire, sessionLost } = await session.start();
+    const order = (id: string) =>
+      session.order(empire.id, empire.entities[0].id, upgrade(id, BIRTH));
+    return { session, empire, sessionLost, order };
+  }
+
+  it('starts, orders, exports and logs out on what was handed over', async () => {
+    const handover = new HandoverInMemory();
+    const { empire } = await openWith(handover);
+    full();
+    await (await openWith(handover)).order('A-1');
+
+    const tab = await openWith(handover);
+    expect(tab.sessionLost).toBe(false);
+    expect(tab.empire.id).toBe(empire.id);
+    expect(tab.empire.log).toHaveLength(1);
+    expect((await tab.session.exportSave())!.text).toContain('A-1');
+
+    await tab.session.logout();
+    const next = await openWith(handover);
+    expect(next.sessionLost).toBe(false);
+    expect(next.empire.id).not.toBe(empire.id);
+  });
+
+  it('says so without a handover either, keeps the old save and still logs out', async () => {
+    const store = new BrowserSaveStore('/');
+    const { order, session } = await openWith();
+    const before = store.textOf(BROWSER_SID);
+    full();
+    await expect(order('A-1')).rejects.toThrow('Quota exceeded');
+    expect(store.textOf(BROWSER_SID)).toBe(before);
+
+    await session.logout();
+    expect(await store.exists(BROWSER_SID)).toBe(false);
+    expect((await openWith()).sessionLost).toBe(true);
   });
 });
 

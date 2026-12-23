@@ -10,11 +10,12 @@ export interface SaveHandover {
   latest(key: string): Promise<Handed | undefined>;
 }
 
-const NAME = 'phlame';
 const HANDOVER = 'handover';
 
 /** IndexedDB orders its transactions across tabs, which localStorage does not */
 export class IndexedDBHandover implements SaveHandover {
+  constructor(private readonly basePath: string) {}
+
   async give(key: string, handed: Handed): Promise<void> {
     await this.#transact('readwrite', (store) => store.put(handed, key));
   }
@@ -42,10 +43,14 @@ export class IndexedDBHandover implements SaveHandover {
 
   #open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-      const opening = indexedDB.open(NAME, 1);
+      const opening = indexedDB.open(`phlame:${this.basePath}`, 1);
       opening.onupgradeneeded = () => opening.result.createObjectStore(HANDOVER);
       opening.onsuccess = () => resolve(opening.result);
       opening.onerror = () => reject(opening.error);
+      opening.onblocked = () => {
+        opening.onsuccess = () => opening.result.close();
+        reject(new Error('The handover is blocked'));
+      };
     });
   }
 }

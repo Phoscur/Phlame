@@ -101,7 +101,10 @@ export class BrowserSession implements OrderPort, SaveFiles {
       void this.#saves().exclusively(BROWSER_SID, async () => {
         if (!this.#playAlong()) this.#showAnew()();
       });
-    window.addEventListener('storage', catchUp);
+    const key = this.#saves().keyOf(BROWSER_SID);
+    window.addEventListener('storage', (event) => {
+      if (event.key === key || event.key === null) catchUp();
+    });
     // a page the browser kept for the back button heard nothing meanwhile
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) catchUp();
@@ -147,12 +150,11 @@ export class BrowserSession implements OrderPort, SaveFiles {
   /** the same rules as `POST /empires/:eid/entities/:id/actions`, see src/actions.ts */
   order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
     return this.#saves().exclusively(BROWSER_SID, async () => {
-      const showsTheGame = this.#playAlong();
-      try {
-        return await this.#order(empireId, planetId, command);
-      } finally {
-        if (!showsTheGame) this.#showAnew()();
+      if (!this.#playAlong()) {
+        this.#showAnew()();
+        throw new Error('Empire mismatch: the page does not show the stored game');
       }
+      return this.#order(empireId, planetId, command);
     });
   }
 
@@ -185,12 +187,14 @@ export class BrowserSession implements OrderPort, SaveFiles {
   }
 
   /** the stored text itself: a save that cannot be loaded may still be repaired by hand */
-  async exportSave(): Promise<SaveFile | null> {
-    const text = this.#saves().textOf(BROWSER_SID);
-    if (text === null) return null;
-    const summary = await this.#storedSummary();
-    const name = summary ? `${summary.empire}-${summary.tick}` : 'broken-save';
-    return { name: `phlame-${name}.json`, text };
+  exportSave(): Promise<SaveFile | null> {
+    return this.#saves().exclusively(BROWSER_SID, async () => {
+      const text = this.#saves().textOf(BROWSER_SID);
+      if (text === null) return null;
+      const summary = await this.#storedSummary();
+      const name = summary ? `${summary.empire}-${summary.tick}` : 'broken-save';
+      return { name: `phlame-${name}.json`, text };
+    });
   }
 
   async proveImport(file: Pick<Blob, 'size' | 'text'>): Promise<ImportReady | ImportRefused> {
