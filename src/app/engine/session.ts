@@ -2,6 +2,16 @@ import { inject, injectable, StaticToken } from '@joist/di';
 import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
 import { SessionCorruptError, type PhlameSave } from '../../save-store';
 import { Debug } from '../debug.element';
+import {
+  type ImportReady,
+  type ImportRefused,
+  proveSave,
+  type SaveFile,
+  SaveFileError,
+  type SaveFiles,
+  type SaveSummary,
+  summaryOf,
+} from '../save-file';
 import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
@@ -39,7 +49,7 @@ export interface StartedSession extends Zeit {
  * Not part of the engine barrel: it brings zod, which the served client does without.
  */
 @injectable()
-export class BrowserSession implements OrderPort {
+export class BrowserSession implements OrderPort, SaveFiles {
   #logger = inject(Debug);
   #saves = inject(BrowserSaveStore);
   #engine = inject(EngineFactory);
@@ -133,6 +143,37 @@ export class BrowserSession implements OrderPort {
       await this.#saves().remove(BROWSER_SID);
       this.#seen = null;
     });
+  }
+
+  /** the stored text itself: a save that cannot be loaded may still be repaired by hand */
+  async exportSave(): Promise<SaveFile | null> {
+    const text = localStorage.getItem(this.#saves().keyOf(BROWSER_SID));
+    if (text === null) return null;
+    const summary = await this.#storedSummary();
+    const name = summary ? `${summary.empire}-${summary.tick}` : 'broken-save';
+    return { name: `phlame-${name}.json`, text };
+  }
+
+  async proveImport(text: string): Promise<ImportReady | ImportRefused> {
+    try {
+      const save = proveSave(text, this.#engine(), this.time.tick);
+      return {
+        imported: summaryOf(save),
+        stored: await this.#storedSummary(),
+        accept: () => this.#saves().save(BROWSER_SID, save),
+      };
+    } catch (e) {
+      if (!(e instanceof SaveFileError)) throw e;
+      this.#logger().log('[ERROR] Refused to import a save', e);
+      return e.refusal;
+    }
+  }
+
+  async #storedSummary(): Promise<SaveSummary | null> {
+    return this.#load().then(
+      ({ save }) => summaryOf(save),
+      () => null,
+    );
   }
 
   async #birth(tick: number): Promise<{ save: PhlameSave; empire: EmpireEntity }> {

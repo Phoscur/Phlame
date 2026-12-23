@@ -61,7 +61,7 @@ The engine already runs in the browser, so only the services around it are missi
 
 **Out:**
 
-- Export and import: [save-leaves-and-comes-back](../../plans/save-leaves-and-comes-back.md).
+- Export and import: [save-leaves-and-comes-back](save-leaves-and-comes-back.md).
 - Publishing: [pages-serves-the-game](../../plans/pages-serves-the-game.md).
 - Offline use and a service worker: PLAN.md, Milestone 3.
 
@@ -136,7 +136,7 @@ For the next slices:
 - [pages-serves-the-game](../../plans/pages-serves-the-game.md) wants the catalog beside the game.
   The build has only `index.html` as its entry, so that ticket needs `vite.config.ts` in its
   `writable`.
-- [save-leaves-and-comes-back](../../plans/save-leaves-and-comes-back.md) owns `i18n.ts`. The hint
+- [save-leaves-and-comes-back](save-leaves-and-comes-back.md) owns `i18n.ts`. The hint
   still says the session "was not found on the server", which is wrong in the static game.
 - `tests/timewarp.spec.ts` can fail when a real tick passes between the page load and the order:
   the slider moves its floor only with the next tick. Seen once locally, green on the next run.

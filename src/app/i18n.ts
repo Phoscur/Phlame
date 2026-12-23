@@ -52,7 +52,18 @@ const basic = {
     'nav.home': 'Home',
     'nav.planet': 'Planet',
     'session.lost.hint':
-      'Your session was not found on the server. Use Session → Logout to start a fresh one.',
+      'Your session could not be loaded. Use Session → Logout to start a fresh one.',
+    'save.logout.description':
+      'Logging out deletes the save in this browser. Export it first if you want to keep it.',
+    'save.export': 'Export save',
+    'save.import': 'Import save',
+    'save.unreadable': 'a save that cannot be loaded',
+    'save.import.refused.shape': 'Not imported: this file is not a Phlame save, or it is damaged.',
+    'save.import.refused.universe':
+      'Not imported: this save is from another universe, where other rules apply.',
+    'save.import.refused.replay':
+      'Not imported: replaying the orders in this save does not lead to the planet it shows.',
+    'save.import.failed': 'Not imported: this browser could not store the save.',
     'building.queue.waiting': 'waiting for resources',
     'building.queue.completing': 'completing',
     ...resources,
@@ -73,7 +84,19 @@ const basic = {
       'Session verlassen. Derzeit gibt es keinen Weg sich wieder zu verbinden!',
     'nav.home': 'Übersicht',
     'session.lost.hint':
-      'Deine Session wurde auf dem Server nicht gefunden. Über Session → Logout kannst du eine neue starten.',
+      'Deine Session konnte nicht geladen werden. Über Session → Logout kannst du eine neue starten.',
+    'save.logout.description':
+      'Ausloggen löscht den Spielstand in diesem Browser. Exportiere ihn vorher, wenn du ihn behalten willst.',
+    'save.export': 'Spielstand exportieren',
+    'save.import': 'Spielstand importieren',
+    'save.unreadable': 'ein Spielstand, der nicht geladen werden kann',
+    'save.import.refused.shape':
+      'Nicht importiert: Diese Datei ist kein Phlame-Spielstand, oder sie ist beschädigt.',
+    'save.import.refused.universe':
+      'Nicht importiert: Dieser Spielstand stammt aus einem anderen Universum, in dem andere Regeln gelten.',
+    'save.import.refused.replay':
+      'Nicht importiert: Die Befehle in diesem Spielstand führen nicht zu dem Planeten, den er zeigt.',
+    'save.import.failed': 'Nicht importiert: Dieser Browser konnte den Spielstand nicht speichern.',
     'building.queue.waiting': 'wartet auf Rohstoffe',
     'building.queue.completing': 'wird fertig',
     'resource.unknown': 'Unbekannt',
@@ -113,10 +136,27 @@ const composite = {
       `Research ${t[building]}`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
       ticks === 1 ? 'in 1 tick' : `in ${ticks} ticks`,
+    'save.summary': (_t: BasicIndex, empire = '', orders = 0, tick = 0) =>
+      `${empire} (${orders === 1 ? '1 order' : `${orders} orders`}, tick ${tick})`,
+    'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
+      `This replaces the save in this browser: ${stored}. ` +
+      `Export it first if you want to keep it. The file holds: ${imported}.`,
+    'save.import.refused.ahead': (_t: BasicIndex, ticks = 0) =>
+      `Not imported: this save is ${ticks === 1 ? '1 tick' : `${ticks} ticks`} ahead of the ` +
+      `clock on this device. Check the clock, or import it again later.`,
   },
   de: {
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
       ticks === 1 ? 'in 1 Tick' : `in ${ticks} Ticks`,
+    'save.summary': (_t: BasicIndex, empire = '', orders = 0, tick = 0) =>
+      `${empire} (${orders === 1 ? '1 Befehl' : `${orders} Befehle`}, Tick ${tick})`,
+    'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
+      `Das ersetzt den Spielstand in diesem Browser: ${stored}. ` +
+      `Exportiere ihn vorher, wenn du ihn behalten willst. Die Datei enthält: ${imported}.`,
+    'save.import.refused.ahead': (_t: BasicIndex, ticks = 0) =>
+      `Nicht importiert: Dieser Spielstand ist der Uhr dieses Geräts ` +
+      `${ticks === 1 ? '1 Tick' : `${ticks} Ticks`} voraus. ` +
+      `Prüfe die Uhr oder importiere ihn später noch einmal.`,
   },
 } as const;
 
