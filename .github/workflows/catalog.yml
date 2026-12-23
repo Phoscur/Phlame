@@ -71,14 +71,20 @@ jobs:
             page.on('console', (message) => console.log(message.text()));
             const isSameDocument = () => page.evaluate(() => window.openedOnce === true);
 
-            await page.goto(`http://localhost:${process.env.CHOSEN_PORT}/catalog.html`);
+            // the first visit to a cold server bundles the dependencies and reloads once
+            for (const visit of ['cold', 'warm']) {
+              await page.goto(`http://localhost:${process.env.CHOSEN_PORT}/catalog.html`);
+              await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
+              await page.waitForLoadState('networkidle');
+              console.log(`${visit} visit settled`);
+            }
             await page.evaluate(() => (window.openedOnce = true));
             const picker = page.getByRole('combobox', { name: 'Component' });
             await picker.selectOption({ label: 'Planet panel' });
             await page.getByRole('button', { name: '1280 px' }).click();
 
-            edit('src/app/styles.css', '@theme {', '#catalog { outline: 7px solid; }\n@theme {');
-            await expect(page.locator('#catalog')).toHaveCSS('outline-width', '7px');
+            edit('src/app/styles.css', '@theme {', '#catalog-preview { outline: 7px solid; }\n@theme {');
+            await expect(page.locator('#catalog-preview')).toHaveCSS('outline-width', '7px');
             expect(await isSameDocument()).toBe(true);
 
             for (const [before, after] of [
