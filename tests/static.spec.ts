@@ -158,6 +158,7 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string) {
+      if (!key.startsWith('phlame:')) return write.call(this, key, value);
       write.call(this, 'writing', 'yes');
       const end = performance.now() + 1000;
       while (performance.now() < end);
@@ -173,7 +174,35 @@ test('two tabs that order at once lose no order', async ({ page, context }) => {
   await expect(queue(other)).toHaveCount(2);
 });
 
-test('an order shows in the other tab, which alone is loaded again', async ({ page, context }) => {
+test('a tab that still sees the save from before an order keeps that order', async ({
+  page,
+  context,
+}) => {
+  await page.goto(game);
+  await expect(planet(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.addInitScript(hearNothing);
+  await other.goto(game);
+  await expect(planet(other)).toBeVisible();
+
+  const before = await other.evaluate(() => Object.entries({ ...localStorage }));
+  await upgrade(page).click();
+  await expect(queue(page)).toHaveCount(1);
+  await page.close();
+  await other.evaluate((entries) => {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  }, before);
+
+  await upgrade(other).click();
+  await expect(queue(other)).toHaveCount(2);
+  await other.reload();
+  await expect(queue(other)).toHaveCount(2);
+});
+
+test('an order shows in the other tab at once, and neither is loaded again', async ({
+  page,
+  context,
+}) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -185,10 +214,10 @@ test('an order shows in the other tab, which alone is loaded again', async ({ pa
 
   await upgrade(page).click();
   await expect(queue(other)).toHaveCount(1);
-  await upgrade(page).click();
-  await expect(queue(other)).toHaveCount(2);
+  await upgrade(other).click();
   await expect(queue(page)).toHaveCount(2);
-  await expect.poll(() => loads).toEqual({ page: 0, other: 2 });
+  await expect(queue(other)).toHaveCount(2);
+  await expect.poll(() => loads).toEqual({ page: 0, other: 0 });
 });
 
 test('a stale logout keeps the empire another tab began', async ({ page, context }) => {
@@ -213,11 +242,15 @@ test('a stale logout keeps the empire another tab began', async ({ page, context
 test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
+  // under the lock: after the look the page takes at the save once it has started
   const spoil = () => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
-    localStorage.setItem(key, '{"version":1}');
+    return navigator.locks.request(key, () => localStorage.setItem(key, '{"version":1}'));
   };
-  const stored = () => Object.values({ ...localStorage });
+  const stored = () =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('phlame:'))
+      .map((key) => localStorage.getItem(key));
   await page.evaluate(spoil);
   await page.reload();
   await expect(lostHint(page)).toBeVisible();

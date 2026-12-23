@@ -6,8 +6,18 @@ import { createActionsRoute } from '../../actions';
 import { Data } from '../../data.server';
 import { empireMiddleware } from '../../empire.middleware';
 import { EngineService } from '../../engine.server';
+import { HandoverInMemory } from '../fixtures/handover-in-memory';
+import type { ImportReady } from '../save-file';
+import type { SaveHandover } from '../save-handover';
 import { BrowserSaveStore } from '../save-store.browser';
-import { fromGenesis, ORDER_PORT, type OrderCommand, type OrderPort } from './services';
+import { EngineFactory } from './factory';
+import {
+  EmpireService,
+  fromGenesis,
+  ORDER_PORT,
+  type OrderCommand,
+  type OrderPort,
+} from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 
 const MS_PER_TICK = 10_000;
@@ -135,8 +145,16 @@ describe('two tabs on one save', () => {
     const session = injector.inject(BrowserSession);
     const { empire } = await session.start();
     const [planet] = empire.entities;
-    const order = (id: string) => session.order(empire.id, planet.id, upgrade(id, BIRTH));
-    return { session, showAnew, empire: empire.id, order };
+    const shown = injector.inject(EmpireService);
+    shown.setupFromJSON(empire.toJSON());
+    const order = async (id: string) => {
+      const entry = await session.order(empire.id, planet.id, upgrade(id, BIRTH));
+      shown.follow([entry]);
+      return entry;
+    };
+    const queue = () =>
+      shown.getEntity(planet.id).upcoming.map(({ consequence }) => consequence.payload['id']);
+    return { session, showAnew, shown, empire: empire.id, planet: planet.id, order, queue };
   }
 
   it('opened at once share one new empire', async () => {
@@ -144,13 +162,13 @@ describe('two tabs on one save', () => {
     expect(a.empire).toBe(b.empire);
   });
 
-  it('ordering at once lose no order, and the one that came second is shown anew', async () => {
+  it('ordering at once lose no order, and the second one shows both', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const receipts = await Promise.all([a.order('A-1'), b.order('A-2')]);
     expect(receipts.map((entry) => entry.seq)).toEqual([0, 1]);
     expect(await storedLog()).toEqual(receipts);
-    expect(a.showAnew).not.toHaveBeenCalled();
-    expect(b.showAnew).toHaveBeenCalledOnce();
+    expect(b.queue()).toEqual(['A-1', 'A-2']);
+    for (const { showAnew } of [a, b]) expect(showAnew).not.toHaveBeenCalled();
   });
 
   it('go on after an order that was refused', async () => {
@@ -158,7 +176,8 @@ describe('two tabs on one save', () => {
     const refused = a.session.order('E-OTHER', 'P-OTHER', upgrade('A-1', BIRTH));
     const next = b.order('A-2');
     await expect(refused).rejects.toThrow('Empire mismatch');
-    expect(await storedLog()).toEqual([await next]);
+    const entry = await next;
+    expect(await storedLog()).toEqual([entry]);
   });
 
   it('take turns through the lock all tabs share, named by the key of the save', async () => {
@@ -202,7 +221,30 @@ describe('two tabs on one save', () => {
     expect(stale.showAnew).toHaveBeenCalledOnce();
   });
 
-  it('catch up when the other one wrote, and only then', async () => {
+  it('order nothing on another state of the same empire', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const { text } = (await b.session.exportSave())!;
+    await a.order('A-1');
+    const file = { size: text.length, text: async () => text };
+    await ((await b.session.proveImport(file)) as ImportReady).accept();
+
+    await expect(a.order('A-2')).rejects.toThrow('does not show the stored game');
+    expect(await storedLog()).toEqual([]);
+    expect(a.showAnew).toHaveBeenCalledOnce();
+  });
+
+  it('listen for their own save only', async () => {
+    const tab = await openTab();
+    tab.session.watch();
+    const locked = vi.spyOn(BrowserSaveStore.prototype, 'exclusively');
+    const key = store.keyOf(BROWSER_SID);
+    for (const changed of ['phlame:/Fork/:current', `phlame-revision:/:${BROWSER_SID}`, key]) {
+      window.dispatchEvent(new StorageEvent('storage', { key: changed }));
+    }
+    expect(locked).toHaveBeenCalledOnce();
+  });
+
+  it('show each other the orders without starting anew', async () => {
     const [a, b] = [await openTab(), await openTab()];
     const heard = async () => {
       window.dispatchEvent(new StorageEvent('storage'));
@@ -212,13 +254,118 @@ describe('two tabs on one save', () => {
     b.session.watch();
     await a.order('A-1');
     await heard();
-    expect(a.showAnew).not.toHaveBeenCalled();
-    expect(b.showAnew).toHaveBeenCalledOnce();
-
-    const shownAnew = await openTab();
-    shownAnew.session.watch();
+    await b.order('A-2');
     await heard();
-    expect(shownAnew.showAnew).not.toHaveBeenCalled();
+    for (const tab of [a, b]) {
+      expect(tab.queue()).toEqual(['A-1', 'A-2']);
+      expect(tab.showAnew).not.toHaveBeenCalled();
+    }
+
+    await a.session.logout();
+    await openTab();
+    await heard();
+    expect(b.showAnew).toHaveBeenCalledOnce();
+  });
+
+  const listen = async ({ session }: Awaited<ReturnType<typeof openTab>>) => {
+    session.watch();
+    await store.exclusively(BROWSER_SID, async () => {});
+  };
+
+  it('follow any orders the other gave meanwhile', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    const give = (command: OrderCommand) => b.session.order(b.empire, b.planet, command);
+    atTick(BIRTH + 30);
+    await give(upgrade('A-1', BIRTH + 3));
+    await give(upgrade('A-2', BIRTH + 3));
+    await give(cancel('A-2', BIRTH + 3));
+    await expect(give(upgrade('A-3', BIRTH + 1))).rejects.toThrow('Cannot backdate');
+    await give(upgrade('A-4', BIRTH + 20));
+
+    await listen(a);
+
+    expect(a.showAnew).not.toHaveBeenCalled();
+    expect(a.shown.current.log).toEqual(await storedLog());
+    expect(a.shown.frontier).toBe(BIRTH + 20);
+  });
+
+  it('start anew when the same empire was imported from a later tick, and only once', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    await a.order('A-1');
+    await listen(b);
+    atTick(BIRTH + 5);
+    const save = await store.load(BROWSER_SID);
+    const later = new Injector().inject(EngineFactory).createEmpire(save.empire);
+    const text = JSON.stringify({ ...save, empire: later.update(BIRTH + 5) });
+    const file = { size: text.length, text: async () => text };
+    await ((await b.session.proveImport(file)) as ImportReady).accept();
+
+    await listen(a);
+    expect(a.showAnew).toHaveBeenCalledOnce();
+
+    const reloaded = await openTab();
+    await listen(reloaded);
+    expect(reloaded.showAnew).not.toHaveBeenCalled();
+    expect(reloaded.shown.frontier).toBe(BIRTH + 5);
+  });
+
+  it('start anew when an import brings new orders and a later tick', async () => {
+    const [a, b] = [await openTab(), await openTab()];
+    atTick(BIRTH + 9);
+    await b.order('A-1');
+    const save = await store.load(BROWSER_SID);
+    const later = new Injector().inject(EngineFactory).createEmpire(save.empire);
+    await store.save(BROWSER_SID, { ...save, empire: later.update(BIRTH + 9).toJSON() });
+
+    await listen(a);
+    expect(a.showAnew).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a browser that refuses to store', () => {
+  const full = () =>
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+  async function openWith(handover?: SaveHandover) {
+    const saves = new BrowserSaveStore('/', handover);
+    const injector = new Injector({ providers: [[BrowserSaveStore, { value: saves }]] });
+    const session = injector.inject(BrowserSession);
+    const { empire, sessionLost } = await session.start();
+    const order = (id: string) =>
+      session.order(empire.id, empire.entities[0].id, upgrade(id, BIRTH));
+    return { session, empire, sessionLost, order };
+  }
+
+  it('starts, orders, exports and logs out on what was handed over', async () => {
+    const handover = new HandoverInMemory();
+    const { empire } = await openWith(handover);
+    full();
+    await (await openWith(handover)).order('A-1');
+
+    const tab = await openWith(handover);
+    expect(tab.sessionLost).toBe(false);
+    expect(tab.empire.id).toBe(empire.id);
+    expect(tab.empire.log).toHaveLength(1);
+    expect((await tab.session.exportSave())!.text).toContain('A-1');
+
+    await tab.session.logout();
+    const next = await openWith(handover);
+    expect(next.sessionLost).toBe(false);
+    expect(next.empire.id).not.toBe(empire.id);
+  });
+
+  it('says so without a handover either, keeps the old save and still logs out', async () => {
+    const store = new BrowserSaveStore('/');
+    const { order, session } = await openWith();
+    const before = store.textOf(BROWSER_SID);
+    full();
+    await expect(order('A-1')).rejects.toThrow('Quota exceeded');
+    expect(store.textOf(BROWSER_SID)).toBe(before);
+
+    await session.logout();
+    expect(await store.exists(BROWSER_SID)).toBe(false);
+    expect((await openWith()).sessionLost).toBe(true);
   });
 });
 

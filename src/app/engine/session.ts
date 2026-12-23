@@ -1,6 +1,6 @@
 import { inject, injectable, StaticToken } from '@joist/di';
 import { ActionTypes, type ID, type LogEntryJSON } from '@phlame/engine';
-import { SessionCorruptError, type PhlameSave } from '../../save-store';
+import { parseSave, SessionCorruptError, type PhlameSave } from '../../save-store';
 import { Debug } from '../debug.element';
 import {
   type ImportReady,
@@ -19,6 +19,7 @@ import { type EmpireEntity, EngineFactory } from './factory';
 import { empireID, generateID, phlameID } from './ids';
 import { phormulae } from './phelopments';
 import {
+  EmpireService,
   emptyEmpire,
   fromGenesis,
   genesisFor,
@@ -29,11 +30,21 @@ import {
 /** a browser holds one save per game; the id is the store's key, not a secret */
 export const BROWSER_SID = 'current';
 
-/** shows what is stored now, after another tab changed it */
+/** shows what is stored now, after another tab began or imported another game */
 export const SHOW_ANEW = new StaticToken<() => void>(
   'ShowAnew',
   () => () => window.location.reload(),
 );
+
+type EmpireSave = PhlameSave['empire'];
+
+function empireIn(text: string | null): EmpireSave | null {
+  try {
+    return parseSave(JSON.parse(text ?? ''), BROWSER_SID).empire;
+  } catch {
+    return null;
+  }
+}
 
 export interface StartedSession extends Zeit {
   empire: EmpireEntity;
@@ -46,7 +57,8 @@ export interface StartedSession extends Zeit {
  * The stored empire stays as lazy as the server's: it only advances when a command is
  * ordered, so the observed frontier (ADR 0020) means the same in both.
  * Other tabs play the same save: whatever reads and then writes it does so under the store's
- * lock, and compares it with the text this page has seen.
+ * lock. Their orders reach this page's empire the way its own do; only another game than the
+ * one it shows makes the page start anew.
  * Not part of the engine barrel: it brings zod, which the served client does without.
  */
 @injectable()
@@ -56,14 +68,13 @@ export class BrowserSession implements OrderPort, SaveFiles {
   #engine = inject(EngineFactory);
   #zeit = inject(Zeitgeber);
   #showAnew = inject(SHOW_ANEW);
+  #shown = inject(EmpireService);
   /** the stored text this page shows, null after it dropped the save */
   #seen: string | null = null;
 
-  /** the browser's clock on the timeline a server without a zeit.json starts at: tick 0 at the epoch */
+  /** the timeline a server without a zeit.json starts at */
   get time(): Zeit {
-    const { timeSource, msPerTick } = this.#zeit();
-    const tick = Math.floor(timeSource() / msPerTick);
-    return { tick, timeMS: tick * msPerTick };
+    return this.#zeit().sinceEpoch;
   }
 
   /** Load the stored empire, or birth one if nothing is stored */
@@ -84,21 +95,52 @@ export class BrowserSession implements OrderPort, SaveFiles {
     });
   }
 
-  /**
-   * Show the page anew whenever another tab changed the save. It cannot loop: `storage` only
-   * fires in the other tabs, and a page that finds a save shows it without writing.
-   */
+  /** Play along with the other tabs: `storage` fires in all but the one that wrote */
   watch() {
     const catchUp = () =>
       void this.#saves().exclusively(BROWSER_SID, async () => {
-        if (this.#changedElsewhere) this.#showAnew()();
+        if (!this.#playAlong()) this.#showAnew()();
       });
-    window.addEventListener('storage', catchUp);
+    const key = this.#saves().keyOf(BROWSER_SID);
+    window.addEventListener('storage', (event) => {
+      if (event.key === key || event.key === null) catchUp();
+    });
     // a page the browser kept for the back button heard nothing meanwhile
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) catchUp();
     });
     catchUp(); // the time since start()
+  }
+
+  /**
+   * Take in what other tabs have ordered since this page last looked. Runs under the lock.
+   * @returns whether the page shows the stored game now
+   */
+  #playAlong(): boolean {
+    if (!this.#changedElsewhere) return true;
+    const text = this.#saves().textOf(BROWSER_SID);
+    const [seen, stored] = [empireIn(this.#seen), empireIn(text)];
+    if (!seen || !stored || stored.id !== this.#shown().current.id) return false;
+    const news = stored.log.slice(seen.log.length);
+    if (!this.#isReached(stored, seen, news)) return false;
+    this.#shown().follow(news);
+    this.#seen = text;
+    return true;
+  }
+
+  /**
+   * An order moves the stored empire to its own tick and no further. A snapshot that orders alone
+   * do not lead to was put there by an import, even if it is the same empire.
+   */
+  #isReached(stored: EmpireSave, seen: EmpireSave, orders: LogEntryJSON[]): boolean {
+    try {
+      const reached = this.#engine()
+        .createEmpire(seen)
+        .applyLog(orders, orders.at(-1)?.tick ?? 0);
+      return JSON.stringify(reached) === JSON.stringify(stored);
+    } catch {
+      return false;
+    }
   }
 
   get #changedElsewhere(): boolean {
@@ -108,13 +150,11 @@ export class BrowserSession implements OrderPort, SaveFiles {
   /** the same rules as `POST /empires/:eid/entities/:id/actions`, see src/actions.ts */
   order(empireId: ID, planetId: ID, command: OrderCommand): Promise<LogEntryJSON> {
     return this.#saves().exclusively(BROWSER_SID, async () => {
-      const changedElsewhere = this.#changedElsewhere;
-      try {
-        return await this.#order(empireId, planetId, command);
-      } finally {
-        // the page can only project the answer onto the save it knew
-        if (changedElsewhere) this.#showAnew()();
+      if (!this.#playAlong()) {
+        this.#showAnew()();
+        throw new Error('Empire mismatch: the page does not show the stored game');
       }
+      return this.#order(empireId, planetId, command);
     });
   }
 
@@ -147,12 +187,14 @@ export class BrowserSession implements OrderPort, SaveFiles {
   }
 
   /** the stored text itself: a save that cannot be loaded may still be repaired by hand */
-  async exportSave(): Promise<SaveFile | null> {
-    const text = this.#saves().textOf(BROWSER_SID);
-    if (text === null) return null;
-    const summary = await this.#storedSummary();
-    const name = summary ? `${summary.empire}-${summary.tick}` : 'broken-save';
-    return { name: `phlame-${name}.json`, text };
+  exportSave(): Promise<SaveFile | null> {
+    return this.#saves().exclusively(BROWSER_SID, async () => {
+      const text = this.#saves().textOf(BROWSER_SID);
+      if (text === null) return null;
+      const summary = await this.#storedSummary();
+      const name = summary ? `${summary.empire}-${summary.tick}` : 'broken-save';
+      return { name: `phlame-${name}.json`, text };
+    });
   }
 
   async proveImport(file: Pick<Blob, 'size' | 'text'>): Promise<ImportReady | ImportRefused> {

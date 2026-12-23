@@ -11,7 +11,12 @@ const session = (page: Page) => page.locator('app-session');
 const refusal = (page: Page) => session(page).getByRole('alert');
 const question = (page: Page) => session(page).locator('.save-question .modal');
 const metal = (page: Page) => page.locator('ph-resources .resource-amount').first();
-const stored = (page: Page) => page.evaluate(() => Object.values({ ...localStorage }));
+const stored = (page: Page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('phlame:'))
+      .map((key) => localStorage.getItem(key)),
+  );
 
 /** for the reviewer: attached to the test in the playwright-report artifact */
 async function picture(page: Page, testInfo: TestInfo, name: string) {
@@ -148,9 +153,10 @@ test('a good file is a way out of a broken save, in German too', async ({ page }
   const id = (await empire(page).getAttribute('id'))!;
   await openSession(page);
   const { text } = await exportSave(page);
+  // under the lock: after the look the page takes at the save once it has started
   const spoil = () => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
-    localStorage.setItem(key, '{"version":1}');
+    return navigator.locks.request(key, () => localStorage.setItem(key, '{"version":1}'));
   };
   await page.evaluate(spoil);
   await page.reload();

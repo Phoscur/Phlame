@@ -54,23 +54,21 @@ export class TickSliderElement extends HTMLElement {
 
     const range = this.getElementsByClassName('tickRange')[0] as HTMLInputElement;
 
-    const updateMin = () => {
+    const frontierOfAllOrders = () => (empire.revision, empire.frontier);
+    const updateLimits = () => {
       // timewarping backwards stops at the observed frontier (ADR 0020) - the server
       // refuses anything earlier, so the slider does not offer it
-      range.min = `${empire.frontier}`;
-      if (Number(range.value) < Number(range.min)) {
-        range.value = range.min;
-        if (this.onHold) {
-          zeit.hold(Number(range.value));
-        }
-      }
+      const frontier = frontierOfAllOrders();
+      range.min = `${frontier}`;
+      if (this.onHold && zeit.tick < frontier) zeit.hold(frontier);
+      const present = this.onHold ? Number(range.max) : zeit.tick;
+      range.max = `${Math.max(present, frontier)}`;
     };
 
-    updateMin();
-    range.max = `${zeit.tick}`;
+    updateLimits();
 
     range.oninput = (event: Event) => {
-      updateMin();
+      updateLimits();
       const target = event.target as HTMLInputElement;
       zeit.hold(Number(target.value));
       this.onHold = true;
@@ -79,17 +77,18 @@ export class TickSliderElement extends HTMLElement {
 
     const playPause = this.getElementsByClassName('playPause')[0] as HTMLButtonElement;
     playPause.onclick = () => {
-      if (zeit.running) zeit.stop();
-      else {
+      if (zeit.running) {
+        zeit.stop();
+        this.onHold = true;
+      } else {
         zeit.start();
         this.onHold = false;
       }
     };
 
     const destroyTick = zeit.effect(() => {
-      updateMin();
+      updateLimits();
       setTick(zeit.tick);
-      if (!this.onHold) range.max = `${zeit.tick}`;
       range.value = `${zeit.tick}`;
       logger.trace('TICKer', zeit.tick);
     });

@@ -96,6 +96,19 @@ export class Zeitgeber implements Zeit {
     return (this.iteration - this.currentTime) / this.msPerTick;
   }
 
+  /**
+   * What the clock says right now on the timeline whose tick 0 is the epoch,
+   * whether the loop runs, holds or never started (bypassing Signals)
+   */
+  get sinceEpoch(): Zeit {
+    const tick = this.ticksBetween(0, this.timeSource());
+    return { tick, timeMS: tick * this.msPerTick };
+  }
+
+  private ticksBetween(from: number, to: number): number {
+    return Math.floor((to - from) / this.msPerTick);
+  }
+
   get running() {
     return !!this.timeoutId;
   }
@@ -103,8 +116,7 @@ export class Zeitgeber implements Zeit {
   private timeloop() {
     const now = this.timeSource();
     this.zeitgeist.iteration.set(now);
-    const diff = now - this.currentTime;
-    const ticks = Math.floor(diff / this.msPerTick);
+    const ticks = this.ticksBetween(this.currentTime, now);
     this.currentTime += ticks * this.msPerTick;
     this.zeitgeist.timeMS.set(this.currentTime);
     this.currentTick += ticks;

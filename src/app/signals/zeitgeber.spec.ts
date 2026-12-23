@@ -38,6 +38,16 @@ function fakeZeit(msPerTick = 10, startTime = 1714304619612) {
 }
 
 describe('Zeitgeber', () => {
+  it('tells the tick since the epoch before it starts and while it holds', async () => {
+    const { zeit, elapse } = fakeZeit(10, 1005);
+    expect(zeit.sinceEpoch).toEqual({ tick: 100, timeMS: 1000 });
+    zeit.start(1000, 100);
+    zeit.hold(3);
+    await elapse(20);
+    expect(zeit.tick).toBe(3);
+    expect(zeit.sinceEpoch).toEqual({ tick: 102, timeMS: 1020 });
+  });
+
   it('should count', async () => {
     const ms = 10;
     const { zeit, elapse } = fakeZeit(ms);
