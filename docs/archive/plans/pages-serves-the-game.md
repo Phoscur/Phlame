@@ -1,6 +1,7 @@
 ---
-status: open
+status: landed
 opened: 2026-12-19
+closed: 2026-12-23
 priority: P2
 writable:
   - .github/workflows/pages.yml
@@ -22,7 +23,7 @@ Phlame is public and AGPL, and nobody can play it without cloning it and startin
 repository has no Pages site (the API answered 404 on 2026-12-19) and no homepage link.
 
 A fork is also the 2.0 idea of a universe of its own: the rules are data, and their hash is the
-universe's identity ([ADR 0011](../decisions/0011-universe-rules-hash.md)). A fork that cannot be
+universe's identity ([ADR 0011](../../decisions/0011-universe-rules-hash.md)). A fork that cannot be
 opened in a browser is no universe yet.
 
 ## Decisions
@@ -48,7 +49,7 @@ opened in a browser is no universe yet.
 
 ## Acceptance
 
-- [ ] The workflow's run on `main` is green, and the published address starts a new game: the
+- [x] The workflow's run on `main` is green, and the published address starts a new game: the
       address and the run are in the Outcome.
 - [x] A red static e2e stops the deploy, shown once on a branch.
 - [x] The workflow file names no owner and no repository.
@@ -57,13 +58,12 @@ The maintainer turns Pages on once, under Settings, Pages, Source: GitHub Action
 
 ## Outcome
 
-Built, not yet live. **What is left**, all of it after the merge:
+Live since 2026-12-23: <https://phoscur.github.io/Phlame/> starts a new game, and
+[this run](https://github.com/Phoscur/Phlame/actions/runs/51345067804) on `main` put it there.
+`/catalog.html` beside it answers too.
 
-1. The maintainer sets Settings, Pages, Source to GitHub Actions. Until then the deploy job on
-   `main` is red. Switched on later, the "Pages" workflow is run once by hand on `main`.
-2. Somebody opens <https://phoscur.github.io/Phlame/> and starts a new game.
-3. The address and the run go in here, the first box and the PLAN.md box are ticked, and the
-   ticket moves to the archive.
+The first setting was "Deploy from a branch", which showed the README as a page in place of the
+game. Source has to be GitHub Actions, in a fork as well.
 
 What is there now: `.github/workflows/pages.yml` plays the static game in three browsers and
 uploads that same `dist/static`, without a second build. Pull requests play it too, without the

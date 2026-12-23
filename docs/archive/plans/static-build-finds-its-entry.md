@@ -56,7 +56,7 @@ PLAN.md carries it as an open Toolchain item. Every step towards static hosting
 **Out:**
 
 - Playing without a server: [browser-keeps-the-save](browser-keeps-the-save.md).
-- Publishing the result: [pages-serves-the-game](../../plans/pages-serves-the-game.md).
+- Publishing the result: [pages-serves-the-game](pages-serves-the-game.md).
 
 ## Acceptance
 
@@ -91,4 +91,4 @@ which finds nothing (every reference starts with `/Phlame/`, the planet image as
 development server.
 
 Left: the base is a CLI flag (`vp build --base /Phlame/`); publishing picks it up in
-[pages-serves-the-game](../../plans/pages-serves-the-game.md).
+[pages-serves-the-game](pages-serves-the-game.md).
