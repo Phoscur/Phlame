@@ -114,6 +114,8 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [x] `npm run build` works and CI runs it, under a sub-path too (2026-12-22)
       ([ticket](docs/archive/plans/static-build-finds-its-entry.md))
+- [ ] The build queue's e2e passes on its first try, in Chromium too
+      ([ticket](docs/plans/build-spec-passes-first-try.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 
@@ -419,13 +421,40 @@ Nothing is scarce, so nothing has to be weighed. Energy decides the rest: the se
 same metal mine as the first and gets a third of its yield. Liquid earns +10 a tick and buys
 nothing yet.
 
-- [ ] Count what an economy produced, and let that decide a match. The trial compared stocks. Open:
-      whether metal, crystal and liquid weigh the same.
-- [ ] Next trial: a small start (about 500 of each) and longer build lists, short against long
-      again. Only then can investing late beat investing early.
-- [ ] Test the strategies before building them: let a program play every short build list against
-      every other. A rule is good when no list beats all the others; today's rules are expected to
-      fail this, since the sides do not affect each other.
+Third trial, 2026-12-23: `npm run strategies` searches for the best list instead of comparing
+three, and the engine replays every list it reports. The goal is what the economy produced, all
+resources alike. M metal, C crystal, L liquid, S solar. The last three columns judge one list at
+all three ends, as a share of the best possible there. A list judged after its own end plays on as
+well as it can.
+
+| start       | best for  | build list                    | at 50 | at 200 | at 1000 |
+| ----------- | --------- | ----------------------------- | ----- | ------ | ------- |
+| 500 of each | tick 50   | MSMSMSC                       | 100%  | 99.0%  | 99.9%   |
+| 500 of each | tick 200  | MSMSMMSMSMSCCCC               | 99.2% | 100%   | 99.7%   |
+| 500 of each | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLLL | 99.2% | 98.0%  | 100%    |
+| nothing     | tick 50   | MSMSML                        | 100%  | 92.8%  | 98.6%   |
+| nothing     | tick 200  | MSMSMMSMSMSCCCL               | 100%  | 100%   | 99.0%   |
+| nothing     | tick 1000 | MSMSMMSMSMSCCMSCMSCCMSCCSLLL  | 100%  | 98.9%  | 100%    |
+
+- **One opening wins everywhere**: metal and solar in turn, crystal later, liquid last.
+- **An end nobody knows does not make a strategy yet.** Guessing it wrong costs up to 2 percent
+  from 500 of each, and up to 7 from nothing. Whoever played for the wrong end recovers nearly all of it later.
+- **500 of each is not scarce.** The same three lists win from 10000 of each. A planet builds one
+  thing at a time, so what limits it is build time, not resources.
+- **Weighing the resources moves the opening, not the picture.** With crystal at 1.5 and liquid at
+  3, solar comes first and crystal earlier, and the wrong end costs at most 6 percent.
+
+The search keeps the few richest ways to reach the same levels. For the plain sum 1, 4 and 16 of
+them find the same lists up to tick 200. With weights, a wider search still finds up to 1 percent
+more, so those numbers are approximate.
+
+- [x] Test the strategies before building them (2026-12-23): `tools/kit/strategies.ts`. A rule is
+      good when no list beats all the others. Today's rules fail this, as expected.
+- [ ] Count what an economy produced, and let that decide a match. The search does; a match still
+      compares stocks. Open: whether metal, crystal and liquid weigh the same.
+- [ ] Next trial: change one rule at a time and search again. Candidates: shorter build times, so
+      that resources are what runs out; officers, where one pick rules out the others. A candidate
+      is worth building when two different lists each win somewhere by a clear margin.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
