@@ -5,18 +5,18 @@ import {
   SessionCorruptError,
   type PhlameSave,
 } from '../save-store';
-import { fromGenesis, genesisFor, phormulae } from './engine';
+import { phormulae, universe } from './engine';
 import { HandoverInMemory } from './fixtures/handover-in-memory';
 import { BrowserSaveStore } from './save-store.browser';
 
 function aSave(): PhlameSave {
-  const genesis = genesisFor('E-AAAAAAAA', ['P-AAAAAAAA'], 7);
+  const genesis = universe.genesis('E-AAAAAAAA', ['P-AAAAAAAA'], 7);
   return {
     version: 2,
     universe: phormulae.phingerprint,
     genesis,
     settings: { timewarp: false },
-    empire: fromGenesis(genesis).toJSON(),
+    empire: universe.birth(genesis).toJSON(),
   };
 }
 

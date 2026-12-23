@@ -17,15 +17,8 @@ import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
 import { empireID, generateID, phlameID } from './ids';
-import { phormulae } from './phelopments';
-import {
-  EmpireService,
-  emptyEmpire,
-  fromGenesis,
-  genesisFor,
-  type OrderCommand,
-  type OrderPort,
-} from './services';
+import { EmpireService, type OrderCommand, type OrderPort } from './services';
+import { emptyEmpire, universe } from './universe';
 
 /** a browser holds one save per game; the id is the store's key, not a secret */
 export const BROWSER_SID = 'current';
@@ -232,15 +225,9 @@ export class BrowserSession implements OrderPort, SaveFiles {
 
   async #birth(tick: number): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
     const stem = generateID();
-    const genesis = genesisFor(empireID(stem), [phlameID(stem)], tick);
-    const empire = fromGenesis(genesis);
-    const save: PhlameSave = {
-      version: 2,
-      universe: phormulae.phingerprint,
-      genesis,
-      settings: { timewarp: false },
-      empire: empire.toJSON(),
-    };
+    const genesis = universe.genesis(empireID(stem), [phlameID(stem)], tick);
+    const empire = universe.birth(genesis);
+    const save = universe.save(genesis, { timewarp: false }, empire);
     await this.#saves().save(BROWSER_SID, save);
     return { save, empire };
   }
@@ -248,7 +235,7 @@ export class BrowserSession implements OrderPort, SaveFiles {
   /** @throws NotFoundError | SessionCorruptError | SaveSchemaError, see save-store.ts */
   async #load(): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
     const save = await this.#saves().load(BROWSER_SID);
-    if (save.universe !== phormulae.phingerprint) {
+    if (!universe.owns(save)) {
       throw new SessionCorruptError(`The stored save is from another universe: ${save.universe}`);
     }
     if (!save.empire.entities.length) {

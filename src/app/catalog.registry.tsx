@@ -14,7 +14,7 @@ import {
 } from './icons.svg';
 import { planetToJSX } from './planet.element';
 import { resourceRenderMap, resourcesToJSX } from './resources.element';
-import { fromGenesis, genesisFor } from './engine/services';
+import { emptyEmpire } from './engine/universe';
 import { phelopments, phormulae, type PhelopmentIdentifier } from './engine/phelopments';
 import {
   CrystallineResource,
@@ -106,7 +106,7 @@ function withQueue(planet: PhlameEntity, grades: readonly PhelopmentIdentifier[]
   return planet;
 }
 
-const freshEmpire = () => fromGenesis(genesisFor('catalog', ['catalog-planet'], fixtureTick));
+const freshEmpire = () => emptyEmpire('catalog', 'catalog-planet', fixtureTick);
 
 const planets = {
   fresh: () => freshEmpire().entities[0],

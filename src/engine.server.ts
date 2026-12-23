@@ -5,7 +5,7 @@ import { ConsoleDebug, Debug } from './app/debug.element';
 import { Data, fileSaveStore, NanoID } from './data.server';
 import { SAVE_STORE, SessionCorruptError } from './save-store';
 import { empireID, generateID, phlameID } from './app/engine/ids';
-import { EmpireEntity, EmpireService, fromGenesis, genesisFor, phormulae } from './app/engine';
+import { EmpireEntity, EmpireService, universe } from './app/engine';
 
 type SID = NanoID;
 
@@ -98,7 +98,7 @@ export class EngineService {
     // the store refuses anything but a v2 save (a v1 file has no genesis, its birth tick is
     // unrecoverable - ADR 0011 lets pre-1.0 saves break); the universe is the engine's call
     const save = await this.#saves().load(sid);
-    if (save.universe !== phormulae.phingerprint) {
+    if (!universe.owns(save)) {
       throw new SessionCorruptError(`Session ${sid} is not a v2 save for this universe`);
     }
     logger.log('Loading session:', sid);
@@ -107,11 +107,8 @@ export class EngineService {
     // dev/test only: prove the snapshot IS the replay of its log from genesis (M0 invariant,
     // ADR 0012). Production skips it - the middleware loads per request and a full replay per
     // hit does not scale (log compaction comes later).
-    if (!this.#environment.startsWith('prod')) {
-      const replayed = fromGenesis(save.genesis).applyLog(save.empire.log, empire.lastTick);
-      if (JSON.stringify(replayed.toJSON()) !== JSON.stringify(empire.toJSON())) {
-        throw new SessionCorruptError(`Session ${sid}: replay mismatch`);
-      }
+    if (!this.#environment.startsWith('prod') && !universe.prove(save.genesis, empire).ok) {
+      throw new SessionCorruptError(`Session ${sid}: replay mismatch`);
     }
     return empire;
   }
@@ -151,20 +148,14 @@ export class EngineService {
     if (!meta) {
       throw new Error(`Cannot save session ${sid}: not loaded or generated`);
     }
-    await this.#saves().save(sid, {
-      version: 2,
-      universe: phormulae.phingerprint,
-      genesis: meta.genesis,
-      settings: meta.settings,
-      empire: empire.toJSON(),
-    });
+    await this.#saves().save(sid, universe.save(meta.genesis, meta.settings, empire));
     this.#logger().log(this.time.timeMS, 'Saved session:', sid);
   }
 
   createSession(sid: string, eid: string, pid: string, tick?: number): Session {
     // deterministic birth (ADR 0012): the genesis derives the empire, both persisted together
-    const genesis = genesisFor(eid, [pid], tick);
-    const empire = fromGenesis(genesis);
+    const genesis = universe.genesis(eid, [pid], tick);
+    const empire = universe.birth(genesis);
     return {
       sid,
       genesis,

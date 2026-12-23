@@ -27,7 +27,8 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │       │                   state, from catalog.registry.tsx (docs/styleguide.md)
 │       ├── engine/      <- game config + services bridging @phlame/engine into the app:
 │       │                   resources.ts (resource types), phelopments.ts (phelopment defs/lookups),
-│       │                   factory.ts (JSON -> entities), services.ts (EmpireService, EconomyService,
+│       │                   factory.ts (JSON -> entities), universe.ts (the game's Universe),
+│       │                   services.ts (EmpireService, EconomyService,
 │       │                   OrderPort), session.ts (BrowserSession, the static build's EngineService)
 │       ├── signals/     <- zeitgeber.ts: the Zeitgeber (game-tick clock, Signal-based)
 │       ├── tick/        <- clock/tick/percent/slider elements (Zeit debugging UI)

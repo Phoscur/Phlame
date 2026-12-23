@@ -4,7 +4,7 @@ import { createActionsRoute } from './actions';
 import type { EmpireEnv } from './empire.middleware';
 import { ActionTypes } from '@phlame/engine';
 import type { EngineService } from './engine.server';
-import { emptyEmpire } from './app/engine/services';
+import { emptyEmpire } from './app/engine/universe';
 
 // the route runs behind empireMiddleware, which stashes the session's empire on the
 // context (see empire.middleware.ts) - fake that here

@@ -51,8 +51,8 @@ Small decisions that get expensive to change once actions & persistence formats 
       `LogEntryJSON` (`{ seq, tick, type, concerns: ID[], payload }`, total order
       `(tick, seq)`), `ConsequenceJSON` (the ADR 0018 echo), `EmpireLogJSON` carrying the
       universe Phingerprint. Types now; the empire-log implementation fills them at M1.
-- [x] Genesis defined — `genesisFor`/`fromGenesis` in `src/app/engine/services.ts`
-      (2026-07): deterministic birth under the current Phormulae, Phingerprint-guarded;
+- [x] Genesis defined — `Universe.genesis`/`Universe.birth` in the engine ([ADR 0021](docs/decisions/0021-engine-knows-the-universe.md);
+      since 2026-07): deterministic birth under the current Phormulae, Phingerprint-guarded;
       `seed` reserved in the schema for future env derivations (Economy seed TODO).
 - [x] Standing invariant test — `src/app/engine/replay.spec.ts` (2026-07):
       same genesis + same actions ⇒ same state for any tick split (incl. 100×1, through
@@ -262,7 +262,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         `SessionSave` and `PersistedSession`; `actions` IS `empire.log`, the snapshot
         stays (O(1) load, open builds are state, ADR 0018) and is verifiable instead of
         trusted. No save-level tick — entities carry theirs, global time stays
-        `zeit.json`. Sessions are born through `genesisFor` + `fromGenesis`, genesis +
+        `zeit.json`. Sessions are born through `universe.genesis` + `universe.birth`, genesis +
         settings are captured per sid at load/birth, and **dev/test verify every loaded
         session against its replay** (`replay mismatch` → 401). **No v1 migration**: the
         birth tick is not recoverable (`zeit` in a v1 save was the last save time) — old
@@ -284,12 +284,12 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         in `EngineService` grows for the process lifetime, both fine until then.
   - [ ] P3a — genesis reaches the client (`empire-ctx` attribute, kept with the first
         snapshot like the frontier): `EmpireService.verify()` in the browser, and the
-        **truthful scrubber** — on `hold(T)` render `fromGenesis(genesis).applyLog(log
+        **truthful scrubber** — on `hold(T)` render `universe.birth(genesis).applyLog(log
     ≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
         order floor stays the frontier (grade buttons disabled below it, not clamped).
   - [ ] P3b — the genesis extension as gameplay (single-player only, ADR 0020):
         ordering below the frontier with the timewarp setting on is a **rebase**,
-        two-phase — precalculate `fromGenesis(genesis).applyLog([...log, entry])`
+        two-phase — precalculate `universe.birth(genesis).applyLog([...log, entry])`
         on the client, show the diff (every echo that moves, resources that vanish),
         accept explicitly, then the server re-derives the same state (deterministic,
         no snapshot transfer). The prerequisite landed 2026-12: a cancel is a log
@@ -317,7 +317,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         god mode (`GameSession.rebase`). Debt paid on the way: `Empire.seq` numbered
         from the last row, duplicate seqs after a rebase. Left knowingly: the held
         label shows the present economy — the truthful scrubber
-        (`fromGenesis(g).applyLog(log, t)`) needs the genesis client-side (persistence
+        (`universe.birth(g).applyLog(log, t)`) needs the genesis client-side (persistence
         v2), and old sessions that used the genesis toggle will fail replay then.
 - [ ] UI: queue display, cancel, time-remaining (Zeitgeber `passed` helps).
       Queue capacity is ruled by `Phormulae.queueSlots` (a `constant` Phormula, 2026-07;

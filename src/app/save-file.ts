@@ -1,7 +1,6 @@
 import { parseSave, type PhlameSave } from '../save-store';
 import type { EngineFactory } from './engine/factory';
-import { phormulae } from './engine/phelopments';
-import { fromGenesis } from './engine/services';
+import { universe } from './engine/universe';
 
 /** a save as it leaves the browser */
 export interface SaveFile {
@@ -91,9 +90,12 @@ function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
  */
 export function proveSave(text: string, engine: EngineFactory, now: number): PhlameSave {
   const save = refusedAs('shape', () => parseSave(JSON.parse(text), 'file'));
-  for (const universe of [save.universe, save.genesis.universe]) {
-    if (universe !== phormulae.phingerprint) {
-      throw new SaveFileError({ refused: 'universe' }, `The save is from universe ${universe}`);
+  for (const claimed of [save, save.genesis]) {
+    if (!universe.owns(claimed)) {
+      throw new SaveFileError(
+        { refused: 'universe' },
+        `The save is from universe ${claimed.universe}`,
+      );
     }
   }
 
@@ -107,11 +109,10 @@ export function proveSave(text: string, engine: EngineFactory, now: number): Phl
   if (!isNumberedInOrder(save.empire.log)) {
     throw new SaveFileError({ refused: 'replay' }, 'The log is not numbered in order');
   }
-  const replayed = refusedAs('replay', () =>
-    fromGenesis(save.genesis).applyLog(save.empire.log, tick),
+  const { ok, actual, replayed } = refusedAs('replay', () =>
+    universe.prove(save.genesis, snapshot),
   );
-  const proven = JSON.stringify(replayed);
-  if (proven !== JSON.stringify(snapshot)) {
+  if (!ok) {
     throw new SaveFileError({ refused: 'replay' }, 'The replay does not match the snapshot');
   }
 
@@ -123,5 +124,5 @@ export function proveSave(text: string, engine: EngineFactory, now: number): Phl
     );
   }
   refusedAs('replay', () => replayed.update(now));
-  return { ...save, empire: JSON.parse(proven) as PhlameSave['empire'] };
+  return { ...save, empire: JSON.parse(actual) as PhlameSave['empire'] };
 }

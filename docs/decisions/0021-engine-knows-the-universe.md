@@ -1,0 +1,38 @@
+# 0021 — The engine knows the universe, the app says which one
+
+Status: accepted (2026-12; implemented the same day)
+
+## Context
+
+A save is `genesis + log + snapshot` under a Phingerprint (ADR 0011/0012), and three programs
+handle saves: the server, the static game in the browser, and the kit behind the console and the
+MCP server. The engine only had the types. So each program wrote down for itself how a genesis is
+made, which fields a save has, when a save belongs to the current rules, and how a snapshot is
+compared with the replay of its log. The Phingerprint comparison stood in five files, the save
+literal and the replay check in three each.
+
+What kept this out of the engine was ADR 0014: a birth needs a starting stock and starting
+phelopments, and those are Phlame's concrete types.
+
+## Decision
+
+- `Universe` in `engine/src/lib/Universe.ts` holds the Phormulae and what a newborn planet starts
+  with. Every question that needs only these two is answered there: `genesis`, `birth`, `save`,
+  `owns`, `prove`.
+- The app creates the one universe it plays in (`src/app/engine/universe.ts`) and hands its
+  resources and phelopments in. The engine keeps knowing none of them, and another rule set is just
+  another `Universe`: the strategy search plays its faster rules that way.
+- The newborn state is not part of the Phingerprint. It was not before, and hashing it now would
+  give every stored save a foreign universe. Whoever changes the starting stock breaks the replay of
+  every existing save without the Phingerprint saying so.
+- The engine answers, the caller judges: `owns` and `prove` return what they found. Which error
+  follows, and whether production proves at all, stays with the server, the browser and the kit.
+- Reviving entities from JSON stays the app's job (`EngineFactory`), as do clocks, stores and
+  schemas.
+
+## Consequences
+
+- A change to the save format or to the proof has one place.
+- `prove` replays the whole log. The server still skips it in production for that reason.
+- If the starting stock ever has to change, it needs a home in the genesis or in the Phingerprint
+  first.

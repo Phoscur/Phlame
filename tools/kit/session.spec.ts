@@ -110,6 +110,20 @@ describe('GameSession (console/MCP kit)', () => {
     expect(session.replayCheck().ok).toBe(true);
   });
 
+  it('refuses an order from the future before it touches the empire', () => {
+    const session = GameSession.create('Future', undefined, 1000);
+    const slots = session.planet().queueSlots;
+    for (let i = 0; i < slots; i++) session.grade('mine-metallic', 'up');
+    const before = JSON.stringify(session);
+
+    expect(() => session.grade('mine-metallic', 'up', undefined, 1001)).toThrow(
+      'Cannot order at tick 1001: the session is at tick 1000',
+    );
+    expect(session.empire.lastTick).toBe(1000);
+    expect(JSON.stringify(session)).toBe(before);
+    expect(session.replayCheck().ok).toBe(true);
+  });
+
   it('timewarps a queue action into the past and maintains M0 invariant', () => {
     const session = GameSession.create('Timewarp');
     session.advance(10); // current tick is 10

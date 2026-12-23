@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Injector } from '@joist/di';
 import type { PhlameSave } from '../save-store';
 import { phormulae } from './engine/phelopments';
-import { fromGenesis } from './engine/services';
+import { universe } from './engine/universe';
 import { BROWSER_SID, BrowserSession } from './engine/session';
 import type { ImportReady, ImportRefused } from './save-file';
 import { BrowserSaveStore } from './save-store.browser';
@@ -113,7 +113,7 @@ describe('a save file', () => {
     expect(tick).toBe(BIRTH + 500);
 
     const { genesis, empire: left } = JSON.parse(text) as PhlameSave;
-    const stayed = fromGenesis(genesis).applyLog(left.log, tick);
+    const stayed = universe.birth(genesis).applyLog(left.log, tick);
     expect(JSON.stringify(empire.update(tick))).toBe(JSON.stringify(stayed));
   });
 
