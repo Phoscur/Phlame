@@ -137,15 +137,15 @@ export class AppElement extends HTMLElement {
       render(gameToJSX(i18n.translate, empire), this.game);
     });
 
-    // an order was given, here or in another tab
-    const destroyOrders = zeit.effect(() => {
+    // a command was given, here or in another tab
+    const destroyCommands = zeit.effect(() => {
       if (!this.#empire().revision) return;
       render(gameToJSX(this.#i18n().translate, this.#empire().current), this.game);
     });
     this.#cleanup = () => {
       destroyTick();
       destroyHold();
-      destroyOrders();
+      destroyCommands();
       this.removeEventListener('phlame:grade', this.#handleGrade);
       this.removeEventListener('phlame:cancel', this.#handleCancel);
     };

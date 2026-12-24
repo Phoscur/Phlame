@@ -17,12 +17,12 @@ const session = () => new Injector().inject(BrowserSession);
 const prove = (text: string) =>
   session().proveImport({ size: text.length, text: async () => text });
 
-/** plays a game with two orders and leaves with its file; the browser keeps nothing */
+/** plays a game with two commands and leaves with its file; the browser keeps nothing */
 async function exportedGame(): Promise<string> {
   const played = session();
   const { empire } = await played.start();
   for (const id of ['A-1', 'A-2']) {
-    await played.order(empire.id, empire.entities[0].id, {
+    await played.command(empire.id, empire.entities[0].id, {
       type: 'update',
       payload: { id, phelopmentID: 'mine-metallic', grade: 'up' },
       at: BIRTH + 20,
@@ -60,8 +60,8 @@ describe('a save file', () => {
     const replaced = JSON.parse(stored()!) as PhlameSave;
 
     const proof = (await prove(text)) as ImportReady;
-    expect(proof.imported).toEqual({ empire: left.empire.id, orders: 2, tick: BIRTH + 20 });
-    expect(proof.stored).toEqual({ empire: replaced.empire.id, orders: 0, tick: BIRTH + 20 });
+    expect(proof.imported).toEqual({ empire: left.empire.id, commands: 2, tick: BIRTH + 20 });
+    expect(proof.stored).toEqual({ empire: replaced.empire.id, commands: 0, tick: BIRTH + 20 });
     expect(JSON.parse(stored()!)).toEqual(replaced);
 
     await proof.accept();
@@ -74,7 +74,7 @@ describe('a save file', () => {
     const other = session();
     const { empire } = await other.start();
     const asked = (await prove(text)) as ImportReady;
-    await other.order(empire.id, empire.entities[0].id, {
+    await other.command(empire.id, empire.entities[0].id, {
       type: 'update',
       payload: { id: 'A-NEW', phelopmentID: 'mine-metallic', grade: 'up' },
       at: BIRTH + 20,
@@ -83,7 +83,7 @@ describe('a save file', () => {
 
     const again = (await asked.accept())!;
     expect(stored()).toBe(progress);
-    expect(again.stored).toEqual({ empire: empire.id, orders: 1, tick: BIRTH + 20 });
+    expect(again.stored).toEqual({ empire: empire.id, commands: 1, tick: BIRTH + 20 });
     expect(again.imported).toEqual(asked.imported);
 
     expect(await again.accept()).toBeNull();
@@ -160,12 +160,12 @@ describe('a save file', () => {
       (text) => edited(text, (save) => (save.empire.entities[0].stock.resources[0].amount += 1)),
     ],
     [
-      'whose log lost an order',
+      'whose log lost a command',
       { refused: 'replay' },
       (text) => edited(text, (save) => save.empire.log.pop()),
     ],
     [
-      'whose log numbers two orders the same',
+      'whose log numbers two commands the same',
       { refused: 'replay' },
       (text) => edited(text, (save) => (save.empire.log[1].seq = save.empire.log[0].seq)),
     ],

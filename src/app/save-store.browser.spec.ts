@@ -145,7 +145,7 @@ describe('a tab whose localStorage lags behind the other tabs', () => {
     expect(await handover.latest(store.keyOf('mine'))).toMatchObject({ revision: 2 });
   });
 
-  it('counts an order as stored although its revision finds no room', async () => {
+  it('counts a command as stored although its revision finds no room', async () => {
     const setItem = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
       this: Storage,

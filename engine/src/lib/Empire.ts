@@ -3,7 +3,7 @@ import type { PhelopmentIdentifier } from './Phelopment';
 import { Phlame, PhlameJSON } from './Phlame';
 import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
-import { type OrderCommand, TickObserved } from './Order';
+import { type Command, TickObserved } from './Command';
 
 export interface EmpireJSON<
   ResourceType extends ResourceIdentifier,
@@ -66,11 +66,11 @@ export class Empire<
   }
 
   /**
-   * Take a player's order for one of the planets. Nothing is ordered ahead of `now`: whoever
+   * Take a player's command for one of the planets. Nothing is ordered ahead of `now`: whoever
    * asks may run on a clock of their own (ADR 0012).
-   * @throws OrderRefused when the rules say no
+   * @throws CommandRefused when the rules say no
    */
-  order(planetId: ID, command: OrderCommand, now: TimeUnit): LogEntryJSON {
+  command(planetId: ID, command: Command, now: TimeUnit): LogEntryJSON {
     const planet = this.entity(planetId);
     const at = Math.min(command.at ?? now, now);
     return command.type === 'cancel'
@@ -174,7 +174,7 @@ export class Empire<
   /**
    * The present empire if `entry` had been ordered back at its tick. An empire cannot go back, so
    * `earlier`, a state of this one from before that tick, plays everything again and is the result.
-   * Not a way to order: `enqueue` refuses the past. It shows what a trusted log already holds
+   * Not a way to command: `enqueue` refuses the past. It shows what a trusted log already holds
    * (the client) or tries a different past (the sandbox), see ADR 0020.
    * @throws TickObserved when the entry lies before the earlier state itself
    */

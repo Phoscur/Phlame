@@ -40,7 +40,7 @@ test('slider and server clamp backdating to the observed frontier', async ({ pag
   await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
   const born = await frontier(page);
 
-  // an order at the present lands on the server's tick (the fake clock runs ahead, the
+  // a command at the present lands on the server's tick (the fake clock runs ahead, the
   // server clamps) - the frontier moves there: birth, or a tick later if real time crossed
   // a tick boundary since the page loaded (firefox is slow enough for that)
   await page.getByRole('button', { name: 'Upgrade' }).first().click();

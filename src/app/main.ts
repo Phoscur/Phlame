@@ -3,7 +3,7 @@ import { DOMInjector } from '@joist/di';
 import { App } from './app.element';
 import { ConsoleDebug, Debug } from './debug.element';
 import { defineElements } from './elements';
-import { ORDER_PORT } from './engine/services';
+import { COMMAND_PORT } from './engine/services';
 import { defaultLang, type Language, languages, useTranslations } from './i18n';
 import { LOGOUT, SAVE_FILES } from './session.element';
 
@@ -19,7 +19,7 @@ function languageFromCookie(): Language {
 async function serveFromBrowser(app: DOMInjector) {
   const { BrowserSession } = await import('./engine/session');
   const session = app.inject(BrowserSession);
-  app.providers.set(ORDER_PORT, { value: session });
+  app.providers.set(COMMAND_PORT, { value: session });
   app.providers.set(SAVE_FILES, { value: session });
   app.providers.set(LOGOUT, {
     value: async () => {

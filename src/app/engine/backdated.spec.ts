@@ -17,46 +17,46 @@ let trusted: EmpireEntity;
 /** the empire on the page: loaded from the trusted one, then moved along with the clock */
 let shown: EmpireService;
 
-const order = (id: string, at: number): LogEntryJSON => trusted.order('P', build(id, at), NOW);
+const command = (id: string, at: number): LogEntryJSON => trusted.command('P', build(id, at), NOW);
 const present = () => JSON.stringify(universe.birth(genesis).applyLog(trusted.log, NOW));
 
 beforeEach(() => {
   trusted = universe.birth(genesis);
-  order('before', LOADED);
+  command('before', LOADED);
   shown = new Injector().inject(EmpireService);
   shown.setupFromJSON(JSON.parse(JSON.stringify(trusted)));
   shown.current.update(NOW);
 });
 
-describe('an order given into the unobserved window', () => {
+describe('a command given into the unobserved window', () => {
   it('shows on the page as if it had been there all along', () => {
-    shown.follow([order('late', LOADED + 5)]);
+    shown.follow([command('late', LOADED + 5)]);
 
     expect(JSON.stringify(shown.current)).toBe(present());
     expect(shown.getEntity('P').upcoming).toHaveLength(0);
     expect(shown.getEntity('P')).toBe(shown.current.entities[0]);
   });
 
-  it('keeps the orders given since the page was loaded', () => {
-    shown.follow([order('first', LOADED + 5)]);
-    shown.follow([order('second', LOADED + 5), order('third', LOADED + 20)]);
-    shown.follow([order('now', NOW)]);
+  it('keeps the commands given since the page was loaded', () => {
+    shown.follow([command('first', LOADED + 5)]);
+    shown.follow([command('second', LOADED + 5), command('third', LOADED + 20)]);
+    shown.follow([command('now', NOW)]);
 
     expect(shown.current.log).toEqual(trusted.log);
     expect(JSON.stringify(shown.current)).toBe(present());
   });
 
   it('survives a page that revives the empire from its present state', () => {
-    shown.follow([order('first', LOADED + 5)]);
+    shown.follow([command('first', LOADED + 5)]);
     shown.setupFromJSON(JSON.parse(JSON.stringify(shown.current)));
-    shown.follow([order('second', LOADED + 7)]);
+    shown.follow([command('second', LOADED + 7)]);
 
     expect(JSON.stringify(shown.current)).toBe(present());
   });
 
-  it('moves the frontier from the loaded snapshot to the last order', () => {
+  it('moves the frontier from the loaded snapshot to the last command', () => {
     expect(shown.frontier).toBe(LOADED);
-    shown.follow([order('late', LOADED + 5)]);
+    shown.follow([command('late', LOADED + 5)]);
     expect(shown.frontier).toBe(LOADED + 5);
     shown.setupFromJSON(JSON.parse(JSON.stringify(shown.current)));
     expect(shown.frontier).toBe(LOADED + 5);

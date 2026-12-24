@@ -286,7 +286,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         snapshot like the frontier): `EmpireService.verify()` in the browser, and the
         **truthful scrubber** — on `hold(T)` render `universe.birth(genesis).applyLog(log
     ≤ T, T)` as a view, `current` untouched; scrubber floor = `genesis.tick`,
-        order floor stays the frontier (grade buttons disabled below it, not clamped).
+        command floor stays the frontier (grade buttons disabled below it, not clamped).
   - [ ] P3b — the genesis extension as gameplay (single-player only, ADR 0020):
         ordering below the frontier with the timewarp setting on is a **rebase**,
         two-phase — precalculate `universe.birth(genesis).applyLog([...log, entry])`
@@ -309,10 +309,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         `cancelled` echo, started or unknown actions are refused with 409
         (refunds stay M2). ([ticket](docs/archive/plans/cancel-is-a-log-entry.md))
   - [x] Timewarp v1 (2026-09, [ADR 0020](docs/decisions/0020-timewarp-unobserved-window.md)):
-        the slider backdates orders into the unobserved window above the empire's
+        the slider backdates commands into the unobserved window above the empire's
         `lastTick` (`Empire.enqueue` refuses anything below, the route clamps to the
         server's tick, 409 on refusal); the client rebuilds from the loaded snapshot +
-        log so a backdated order shows its true state (e2e `timewarp.spec`). The
+        log so a backdated command shows its true state (e2e `timewarp.spec`). The
         "Timewarp to Genesis" toggle is gone; the kit keeps the rebase as sandbox
         god mode (`GameSession.rebase`). Debt paid on the way: `Empire.seq` numbered
         from the last row, duplicate seqs after a rebase. Left knowingly: the held

@@ -192,7 +192,7 @@ describe('actionsRoute cancel', () => {
   let fakeEngine: EngineService;
   let app: ReturnType<typeof createApp>;
 
-  const order = (id: string) =>
+  const command = (id: string) =>
     empire.enqueue(
       ActionTypes.UPDATE,
       { id, phelopmentID: 'mine-metallic', grade: 'up' },
@@ -213,8 +213,8 @@ describe('actionsRoute cancel', () => {
       saveSession: vi.fn(),
     } as unknown as EngineService;
     app = createApp(fakeEngine, empire);
-    order('running');
-    order('waiting');
+    command('running');
+    command('waiting');
   });
 
   it('appends a cancel entry for a waiting build, and saves', async () => {

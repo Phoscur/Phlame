@@ -194,8 +194,8 @@ describe('Empire Entity', () => {
     expect(replayed.log).to.eql(live.log);
   });
 
-  describe('replayed with an order from before its present', () => {
-    const order = (empire: Empire<Resources, PhelopmentIdentifier>, id: string, at: number) =>
+  describe('replayed with a command from before its present', () => {
+    const command = (empire: Empire<Resources, PhelopmentIdentifier>, id: string, at: number) =>
       empire.enqueue(ActionTypes.UPDATE, { id, phelopmentID: 2, grade: 'up' }, empire.entities, at);
     const universe = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
       stock,
@@ -205,19 +205,19 @@ describe('Empire Entity', () => {
 
     function played() {
       const empire = birth();
-      order(empire, 'a', 12);
-      order(empire, 'b', 40);
+      command(empire, 'a', 12);
+      command(empire, 'b', 40);
       return empire.update(60);
     }
-    const late = { ...order(birth(), 'late', 20), seq: 2 };
+    const late = { ...command(birth(), 'late', 20), seq: 2 };
 
-    it('is the empire that had known the order all along', () => {
+    it('is the empire that had known the command all along', () => {
       const present = played();
       const before = JSON.stringify(present);
       const known = birth();
-      order(known, 'a', 12);
-      order(known, 'late', 20);
-      order(known, 'b', 40);
+      command(known, 'a', 12);
+      command(known, 'late', 20);
+      command(known, 'b', 40);
       known.update(60);
 
       const replayed = present.replayedWith(late, birth());
@@ -231,7 +231,7 @@ describe('Empire Entity', () => {
 
     it('is the same from any earlier state', () => {
       const later = birth();
-      order(later, 'a', 12);
+      command(later, 'a', 12);
       later.update(18);
       expect(JSON.stringify(played().replayedWith(late, later))).toBe(
         JSON.stringify(played().replayedWith(late, birth())),
@@ -246,7 +246,7 @@ describe('Empire Entity', () => {
 
     it('leaves ordering into the observed past refused', () => {
       const empire = played().replayedWith(late, birth());
-      expect(() => order(empire, 'again', 59)).toThrow('Cannot backdate');
+      expect(() => command(empire, 'again', 59)).toThrow('Cannot backdate');
     });
   });
 });

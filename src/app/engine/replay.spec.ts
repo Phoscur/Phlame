@@ -78,7 +78,7 @@ describe('replay invariant (M0)', () => {
     expect(replayed.echoes).toEqual(live.echoes);
   });
 
-  it('order, cancel, replay from genesis ≡ live play, any tick split', () => {
+  it('command, cancel, replay from genesis ≡ live play, any tick split', () => {
     const CANCEL_TICK = 2;
     const play = (split: number[]) => {
       const live = universe.birth(genesis());
