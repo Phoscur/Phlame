@@ -7,7 +7,61 @@ import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
 import { planetToJSX, type OpenDetails } from './planet.element';
+import { planetsToJSX } from './planets.element';
 import { stockToJSX } from './resources.element';
+import type { PhlameEntity } from './engine';
+
+interface PlanetProps {
+  t: I18n;
+  planet: PhlameEntity;
+  details: OpenDetails;
+}
+
+const stockOf = (t: I18n, planet: PhlameEntity) => (
+  <ph-resources>{stockToJSX(t, planet.productionTable, `stock-${planet.id}`)}</ph-resources>
+);
+
+const openedOn = (planet: PhlameEntity, details: OpenDetails) =>
+  details?.planetId === planet.id ? details.type : undefined;
+
+/** the page itself scrolls */
+const OnlyPlanet = ({ t, planet, details }: PlanetProps) => (
+  <ph-ctx id={planet.id} class="contents">
+    <header class="sticky top-0 z-30 order-first border-b border-rule bg-panel pl-12 @4xl:pr-12">
+      {stockOf(t, planet)}
+    </header>
+    <div class="order-last mx-auto w-full max-w-6xl p-3 @4xl:px-8 @4xl:py-5">
+      <ph-planet>
+        {planetToJSX(t, planet, { linked: true, opened: openedOn(planet, details) })}
+      </ph-planet>
+    </div>
+  </ph-ctx>
+);
+
+/** each column scrolls by itself, so that its stock stays at its top */
+const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: number }) => (
+  <ph-ctx
+    id={planet.id}
+    role="region"
+    aria-label={t('nav.planet.number', number)}
+    class="planet-column @container relative block snap-start overflow-y-auto border-rule @3xl:not-last:border-r"
+  >
+    <header
+      class={`${number === 1 ? 'in-data-fits:pl-12 lg:menu-open:pl-0' : ''} sticky top-0 z-30 border-b border-rule bg-panel`}
+    >
+      {stockOf(t, planet)}
+    </header>
+    <div class="mx-auto w-full max-w-6xl p-3 @4xl:px-8 @4xl:py-5">
+      <ph-planet>
+        {planetToJSX(t, planet, {
+          linked: number === 1,
+          number,
+          opened: openedOn(planet, details),
+        })}
+      </ph-planet>
+    </div>
+  </ph-ctx>
+);
 
 export const gameToJSX = (
   t: I18n,
@@ -21,23 +75,14 @@ export const gameToJSX = (
       entities={JSON.stringify(empire.toJSON().entities)}
       log={JSON.stringify(empire.toJSON().log)}
     >
-      {empire.entities.map((p, index) => (
-        <ph-ctx id={p.id} class="contents">
-          <header
-            class={`${index === 0 ? 'sticky top-0 z-30' : ''} order-first border-b border-rule bg-panel px-12 max-lg:pr-0`}
-          >
-            <ph-resources>{stockToJSX(t, p.productionTable, `stock-${p.id}`)}</ph-resources>
-          </header>
-          <div class="order-last mx-auto w-full max-w-6xl p-3 lg:px-8 lg:py-5">
-            <ph-planet>
-              {planetToJSX(t, p, {
-                linked: index === 0,
-                opened: details?.planetId === p.id ? details.type : undefined,
-              })}
-            </ph-planet>
-          </div>
-        </ph-ctx>
-      ))}
+      {empire.entities.length > 1
+        ? planetsToJSX(
+            t,
+            empire.entities.map((planet, index) => (
+              <PlanetColumn t={t} planet={planet} details={details} number={index + 1} />
+            )),
+          )
+        : empire.entities.map((planet) => <OnlyPlanet t={t} planet={planet} details={details} />)}
     </empire-ctx>
   </>
 );

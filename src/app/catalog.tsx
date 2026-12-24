@@ -2,8 +2,15 @@ import { DOMInjector, injectable } from '@joist/di';
 import { render } from 'hono/jsx/dom';
 import { TranslationProvider } from './app.element';
 import { appearances, connectAppearanceButtons } from './appearance';
-import { catalog, facelessElements, type CatalogEntry } from './catalog.registry';
+import {
+  catalog,
+  facelessElements,
+  pages,
+  severalPlanets,
+  type CatalogEntry,
+} from './catalog.registry';
 import { defineElements, elements } from './elements';
+import { COMMAND_PORT, type CommandPort } from './engine/services';
 import { useTranslations } from './i18n';
 
 export const previewWidths = [390, 1280, 2560] as const;
@@ -26,7 +33,14 @@ const Entry = ({ entry }: { entry: CatalogEntry }) => (
     <div class="mt-4 flex flex-wrap gap-6">
       {entry.states.map((state) => (
         <figure class="max-w-full grow rounded-lg bg-panel p-4 ring-1 ring-rule">
-          <figcaption class="mb-3 text-sm text-muted">{state.name}</figcaption>
+          <figcaption class="mb-3 text-sm text-muted">
+            {state.name}
+            {state.page && (
+              <a class="ml-3 text-action underline" href={`?page=${state.page}`}>
+                Open as a page
+              </a>
+            )}
+          </figcaption>
           <catalog-specimen class="contents">{state.draw()}</catalog-specimen>
         </figure>
       ))}
@@ -85,9 +99,27 @@ function resize(root: HTMLElement, width: string) {
   }
 }
 
+/** the examples are saved nowhere: a reload starts them again */
+function ordersOnThePage(): CommandPort {
+  const trusted = severalPlanets();
+  return {
+    command: async (_empireId, planetId, command) =>
+      trusted.command(planetId, command, command.at ?? trusted.lastTick),
+  };
+}
+
 const injector = new DOMInjector();
 
-function main() {
+const openedPage = pages[new URLSearchParams(location.search).get('page') ?? ''];
+
+function showPage(draw: (typeof pages)[string]) {
+  injector.providers.set(COMMAND_PORT, { value: ordersOnThePage() });
+  injector.attach(document.body);
+  document.getElementById('catalog')!.innerHTML = `${draw()}`;
+  defineElements();
+}
+
+function showCatalog() {
   injector.attach(document.body);
   defineElements([['catalog-specimen', SpecimenElement]]);
   defineElements(elements.filter(([tag]) => !facelessElements.has(tag)));
@@ -121,9 +153,10 @@ if (import.meta.hot) {
   root.replaceWith(root.cloneNode());
 }
 
-main();
+if (openedPage) showPage(openedPage);
+else showCatalog();
 
-if (import.meta.hot) {
+if (import.meta.hot && !openedPage) {
   const root = document.getElementById('catalog')!;
   const picker = root.querySelector<HTMLSelectElement>('#catalog-picker')!;
   const pressed = 'button[data-width][aria-pressed="true"]';

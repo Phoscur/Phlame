@@ -34,12 +34,14 @@ import {
   ResourceTypes,
   type ResourceIdentifier,
 } from './engine/resources';
-import type { PhlameEntity } from './engine';
+import type { EmpireEntity, PhlameEntity } from './engine';
 import styles from './styles.css?raw';
 
 export interface CatalogState {
   name: string;
   draw: () => Child;
+  /** `?page=` and this word open the state alone, as a game that runs */
+  page?: string;
 }
 
 export interface CatalogEntry {
@@ -213,8 +215,41 @@ const PictureSpecimen = ({
   </div>
 );
 
+export function severalPlanets(): EmpireEntity {
+  const running = withQueue(planetFixture('catalog-running', [10000, 10000, 10000], startLevels), [
+    'mine-metallic',
+    'power-solar',
+    'mine-liquid',
+    'mine-crystalline',
+  ]);
+  const resting = planetFixture('catalog-resting', [1284000, 1284000, 1284000], startLevels);
+  return new Empire<ResourceIdentifier, PhelopmentIdentifier>(
+    'catalog-empire',
+    [running, resting, planets['energy deficit']()].map(oneTickLater),
+  );
+}
+
+const severalPlanetsApp = (timeMS: number) =>
+  App({
+    t,
+    title: 'Phlame [catalog]',
+    empire: severalPlanets(),
+    tick: fixtureTick + 1,
+    timeMS,
+    language: 'en',
+    environment: 'catalog',
+  });
+
+/** a state that fills the page, with a clock that starts now */
+export const pages: Readonly<Record<string, () => Child>> = {
+  'several-planets': () => <app-root lang="en">{severalPlanetsApp(Date.now())}</app-root>,
+};
+
+const pageSpecimen =
+  'relative block min-h-screen w-screen max-w-full overflow-hidden transform-gpu';
+
 const gamePage = (sessionLost: boolean) => (
-  <app-root lang="en" class="relative block min-h-screen overflow-hidden transform-gpu">
+  <app-root lang="en" class={pageSpecimen}>
     {App({
       t,
       title: 'Phlame [catalog]',
@@ -238,11 +273,26 @@ export const catalog: readonly CatalogEntry[] = [
     ],
   },
   {
+    tag: 'ph-planets',
+    title: 'Several planets',
+    states: [
+      {
+        name: 'three planets',
+        page: 'several-planets',
+        draw: () => (
+          <app-root lang="en" class={pageSpecimen}>
+            {severalPlanetsApp(fixtureTimeMS)}
+          </app-root>
+        ),
+      },
+    ],
+  },
+  {
     tag: 'ph-planet',
     title: 'Planet panel',
     states: Object.entries(planets).map(([name, planet]) => ({
       name,
-      draw: () => <ph-planet>{planetToJSX(t, planet())}</ph-planet>,
+      draw: () => <ph-planet class="@container block">{planetToJSX(t, planet())}</ph-planet>,
     })),
   },
   {
@@ -262,7 +312,11 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'Stock',
     states: Object.entries(stocks).map(([name, planet]) => ({
       name,
-      draw: () => <ph-resources>{stockToJSX(t, planet().productionTable)}</ph-resources>,
+      draw: () => (
+        <ph-resources class="@container block">
+          {stockToJSX(t, planet().productionTable)}
+        </ph-resources>
+      ),
     })),
   },
   {
