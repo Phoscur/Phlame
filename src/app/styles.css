@@ -50,6 +50,13 @@
   }
 }
 
+/* they keep their room while they are hidden, so that the queue does not change its size */
+@utility queue-steps {
+  ph-queue:not([data-moves]) & {
+    visibility: hidden;
+  }
+}
+
 @custom-variant max-narrow (@media (width < 360px));
 @custom-variant menu-open (:root[data-menu='open'] &);
 

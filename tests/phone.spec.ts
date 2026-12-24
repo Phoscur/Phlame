@@ -162,9 +162,9 @@ for (const lang of ['en', 'de'] as const) {
     await expect(queue).toHaveCount(2);
     await page.clock.fastForward(tick);
 
-    const cancel = (row: number) =>
-      queue.nth(row).getByRole('button', { name: word.cancel, exact: true });
+    const cancel = (row: number) => queue.nth(row).getByRole('button', { name: word.cancel });
     await expect(cancel(0)).toHaveCount(0);
+    await cancel(1).scrollIntoViewIfNeeded();
     await expectWithinTheScreen(cancel(1));
     await expectNoSidewaysScrolling(page);
     await picture(page, testInfo, `one build runs, one waits (${lang})`);

@@ -106,8 +106,8 @@ A row is picture, name, level, price and one button, and the button is the next 
 Under the price stand the build time and, only while the stock is too small, the time until it is
 enough. No sentence describes the building in the row.
 
-- The picture is 144 px wide on a desktop and 104 px on a phone, where the row still shows the
-  build time.
+- The picture is 144 px wide where the list has 576 px or more, and 104 px in a
+  narrower one, where the row still shows the build time.
 - A picture is drawn from the level and the state, in [`building.drawings.ts`](../src/app/building.drawings.ts).
   Every level up to 40 adds something; above 40 the picture stays the same.
 - The state is what the economy and the queue say: running, idle (no level or no yield), under
@@ -137,6 +137,23 @@ time, what is missing and how long that takes at the present rates.
   question first, with the focus on "Keep it".
 - A full build queue disables the orders and says so.
 
+## The build queue
+
+The queue stands where there is room for it: a column beside the buildings when the page has at
+least 896 px for both, a rail above them when it has less. The width of the page decides, not the
+window's, so an open side menu counts. It is one list; only the CSS differs.
+
+- Each order shows its position, the building and the level it leads to, and what happens next: the
+  progress and the time left, or when it starts. An order whose turn comes before the stock is
+  enough says so, in `short` and with the hourglass.
+- The times are the engine's forecast for the orders as they stand.
+- A started order is paid for, stands on `paid` and has no cancel.
+- The rail keeps its height however many orders wait. A finger, the arrow keys and two buttons move
+  it; a tick does not.
+- "3 / 5" counts the orders against the limit the engine gives.
+- An empty queue shows nothing. The buildings keep their width beside it, so the first order moves
+  no button away from under the pointer.
+
 ## Type
 
 - Headlines are set in Archivo Black (`font-display`), a broad, heavy face like the lettering on
@@ -158,6 +175,5 @@ time, what is missing and how long that takes at the present rates.
 
 ## Still open
 
-- **The rest of the layout.** The queue may run across or down.
 - **The third resource** is "Liquid" in English and "Gas" in German.
 - **Pictures** of the planet, by night and by day.
