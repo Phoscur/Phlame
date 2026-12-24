@@ -34,7 +34,7 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │       │                   CommandPort), session.ts (BrowserSession, the static build's EngineService)
 │       ├── signals/     <- zeitgeber.ts: the Zeitgeber (game-tick clock, Signal-based)
 │       ├── tick/        <- clock/tick/percent/slider elements (Zeit debugging UI)
-│       └── *.element.tsx<- Custom Elements (app, game, planet, resources, session, i18n, modal)
+│       └── *.element.tsx<- Custom Elements (app, game, planets, planet, resources, session, i18n, modal)
 ├── tests/               <- Playwright e2e specs
 ├── docs/                <- tick-flow.md, glossary.md, history.md, decisions/ (ADRs)
 ├── data/                <- runtime save files (zeit.json, session/*.json) — do not commit

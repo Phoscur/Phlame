@@ -26,6 +26,7 @@ guide. The spec asks for all of them.
 
 - Stick to the Tailwind scale (`p-4`, `gap-2`, `text-sm`…); no arbitrary values
   (`p-[13px]`) without a very good reason.
+- What stands in a planet follows the width of its column: `@4xl:`, not `lg:`.
 - Extra-wide breakpoints exist: `3xl` (1920px) up to `7xl` (8K) — for the game's
   big-screen layouts.
 - Monospace (`font-mono`) for resource amounts and anything that ticks.
@@ -46,6 +47,9 @@ and `npm run catalog:down` removes it.
 An edit to `styles.css`, the registry or the catalog page shows in the open page without a reload.
 An edit to an element, or to anything an element imports, reloads the page by itself, because the
 browser cannot define a custom element twice.
+
+A state that needs the whole width has a link "Open as a page". There it runs as a game, with a clock
+that starts when the page loads, and is saved nowhere.
 
 What it shows comes from [`src/app/catalog.registry.tsx`](../src/app/catalog.registry.tsx). A
 state draws its fixture through the same functions the game uses (`planetToJSX`,
