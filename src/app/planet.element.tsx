@@ -41,7 +41,10 @@ export const planetToJSX = (
           data-link-target="buildings"
           class="@container min-w-0 @4xl:col-start-1 @4xl:row-start-1"
         >
-          <h2 class="border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl">
+          <h2
+            tabindex={-1}
+            class="border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl"
+          >
             {t('nav.buildings')}
           </h2>
           <ul class="buildingList mt-3 grid gap-3 @min-[45rem]:grid-cols-2">

@@ -7,7 +7,7 @@ const columns = (page: Page) => page.locator('.planet-column');
 const names = (page: Page) => page.getByRole('navigation', { name: /^Planet(s|en)$/ });
 const inView = (page: Page) => names(page).locator('[aria-current=true]');
 const upgrades = (column: Locator) => column.locator('.buildingList .phlame-grade-btn');
-const more = (column: Locator) => column.locator('.queue-more');
+const slot = (column: Locator) => column.locator('.queue-slot').last();
 
 const wholeColumns = (page: Page) =>
   row(page).evaluate((e) => {
@@ -157,10 +157,11 @@ test('a tick moves nothing, takes no focus and closes nothing', async ({ page })
   const second = columns(page).nth(1);
   await upgrades(second).nth(0).click();
   await upgrades(second).nth(3).click();
-  await more(second).click();
-  await expect(more(second)).toHaveAttribute('aria-expanded', 'true');
+  await slot(second).click();
+  await expect(slot(second)).toHaveAttribute('aria-expanded', 'true');
+  const line = second.locator('.queue-detail').filter({ visible: true });
+  await expect(line).toHaveCount(1);
   const metal = second.locator('.stock').first();
-  await metal.click();
   await second.evaluate((e) => e.scrollTo(0, 150));
   await expect.poll(() => scrolledDown(second)).toBe(150);
 
@@ -169,9 +170,14 @@ test('a tick moves nothing, takes no focus and closes nothing', async ({ page })
   await expect(metal.locator('.resource-amount')).not.toHaveText(amount!);
   expect(await scrolledDown(second)).toBe(150);
   expect(await wholeColumns(page)).toEqual([2]);
+  await expect(slot(second)).toBeFocused();
+  await expect(slot(second)).toHaveAttribute('aria-expanded', 'true');
+  await expect(line).toHaveCount(1);
+  await metal.click();
+  await expect(line).toHaveCount(0);
+  await page.clock.fastForward(tick);
   await expect(metal).toBeFocused();
   await expect(metal).toHaveAttribute('aria-expanded', 'true');
-  await expect(more(second)).toHaveAttribute('aria-expanded', 'true');
   await expect(inView(page)).toHaveText('Planet 2');
 });
 

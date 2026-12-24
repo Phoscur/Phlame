@@ -192,20 +192,40 @@ time, what is missing and how long that takes at the present rates.
 
 The queue stands where there is room for it: beside the buildings when the planet has at least 896 px
 for both, above them when it has less. The width of the planet decides, not the window's, so an open
-side menu and other planets count. It is one list; only the CSS differs.
+side menu and other planets count.
+
+Beside the buildings it is a list:
 
 - Each order shows its position, the building and the level it leads to, and what happens next: the
   progress and the time left, or when it starts. An order whose turn comes before the stock is
   enough says so, in `short` and with the hourglass.
 - The times are the engine's forecast for the orders as they stand.
 - A started order is paid for, stands on `paid` and has no cancel.
-- In a narrow place it shows the running order, or the first one, and "+3 waiting". That button
-  unfolds the others downwards; folded, the queue keeps its height however many wait. It never moves
-  sideways, because sideways is the next planet. A tick neither folds it nor takes the focus.
 - "3 / 5" counts the orders against the limit the engine gives.
-- An empty queue takes no room in a narrow place. In a wide one its heading stays, "0 / 5", and the
-  buildings keep their width beside it, so the first order moves no button away from under the pointer.
+- An empty queue keeps its heading, "0 / 5", and the buildings keep their width beside it, so the
+  first order moves no button away from under the pointer.
 - An upgrade that a later downgrade takes back has no cancel: the building would end below level 0.
+
+Above the buildings it is one strip, 56 px high, and an empty queue takes no room:
+
+- It has as many equal slots as the planet can take orders. Free slots are faint dashed outlines. Slots
+  that do not fit take another line. The strip never scrolls sideways, because sideways is the next
+  planet.
+- A slot shows the building, the level the order leads to and a time of at most six characters: until
+  the running order is done, until a waiting one starts. An arrow down beside the level marks a
+  downgrade.
+- The picture is the scene of the card, cropped to the building. It has the same shapes, light and
+  place. `focus` in [`building.drawings.ts`](../src/app/building.drawings.ts) says where to crop.
+- The border has the colour of the resource. The running order has a stronger border and a progress
+  line in that colour. Level and time stand in `ink` on calm ground, light on dark by day too. Colour is
+  never the only sign: the picture and the name of the slot say the same.
+- A slot is a button with a full name: "Metal Mine to level 13, done in 18m". The strip is named
+  "Build queue, 4 of 5" and has no visible heading.
+- Selecting a slot opens one line below the strip, with Cancel for an order that waits. Selecting it
+  again, Escape or leaving the queue closes it. One line is open at a time.
+- A tick changes neither what is open nor the focus. When the opened order starts, its line stays and
+  loses Cancel. When it ends or is cancelled, the line closes and the slot that takes its place has the
+  focus. After the last order the heading "Buildings" has it.
 
 ## Type
 

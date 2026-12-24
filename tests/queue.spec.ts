@@ -1,13 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { arrive, own, tick, wider } from './game';
 import { closeMenu, openMenu } from './menu';
+import { staticGame } from '../playwright.config';
 
 const queue = (page: Page) => page.locator('ph-queue');
 const orders = (page: Page) => page.locator('.buildingQueue > li');
 const list = (page: Page) => page.locator('#buildings');
 const upgrades = (page: Page) => page.locator('.buildingList .phlame-grade-btn');
-const more = (page: Page) => queue(page).getByRole('button', { name: /^\+\d waiting$/ });
 const shown = (page: Page) => orders(page).filter({ visible: true });
+const strip = (page: Page) => queue(page).locator('.queue-strip');
+const slots = (page: Page) => strip(page).getByRole('button');
+const opened = (page: Page) => queue(page).locator('.queue-detail').filter({ visible: true });
+const cancel = (page: Page) => opened(page).getByRole('button', { name: /^Cancel/ });
 
 async function build(page: Page, ...rows: number[]) {
   const before = await orders(page).count();
@@ -37,7 +41,7 @@ test('on a wide screen the queue is a column beside the buildings', async ({ pag
   const tops = await orders(page).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
   expect(tops).toEqual([...new Set(tops)].sort((a, b) => a - b));
   await expect(shown(page)).toHaveCount(3);
-  await expect(more(page)).toHaveCount(0);
+  await expect(strip(page)).toBeHidden();
 });
 
 test('the first orders move no building where the figures of a system are wide', async ({
@@ -52,72 +56,198 @@ test('the first orders move no building where the figures of a system are wide',
   expect(await list(page).boundingBox()).toEqual(alone);
 });
 
-test('on a phone it shows one order, and its height does not grow until it is unfolded', async ({
+test('on a phone the queue is one strip with a slot for every order the planet can take', async ({
   page,
 }) => {
   await arrive(page, 390);
   await expect(queue(page)).toBeHidden();
   const without = (await list(page).boundingBox())!.y;
   await build(page, 0);
-  await expect(more(page)).toHaveCount(0);
   const one = await places(page);
+  expect(one.queue.height).toBeLessThanOrEqual(60);
   expect(one.queue.y + one.queue.height).toBeLessThanOrEqual(one.list.y);
-  await build(page, 3, 2, 1, 0);
-  const five = await places(page);
-  expect(five.queue.height).toBe(one.queue.height);
-  await expect(shown(page)).toHaveCount(1);
-  await expect(shown(page)).toContainText('Metal Mine');
-
-  await more(page).click();
-  await expect(more(page)).toHaveText('+4 waiting');
-  await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
-  await expect(shown(page)).toHaveCount(5);
-  const lefts = await orders(page).evaluateAll((all) =>
-    all.map((e) => e.getBoundingClientRect().x),
+  await build(page, 3, 2, 1);
+  await expect(strip(page)).toHaveAccessibleName('Build queue, 4 of 5');
+  await expect(queue(page).getByRole('heading')).toHaveCount(0);
+  await expect(shown(page)).toHaveCount(0);
+  await expect(slots(page)).toHaveCount(4);
+  await build(page, 0);
+  await expect(slots(page)).toHaveCount(5);
+  expect((await places(page)).queue.height, 'more orders take no more height').toBe(
+    one.queue.height,
   );
-  expect(new Set(lefts).size).toBe(1);
+
+  const boxes = await strip(page)
+    .locator('li')
+    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect()));
+  expect(new Set(boxes.map(({ y }) => y)).size).toBe(1);
+  expect(new Set(boxes.map(({ width }) => Math.round(width))).size).toBe(1);
+  expect(boxes.at(-1)!.right).toBeLessThanOrEqual(390);
   expect(await wider(page)).toBe(0);
 
-  const cancels = queue(page).getByRole('button', { name: /^Cancel/ });
   for (let left = 5; left > 0; left--) {
-    await cancels.first().click();
-    await expect(orders(page)).toHaveCount(left - 1);
+    await slots(page).first().click();
+    await cancel(page).click();
+    await expect(slots(page)).toHaveCount(left - 1);
   }
   expect((await list(page).boundingBox())!.y).toBe(without);
 });
 
-test('the queue unfolds and folds by key, and stays as it is while ticks pass', async ({
+test('a slot opens one line below the strip, and only one at a time', async ({ page }) => {
+  await arrive(page, 390);
+  await build(page, 0, 3);
+  await page.clock.fastForward(tick);
+  const [metal, solar] = [slots(page).nth(0), slots(page).nth(1)];
+  await expect(metal).toHaveAccessibleName('Metal Mine to level 2, done in 30s');
+  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, starts in 30s');
+  await expect(opened(page)).toHaveCount(0);
+
+  await metal.click();
+  await expect(metal).toHaveAttribute('aria-expanded', 'true');
+  await expect(opened(page)).toContainText('Metal Mine');
+  await expect(opened(page)).toContainText('Building');
+  await expect(cancel(page)).toHaveCount(0);
+
+  await solar.click();
+  await expect(metal).toHaveAttribute('aria-expanded', 'false');
+  await expect(opened(page)).toHaveCount(1);
+  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Starts in.*30s/s);
+  const row = await strip(page).boundingBox();
+  expect((await opened(page).boundingBox())!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
+  expect((await cancel(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await solar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await solar.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+
+  await opened(page).getByText('Starts in').click();
+  await expect(opened(page), 'its own text is no way out').toHaveCount(1);
+  await solar.click();
+  await expect(opened(page)).toHaveCount(0);
+  await expect(solar).toBeFocused();
+});
+
+test('Escape and leaving close the line below the strip', async ({ page }) => {
+  await arrive(page, 390);
+  await build(page, 0, 3);
+  await slots(page).nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(opened(page)).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(cancel(page)).toBeFocused();
+  await expect(opened(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(opened(page)).toHaveCount(0);
+  await expect(slots(page).nth(1)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(opened(page)).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(queue(page).locator(':focus')).toHaveCount(0);
+  await expect(opened(page)).toHaveCount(0);
+});
+
+test('a tick leaves the opened order open and the focus where it is', async ({ page }) => {
+  await arrive(page, 390);
+  await build(page, 0, 3, 2);
+  const liquid = slots(page).filter({ has: page.locator('[data-type=mine-liquid]') });
+  await liquid.click();
+  await page.keyboard.press('Tab');
+  await expect(cancel(page)).toBeFocused();
+  await page.clock.fastForward(tick);
+  await expect(slots(page).first()).toHaveAccessibleName(/done in/);
+  await expect(opened(page)).toContainText('Liquid Synthesizer');
+  await expect(cancel(page)).toBeFocused();
+  await page.clock.fastForward(5 * tick);
+  await expect(slots(page)).toHaveCount(2);
+  await expect(opened(page)).toContainText('Liquid Synthesizer');
+  await expect(liquid).toHaveAttribute('aria-expanded', 'true');
+  await expect(cancel(page)).toBeFocused();
+});
+
+test('an opened order that starts stays open without Cancel and keeps the focus', async ({
   page,
 }) => {
   await arrive(page, 390);
-  await build(page, 0, 3, 2);
-  await more(page).focus();
-  await page.keyboard.press('Enter');
-  await expect(shown(page)).toHaveCount(3);
-
-  await page.clock.fastForward(tick);
-  await expect(orders(page).first()).toContainText('Building');
-  await expect(shown(page)).toHaveCount(3);
-  await expect(more(page)).toBeFocused();
+  await build(page, 0, 3);
+  await slots(page).nth(1).click();
+  await page.keyboard.press('Tab');
+  await expect(cancel(page)).toBeFocused();
   await page.clock.fastForward(5 * tick);
-  await expect(more(page)).toHaveText('+1 waiting');
-  await expect(shown(page)).toHaveCount(2);
-  await expect(more(page)).toBeFocused();
-
-  await page.keyboard.press('Enter');
-  await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(shown(page)).toHaveCount(1);
-  await expect(shown(page)).toContainText('Solar Plant');
+  await expect(slots(page)).toHaveCount(1);
+  await expect(opened(page)).toContainText(/Solar Plant.*Building/s);
+  await expect(cancel(page)).toHaveCount(0);
+  await expect(slots(page).first()).toBeFocused();
 });
 
-test('the focus stays in the queue when nothing waits any more', async ({ page }) => {
+test('when the opened order ends, its line closes and the next slot has the focus', async ({
+  page,
+}) => {
   await arrive(page, 390);
   await build(page, 0, 3);
-  await more(page).focus();
-  await page.clock.fastForward(5 * tick);
-  await expect(more(page)).toHaveCount(0);
-  await expect(queue(page).getByRole('heading')).toBeFocused();
+  await page.clock.fastForward(tick);
+  await slots(page).first().click();
+  await expect(opened(page)).toContainText('Metal Mine');
+  await page.clock.fastForward(4 * tick);
+  await expect(slots(page)).toHaveCount(1);
+  await expect(opened(page)).toHaveCount(0);
+  await expect(slots(page).first()).toHaveAccessibleName(/^Solar Plant/);
+  await expect(slots(page).first()).toBeFocused();
+  await expect(slots(page).first()).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('a cancel leaves the focus in the strip, and the last one hands it to the buildings', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  await build(page, 0, 3);
+  await slots(page).nth(1).click();
+  await cancel(page).click();
+  await expect(slots(page)).toHaveCount(1);
+  await expect(slots(page).first()).toBeFocused();
+  await expect(opened(page)).toHaveCount(0);
+  await slots(page).first().click();
+  await cancel(page).click();
+  await expect(queue(page)).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Buildings' })).toBeFocused();
+});
+
+test('a slot has the colour of its resource, and the running one says so by its progress', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  await build(page, 0, 3, 0);
+  await page.clock.fastForward(tick);
+  const looks = () =>
+    slots(page).evaluateAll((all) =>
+      all.map((slot) => {
+        const { borderTopColor, boxShadow } = getComputedStyle(slot);
+        const progress = slot.querySelector('.queue-progress');
+        return {
+          border: borderTopColor,
+          strong: boxShadow !== 'none',
+          progress: progress && getComputedStyle(progress).backgroundColor,
+        };
+      }),
+    );
+  await expect(slots(page).first().locator('.queue-progress')).toBeVisible();
+  const [running, solar, metal] = await looks();
+  expect(running).toEqual({ border: metal.border, strong: true, progress: metal.border });
+  expect(metal).toEqual({ border: metal.border, strong: false, progress: null });
+  expect(solar.border).not.toBe(metal.border);
+});
+
+for (const width of [320, 366])
+  test(`eight slots take a second line at ${width} px and never scroll`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${staticGame}catalog.html`);
+    const eight = page.locator('ph-queue', { has: page.locator('[aria-label$="6 of 8"]') });
+    await expect(eight.locator('.queue-strip > li')).toHaveCount(8);
+    const lines = await eight.locator('.queue-strip').evaluate((strip) => {
+      const tops = [...strip.children].map((slot) => slot.getBoundingClientRect().y);
+      return { count: new Set(tops).size, spills: strip.scrollWidth > strip.clientWidth };
+    });
+    expect(lines).toEqual({ count: 2, spills: false });
+  });
 
 test('the layout follows the room beside the open menu, not the window', async ({ page }) => {
   await arrive(page, 1100);
@@ -132,10 +262,11 @@ test('the layout follows the room beside the open menu, not the window', async (
       return queue.y + queue.height <= list.y;
     })
     .toBe(true);
-  await expect(more(page)).toBeVisible();
+  await expect(slots(page)).toHaveCount(3);
+  await expect(shown(page)).toHaveCount(0);
   expect(await wider(page)).toBe(0);
   await closeMenu(page);
-  await expect(more(page)).toHaveCount(0);
+  await expect(strip(page)).toBeHidden();
   await expect(shown(page)).toHaveCount(3);
 });
 
@@ -165,10 +296,12 @@ test('an order that lacks stock says so and when it starts', async ({ page }) =>
   await arrive(page, 390);
   await own(page, 0);
   await build(page, 0);
-  await expect(orders(page)).toContainText('Lacks stock');
-  await expect(orders(page)).toContainText('50s');
+  const slot = slots(page).first();
+  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, starts in 50s');
+  await slot.click();
+  await expect(opened(page)).toContainText(/Lacks stock.*50s/s);
   await page.clock.fastForward(tick);
-  await expect(orders(page)).toContainText('40s');
+  await expect(opened(page)).toContainText(/Lacks stock.*40s/s);
 });
 
 test('after a cancel no other order holds the focus', async ({ page }) => {
@@ -180,35 +313,32 @@ test('after a cancel no other order holds the focus', async ({ page }) => {
   await expect(queue(page).getByRole('heading')).toBeFocused();
 });
 
-test('every order fits its card at 320 px, in German', async ({ page }) => {
+test('every slot and its line fit at 320 px, in German', async ({ page }) => {
   await arrive(page, 320, 'de');
   await own(page, 0);
-  await build(page, 2, 1, 0);
-  await queue(page).getByRole('button', { name: '+2 warten' }).click();
-  await expect(shown(page)).toHaveCount(3);
-  const heading = await queue(page)
-    .locator('.queue-more')
-    .evaluate((e) => ({
-      end: e.getBoundingClientRect().right,
-      height: e.parentElement!.clientHeight,
-    }));
-  expect(heading.end).toBeLessThanOrEqual(320);
-  expect(heading.height).toBeLessThan(50);
-  const spilling = await orders(page).evaluateAll(
-    (all) =>
-      all.filter((card) => {
-        const end = card.getBoundingClientRect().right;
-        return (
-          card.scrollWidth > card.clientWidth ||
-          [...card.querySelectorAll('p, span, button')].some(
-            (part) => part.getBoundingClientRect().right > end,
-          )
-        );
-      }).length,
-  );
-  expect(spilling).toBe(0);
-  const heights = await orders(page).evaluateAll((all) => all.map((e) => e.clientHeight));
-  expect(Math.max(...heights)).toBeLessThan(100);
+  await build(page, 2, 1, 0, 3, 0);
+  await expect(slots(page)).toHaveCount(5);
+  for (const slot of await slots(page).all()) {
+    await slot.click();
+    await expect(opened(page)).toHaveCount(1);
+    const spilling = await queue(page).evaluate((queue) =>
+      [...queue.querySelectorAll('.queue-time, .queue-level, .queue-detail, .queue-detail *')]
+        .filter((part) => part.checkVisibility())
+        .filter((part) => {
+          const place = part.closest('.queue-slot, .queue-detail')!.getBoundingClientRect();
+          const box = part.getBoundingClientRect();
+          return (
+            box.right > place.right ||
+            box.left < place.left ||
+            (part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0)
+          );
+        })
+        .map((part) => part.outerHTML),
+    );
+    expect(spilling).toEqual([]);
+  }
+  const tops = await slots(page).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
+  expect(new Set(tops).size).toBe(1);
   expect(await wider(page)).toBe(0);
 });
 

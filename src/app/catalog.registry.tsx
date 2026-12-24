@@ -1,5 +1,15 @@
 import type { Child } from 'hono/jsx';
-import { ActionTypes, Economy, Empire, Phlame, ResourceCollection, Stock } from '@phlame/engine';
+import {
+  ActionTypes,
+  Economy,
+  Empire,
+  type Grade,
+  Phlame,
+  Phormula,
+  Phormulae,
+  ResourceCollection,
+  Stock,
+} from '@phlame/engine';
 import { App } from './app.element';
 import {
   buildingStates,
@@ -94,26 +104,44 @@ const collected = ([metallic, crystalline, liquid]: Amounts) =>
     new LiquidResource(liquid),
   ]);
 
-function planetFixture(id: string, amounts: Amounts, levels: Levels, limits?: Amounts) {
+const withQueueSlots = (slots: number) =>
+  new Phormulae(
+    phormulae.resourceTypes,
+    phormulae.energyTypes,
+    phormulae.buildTimeDivisor,
+    phormulae.downgradeCostDivisor,
+    phormulae.rebalancingExponent,
+    phormulae.minBuildTime,
+    Phormula.constant(slots),
+    phormulae.requirements,
+    phormulae.prosumptions,
+  );
+
+function planetFixture(
+  id: string,
+  amounts: Amounts,
+  levels: Levels,
+  limits?: Amounts,
+  rules = phormulae,
+) {
   const stock = new Stock<ResourceIdentifier>(collected(amounts), limits && collected(limits));
   const built = Object.entries(levels).map(([type, level]) =>
     phelopments[type as PhelopmentIdentifier](level),
   );
-  const economy = new Economy<ResourceIdentifier, PhelopmentIdentifier>(
-    id,
-    stock,
-    built,
-    phormulae,
-  );
+  const economy = new Economy<ResourceIdentifier, PhelopmentIdentifier>(id, stock, built, rules);
   return new Phlame<ResourceIdentifier, PhelopmentIdentifier>(id, economy, [], fixtureTick);
 }
 
-function withQueue(planet: PhlameEntity, grades: readonly PhelopmentIdentifier[]) {
+function withQueue(
+  planet: PhlameEntity,
+  types: readonly PhelopmentIdentifier[],
+  grade: Grade = 'up',
+) {
   const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('catalog', [planet]);
-  grades.forEach((phelopmentID, index) =>
+  types.forEach((phelopmentID) =>
     empire.enqueue(
       ActionTypes.UPDATE,
-      { id: `${planet.id}-${index}`, phelopmentID, grade: 'up' },
+      { id: `${planet.id}-${planet.upcoming.length}`, phelopmentID, grade },
       [planet],
       fixtureTick,
     ),
@@ -152,7 +180,13 @@ const planets = {
 } satisfies Record<string, () => PhlameEntity>;
 
 const queues = {
-  'building and waiting': planets['queue building'],
+  'building and waiting': () =>
+    oneTickLater(
+      withQueue(planetFixture('catalog-queue-building', [10000, 10000, 10000], startLevels), [
+        'mine-metallic',
+        'power-solar',
+      ]),
+    ),
   full: () =>
     oneTickLater(
       withQueue(planetFixture('catalog-queue-full', [500, 200, 0], startLevels), [
@@ -168,6 +202,63 @@ const queues = {
       'mine-metallic',
       'power-solar',
     ]),
+} satisfies Record<string, () => PhlameEntity>;
+
+const allFour = ['mine-metallic', 'power-solar', 'mine-liquid', 'mine-crystalline'] as const;
+
+/** the queue in a narrow place */
+const strips = {
+  'one order': () =>
+    oneTickLater(
+      withQueue(planetFixture('catalog-strip-one', [10000, 10000, 10000], startLevels), [
+        'mine-metallic',
+      ]),
+    ),
+  'four orders': () =>
+    oneTickLater(
+      withQueue(planetFixture('catalog-strip-four', [10000, 10000, 10000], startLevels), allFour),
+    ),
+  'full and short of stock': () =>
+    oneTickLater(
+      withQueue(planetFixture('catalog-strip-full', [500, 200, 0], startLevels), [
+        ...allFour,
+        'mine-metallic',
+      ]),
+    ),
+  'a downgrade waits': () =>
+    oneTickLater(
+      withQueue(
+        withQueue(
+          planetFixture('catalog-strip-down', [90000, 90000, 90000], {
+            'mine-metallic': 12,
+            'mine-crystalline': 9,
+            'mine-liquid': 5,
+            'power-solar': 14,
+          }),
+          ['mine-metallic', 'power-solar'],
+        ),
+        ['mine-crystalline'],
+        'down',
+      ),
+    ),
+  'no income': () =>
+    withQueue(planetFixture('catalog-strip-stuck', [0, 0, 0], levelZero), [
+      'mine-metallic',
+      'power-solar',
+    ]),
+  'eight slots': () =>
+    oneTickLater(
+      withQueue(
+        planetFixture(
+          'catalog-strip-eight',
+          [90000, 90000, 90000],
+          startLevels,
+          undefined,
+          withQueueSlots(8),
+        ),
+        [...allFour, 'mine-metallic', 'mine-crystalline'],
+      ),
+    ),
 } satisfies Record<string, () => PhlameEntity>;
 
 const stocks = {
@@ -301,14 +392,24 @@ export const catalog: readonly CatalogEntry[] = [
   {
     tag: 'ph-queue',
     title: 'Queue of orders',
-    states: Object.entries(queues).map(([name, planet]) => ({
-      name,
-      draw: () => (
-        <div class="@container">
-          <ph-queue class="block">{queueToJSX(t, planet())}</ph-queue>
-        </div>
-      ),
-    })),
+    states: [
+      ...Object.entries(queues).map(([name, planet]) => ({
+        name,
+        draw: () => (
+          <div class="@container">
+            <ph-queue class="block">{queueToJSX(t, planet())}</ph-queue>
+          </div>
+        ),
+      })),
+      ...Object.entries(strips).map(([name, planet]) => ({
+        name: `narrow, ${name}`,
+        draw: () => (
+          <div class="@container w-[22.5rem] max-w-full">
+            <ph-queue class="block">{queueToJSX(t, planet())}</ph-queue>
+          </div>
+        ),
+      })),
+    ],
   },
   {
     tag: 'ph-resources',

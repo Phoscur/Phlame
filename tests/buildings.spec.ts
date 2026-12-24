@@ -30,10 +30,12 @@ const moving = (page: Page) =>
 /** marks the pictures on the page, and counts later which of them are still the same nodes */
 const mark = (page: Page) =>
   page
-    .locator('.phb')
+    .locator('.buildingList .phb')
     .evaluateAll((all) => all.forEach((scene) => scene.setAttribute('data-marked', '')));
 const marked = (page: Page) =>
-  page.locator('.phb').evaluateAll((all) => all.map((scene) => scene.hasAttribute('data-marked')));
+  page
+    .locator('.buildingList .phb')
+    .evaluateAll((all) => all.map((scene) => scene.hasAttribute('data-marked')));
 
 const spilling = (page: Page) =>
   rows(page).evaluateAll((all) =>

@@ -47,7 +47,8 @@ describe('catalog registry', () => {
       'energy deficit',
     ]);
     expect(html['queue building']).toMatch(/Starts in<.*30s/s);
-    expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(1);
+    const forms = ['strip', 'list'];
+    expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(forms.length);
     expect(html['queue waiting for resources']).toMatch(/Lacks stock.*no income/s);
     expect(html['level 0']).not.toContain('data-direction="down"');
   });

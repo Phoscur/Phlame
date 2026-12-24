@@ -63,6 +63,14 @@ const basic = {
     'building.queue.full.short': 'Queue full',
     'building.short.ahead': 'The orders before it leave too little stock.',
     'app.cancel': 'Cancel',
+    'building.queue.now': 'now',
+    'building.queue.never': 'never',
+    'building.queue.slot.done': 'done in',
+    'building.queue.slot.starts': 'starts in',
+    'building.queue.slot.starts.now': 'starts now',
+    'building.queue.slot.short': 'lacks stock',
+    'building.queue.slot.never': 'no income',
+    'building.queue.slot.blocked': 'waits for the order before it',
     'app.session': 'Session',
     'app.logout': 'Logout',
     'app.logout.description':
@@ -140,6 +148,14 @@ const basic = {
     'building.queue.full.short': 'Liste voll',
     'building.short.ahead': 'Die Aufträge davor lassen zu wenig Vorrat übrig.',
     'app.cancel': 'Abbrechen',
+    'building.queue.now': 'gleich',
+    'building.queue.never': 'nie',
+    'building.queue.slot.done': 'fertig in',
+    'building.queue.slot.starts': 'beginnt in',
+    'building.queue.slot.starts.now': 'beginnt jetzt',
+    'building.queue.slot.short': 'Rohstoffe fehlen',
+    'building.queue.slot.never': 'kein Zufluss',
+    'building.queue.slot.blocked': 'wartet auf den Bau davor',
     'app.session': 'Session',
     'app.logout': 'Ausloggen',
     'app.logout.description':
@@ -233,7 +249,10 @@ const composite = {
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `Cancel ${name}, level ${level}`,
-    'building.queue.more': (_t: BasicIndex, waiting = 0) => `+${waiting} waiting`,
+    'building.queue.count': (_t: BasicIndex, orders = 0, slots = 0) => `${orders} of ${slots}`,
+    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} to level ${level}`,
+    'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
+      `${name} down to level ${level}`,
     'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Energy is short: the mines work at ${percent}%.`,
@@ -263,8 +282,10 @@ const composite = {
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `${name}, Stufe ${level} abbrechen`,
-    'building.queue.more': (_t: BasicIndex, waiting = 0) =>
-      `+${waiting} ${waiting === 1 ? 'wartet' : 'warten'}`,
+    'building.queue.count': (_t: BasicIndex, orders = 0, slots = 0) => `${orders} von ${slots}`,
+    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Stufe ${level}`,
+    'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
+      `${name} zurück auf Stufe ${level}`,
     'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
