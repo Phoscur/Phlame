@@ -109,7 +109,7 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       `server.ts` unresolvable: "Failed to load url ./html.element.server").
 - [x] **Dropped `start-server-and-test` + `cross-env`** (2026-07): Playwright's built-in
       `webServer` (playwright.config.ts) starts/reuses the dev server, probes
-      `/sum` for readiness (`/` would write a session file per poll) and passes
+      `/ready` for readiness (`/` would write a session file per poll) and passes
       `NODE_ENV=test` directly. `ci` script = `playwright test`. `tests/build.spec.ts`
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [x] `npm run build` works and CI runs it, under a sub-path too (2026-12-22)
@@ -578,7 +578,7 @@ checkpoint).
 ## Icebox (unsorted ideas, no commitment)
 
 - Try Bun again; component tests + a playground for ResourceCalculation strategies;
-  VanJS/SolidJS evaluation; drop TypeScript for the app build?; htmx-ws for server push;
+  VanJS/SolidJS evaluation; drop TypeScript for the app build?;
   zod validation for persisted JSON; sqlite if the server path ever needs it.
 - Stake-gated universes (2.0+, ADR 0013): a sun in certain β/γ universes requires
   holding ADA in a designated Cardano stake pool — entry cost via read-only chain

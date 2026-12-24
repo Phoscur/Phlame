@@ -62,10 +62,10 @@ services:
     expose:
       - '4200'
     healthcheck:
-      # /sum instead of / — probing / would create a session file per poll
+      # /ready instead of / — probing / would create a session file per poll
       # (same reasoning as playwright.config.ts webServer.url). 127.0.0.1, not
       # localhost: busybox wget prefers ::1 but Vite binds IPv4-only (0.0.0.0).
-      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4200/sum']
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4200/ready']
       interval: 2s
       timeout: 5s
       retries: 30

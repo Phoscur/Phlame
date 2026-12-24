@@ -1,4 +1,3 @@
-import htmx from 'htmx.org';
 import { DOMInjector } from '@joist/di';
 import { App } from './app.element';
 import { ConsoleDebug, Debug } from './debug.element';
@@ -53,10 +52,6 @@ async function main() {
 
   defineElements();
   document.getElementById('starting')?.remove();
-
-  htmx.on('htmx:load', (e: Event) => {
-    console.log('htmx:load', e);
-  });
 }
 
 void main();

@@ -12,8 +12,7 @@ in this repo made contributors assume React more than once.
 
 No frontend framework. Server-side rendering with Hono's functional JSX, client-side
 interactivity with pure Custom Elements (Web Components) hydrating from attributes, plus
-the TC39 `signal-polyfill` for reactivity and HTMX (still under evaluation) for
-server-driven swaps. If a framework is ever adopted, the candidates are SolidJS or VanJS —
+the TC39 `signal-polyfill` for reactivity. If a framework is ever adopted, the candidates are SolidJS or VanJS —
 explicitly not React.
 
 ## Consequences
@@ -23,3 +22,10 @@ explicitly not React.
   `DOMInjector` with context elements instead of a component tree.
 - We accept more boilerplate (attribute parsing, manual effects) in exchange for
   zero framework lock-in and direct use of the platform.
+
+## Amended 2026-12-24: HTMX is out
+
+HTMX was under evaluation here for server-driven swaps. Nothing in the game ever used it. HTMX
+puts HTML from a server into the page, but Phlame's elements calculate and render in the browser,
+and the static game (ADR 0010) has no server to ask. It also made up most of the start script:
+about 17 of 19 kB compressed.

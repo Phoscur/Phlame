@@ -2,7 +2,7 @@
 
 Phlame is a browser-based idle/strategy game (inspired by UGamela, an old OpenSource PHP browser
 game) built as a playground for minimal, modern web technology: no React, no framework — just
-Hono (server + JSX), Custom Elements (Web Components), the TC39 Signals polyfill, HTMX,
+Hono (server + JSX), Custom Elements (Web Components), the TC39 Signals polyfill,
 TailwindCSS 4 and `@joist/di` for dependency injection. AGPLv3 licensed.
 
 This is the standalone Phlame repository (GitHub: Phoscur/Phlame). It used to live nested

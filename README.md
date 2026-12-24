@@ -8,7 +8,7 @@ minimal web technology: [Hono](https://hono.dev/concepts/motivation) SSR with
 [JSX](https://hono.dev/jsx#usage), pure
 [Custom Elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components/Using_custom_elements)
 with the [Signals polyfill](https://github.com/proposal-signals/signal-polyfill),
-[TailwindCSS 4](https://tailwindcss.com/), [HTMX](https://htmx.org/) and
+[TailwindCSS 4](https://tailwindcss.com/) and
 [@joist/di](https://github.com/joist-framework/joist/tree/main/packages/di#di).
 No React — don't let the `.tsx` files fool you, that's Hono JSX and great tooling,
 not a framework. [AGPLv3](./license.md).

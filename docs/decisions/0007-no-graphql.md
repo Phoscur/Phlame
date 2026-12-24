@@ -14,7 +14,9 @@ No GraphQL (which also removed the main reason for React, see ADR 0001). State t
 as plain JSON: engine objects serialize via `toJSON()`, the server embeds state into
 SSR-rendered attributes, and the client revives it through `EngineFactory`. Live updates
 come from the client-side Zeitgeber recalculating locally (ADR 0002), not from
-server-pushed subscriptions; htmx-ws is the candidate for future server pushes.
+server-pushed subscriptions. If players ever share a universe, a server push only has to say that
+the log has a new entry. The browser fetches it and recalculates, and the platform's own
+`EventSource` or `WebSocket` is enough for that (HTMX is out, see ADR 0001).
 
 ## Consequences
 

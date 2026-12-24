@@ -200,7 +200,6 @@ export class AppElement extends HTMLElement {
     const title = `Phlame [${environment}]`;
     // this.innerHTML = raw(App({t: i18n.translate,title,empire,tick,time,language: newValue as Language,environment,}));
     // render will properly bind functions like logout
-    // TODO? re-init htmx
     render(
       <App
         t={i18n.translate}
