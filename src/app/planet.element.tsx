@@ -20,51 +20,42 @@ function getIconFor(type: string) {
   if (type === 'mine-metallic')
     return (
       <>
-        <MetallicIcon className={iconSize} />
+        <MetallicIcon className={`${iconSize} text-metallic`} />
         <MineIcon className={iconSize} />
       </>
     );
   if (type === 'mine-crystalline')
     return (
       <>
-        <CrystallineIcon className={`${iconSize} text-crystalline-dark`} />
+        <CrystallineIcon className={`${iconSize} text-crystalline`} />
         <MineIcon className={iconSize} />
       </>
     );
   if (type === 'mine-liquid')
     return (
       <>
-        <BubblesIcon className={iconSize} />
+        <BubblesIcon className={`${iconSize} text-liquid`} />
         <MineIcon className={iconSize} />
       </>
     );
   if (type === 'power-solar')
     return (
       <>
-        <EnergyIcon className={`${iconSize} text-energy-dark`} />
-        <PowerPlantSolarIcon className={`${iconSize} text-energy-primary`} />
+        <EnergyIcon className={`${iconSize} text-energy`} />
+        <PowerPlantSolarIcon className={`${iconSize} text-energy`} />
       </>
     );
   // not live yet — future phelopments per the M0 reference in engine/phelopments.ts
   if (type === 'power-fusion')
     return (
       <>
-        <EnergyIcon className={`${iconSize} text-energy-dark`} />
-        <PowerPlantFusionIcon className={`${iconSize} text-energy-primary`} />
+        <EnergyIcon className={`${iconSize} text-energy`} />
+        <PowerPlantFusionIcon className={`${iconSize} text-energy`} />
       </>
     );
   if (type === 'silo-metallic' || type === 'silo-crystalline' || type === 'tank-liquid')
     return <SiloIcon className={iconSize} />;
   return <MineIcon className={iconSize} />;
-}
-
-// slightly translucent backgrounds let the planet image shine through the rows
-function getColorClassFor(type: string) {
-  if (type.startsWith('power')) return 'bg-energy-dark/90 text-energy-secondary';
-  if (type.includes('metallic')) return 'bg-metallic-dark/90 text-metallic';
-  if (type.includes('crystalline')) return 'bg-crystalline-dark/90 text-crystalline-light';
-  if (type.includes('liquid')) return 'bg-liquid-dark/90 text-liquid';
-  return 'bg-gray-800/90 text-gray-400';
 }
 
 const phelopmentNames = {
@@ -91,16 +82,16 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
 
   return (
     <>
-      <div class="bg-gray-800 p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]">
+      <div class="bg-panel p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]">
         <div class="flex justify-between">
           <div class="min-w-0">
-            <h2 class="text-2xl font-bold leading-7 text-gray-300 sm:truncate sm:text-3xl sm:tracking-tight">
+            <h2 class="text-2xl font-bold leading-7 text-on-picture sm:truncate sm:text-3xl sm:tracking-tight">
               Planet
             </h2>
             <div>
-              <div class="mt-2 flex items-center text-sm text-gray-500">
+              <div class="mt-2 flex items-center text-sm text-on-picture-muted">
                 <svg
-                  class="mr-1.5 h-5 w-5 flex-shrink-0 text-gray-400"
+                  class="mr-1.5 h-5 w-5 flex-shrink-0"
                   viewBox="0 0 20 20"
                   fill="currentColor"
                   aria-hidden="true"
@@ -146,21 +137,22 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
                 : remaining <= 0
                   ? t('building.queue.completing')
                   : t('building.queue.remaining', remaining);
+            const started = hasStarted(planet, payload.id);
             return (
               <li
-                class={`${getColorClassFor(payload.phelopmentID)} flex flex-wrap items-center gap-3 rounded-lg
-                  border-2 border-dashed border-gray-400/70 px-3 py-2`}
+                class={`${started ? 'border-accent bg-paid' : 'border-edge bg-queue'} flex flex-wrap items-center gap-3 rounded-lg
+                  border-2 border-dashed px-3 py-2`}
               >
                 {getIconFor(payload.phelopmentID)}
                 <span class="building-name min-w-0 grow basis-40 font-medium">
                   {getNameFor(t, payload.phelopmentID)} — {t('building.level')} {level} ({etaText})
                 </span>
-                {!hasStarted(planet, payload.id) && (
+                {!started && (
                   <button
                     data-action-id={payload.id}
                     data-planet={planet.id}
                     class="phlame-cancel-btn ml-auto inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-gray-400 hover:bg-gray-500"
+                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
                   >
                     {t('app.cancel')}
                   </button>
@@ -184,14 +176,12 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
             const effectiveLevel = p.level + queuedUpgrades - queuedDowngrades;
 
             return (
-              <li
-                class={`${getColorClassFor(p.type)} flex flex-wrap items-center gap-3 rounded-lg px-3 py-2`}
-              >
+              <li class="flex flex-wrap items-center gap-3 rounded-lg bg-panel px-3 py-2">
                 {getIconFor(p.type)}
                 <span class="building-name min-w-0 grow basis-40 font-medium">
                   {getNameFor(t, p.type)} — {t('building.level')} {p.level}
                   {effectiveLevel !== p.level && (
-                    <span class="ml-2 text-sm text-gray-500 opacity-75">(→ {effectiveLevel})</span>
+                    <span class="ml-2 text-sm text-muted">(→ {effectiveLevel})</span>
                   )}
                 </span>
                 <span class="ml-auto flex shrink-0 gap-2">
@@ -200,7 +190,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
                     data-direction="up"
                     data-planet={planet.id}
                     class="phlame-grade-btn inline-flex items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-gray-400 hover:bg-gray-500"
+                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
                   >
                     {effectiveLevel === 0
                       ? t('building.action.build')
@@ -212,7 +202,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
                       data-direction="down"
                       data-planet={planet.id}
                       class="phlame-grade-btn inline-flex items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-gray-400 hover:bg-gray-500"
+                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
                     >
                       {effectiveLevel === 1
                         ? t('building.action.destroy')

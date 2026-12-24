@@ -151,6 +151,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    css: { include: /styles\.css/ }, // the catalog reads its colour tokens from it
     // scan src + tools (vite root is src/app, which would miss e.g. src/actions.spec.ts);
     // the engine library keeps its own node-environment suite in engine/
     dir: path.resolve('.'),

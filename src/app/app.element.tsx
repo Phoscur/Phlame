@@ -42,7 +42,7 @@ export function App({
             {timeSlider && <ph-tick-slider class="w-full lg:w-64" />}
           </div>
           {sessionLost && (
-            <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-slate-900 px-4 py-3 text-sm text-gray-300 ring-1 ring-energy">
+            <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-paid px-4 py-3 text-sm ring-1 ring-accent">
               {t('session.lost.hint')}
             </div>
           )}

@@ -11,20 +11,20 @@ const boundToTheRunningGame: ReadonlySet<string> = new Set([...facelessElements,
 const slugOf = (title: string) => title.toLowerCase().replaceAll(' ', '-');
 
 const pickerButton =
-  'rounded-lg px-4 py-2 text-sm font-medium ring-1 ring-inset ring-gray-500 hover:bg-slate-800 ' +
-  'aria-pressed:bg-slate-800 aria-pressed:ring-gray-300';
+  'rounded-lg px-4 py-2 text-sm font-medium ring-1 ring-inset ring-edge hover:bg-hover ' +
+  'aria-pressed:bg-hover aria-pressed:ring-action';
 
 @injectable({ providers: [[TranslationProvider, { use: TranslationProvider }]] })
 class SpecimenElement extends HTMLElement {}
 
 const Entry = ({ entry }: { entry: CatalogEntry }) => (
   <section class="catalog-entry mb-10" data-entry={slugOf(entry.title)}>
-    <h2 class="text-xl font-bold text-gray-300">{entry.title}</h2>
-    {entry.tag && <code class="text-sm text-gray-500">{`<${entry.tag}>`}</code>}
+    <h2 class="text-xl font-bold">{entry.title}</h2>
+    {entry.tag && <code class="text-sm text-muted">{`<${entry.tag}>`}</code>}
     <div class="mt-4 flex flex-wrap gap-6">
       {entry.states.map((state) => (
-        <figure class="max-w-full grow rounded-lg bg-slate-900 p-4 ring-1 ring-gray-700">
-          <figcaption class="mb-3 text-sm text-gray-400">{state.name}</figcaption>
+        <figure class="max-w-full grow rounded-lg bg-panel p-4 ring-1 ring-rule">
+          <figcaption class="mb-3 text-sm text-muted">{state.name}</figcaption>
           <catalog-specimen class="contents">{state.draw()}</catalog-specimen>
         </figure>
       ))}
@@ -39,7 +39,7 @@ const Catalog = () => (
       <select
         id="catalog-picker"
         aria-label="Component"
-        class="rounded-lg bg-gray-700 px-3 py-2 text-sm"
+        class="rounded-lg bg-panel ring-1 ring-edge px-3 py-2 text-sm"
       >
         <option value="">All components</option>
         {catalog.map((entry) => (

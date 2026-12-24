@@ -1,6 +1,7 @@
 import type { Child } from 'hono/jsx';
 import { ActionTypes, Economy, Empire, Phlame, ResourceCollection, Stock } from '@phlame/engine';
 import { App } from './app.element';
+import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
 import {
   BubblesIcon,
@@ -25,6 +26,7 @@ import {
   type ResourceIdentifier,
 } from './engine/resources';
 import type { PhlameEntity } from './engine';
+import styles from './styles.css?raw';
 
 export interface CatalogState {
   name: string;
@@ -142,29 +144,23 @@ const pills = {
 
 const icons = {
   metallic: () => <MetallicIcon className="h-10 w-10 text-metallic" />,
-  crystalline: () => <CrystallineIcon className="h-10 w-10 text-crystalline-dark" />,
+  crystalline: () => <CrystallineIcon className="h-10 w-10 text-crystalline" />,
   liquid: () => <BubblesIcon className="h-10 w-10 text-liquid" />,
-  energy: () => <EnergyIcon className="h-10 w-10 text-energy-dark" />,
+  energy: () => <EnergyIcon className="h-10 w-10 text-energy" />,
   mine: () => <MineIcon className="h-10 w-10" />,
   silo: () => <SiloIcon className="h-10 w-10" />,
-  'solar plant': () => <PowerPlantSolarIcon className="h-10 w-10 text-energy-primary" />,
-  'fusion plant': () => <PowerPlantFusionIcon className="h-10 w-10 text-energy-primary" />,
+  'solar plant': () => <PowerPlantSolarIcon className="h-10 w-10 text-energy" />,
+  'fusion plant': () => <PowerPlantFusionIcon className="h-10 w-10 text-energy" />,
 };
 
-const tokens = [
-  ['metallic', 'bg-metallic'],
-  ['metallic-dark', 'bg-metallic-dark'],
-  ['crystalline', 'bg-crystalline'],
-  ['crystalline-dark', 'bg-crystalline-dark'],
-  ['crystalline-light', 'bg-crystalline-light'],
-  ['liquid', 'bg-liquid'],
-  ['liquid-dark', 'bg-liquid-dark'],
-  ['energy', 'bg-energy'],
-  ['energy-primary', 'bg-energy-primary'],
-  ['energy-secondary', 'bg-energy-secondary'],
-  ['energy-dark', 'bg-energy-dark'],
-  ['bg', 'bg-bg'],
-] as const;
+const Swatch = ({ mode, value }: { mode: 'night' | 'day'; value: string }) => (
+  <div>
+    <div class="h-10 w-24 ring-1 ring-edge" style={`background-color: ${value}`}></div>
+    <span class="text-sm">
+      {mode} <code>{value}</code>
+    </span>
+  </div>
+);
 
 const gamePage = (sessionLost: boolean) => (
   <app-root lang="en">
@@ -235,9 +231,14 @@ export const catalog: readonly CatalogEntry[] = [
   },
   {
     title: 'Colour tokens',
-    states: tokens.map(([name, swatch]) => ({
+    states: colourTokens(styles).map(({ name, night, day }) => ({
       name,
-      draw: () => <div class={`h-10 w-24 rounded-md ring-1 ring-gray-500 ${swatch}`}></div>,
+      draw: () => (
+        <div class="flex gap-4">
+          <Swatch mode="night" value={night} />
+          <Swatch mode="day" value={day} />
+        </div>
+      ),
     })),
   },
   {

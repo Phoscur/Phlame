@@ -53,6 +53,15 @@ describe('catalog registry', () => {
     expect(html['energy deficit']).toMatch(/energy-rate">-\d+/);
   });
 
+  it('shows every colour token of the styles, by night and by day', () => {
+    const swatches = catalog.find((entry) => entry.title === 'Colour tokens')!;
+    const html = Object.fromEntries(swatches.states.map((s) => [s.name, String(s.draw())]));
+
+    expect(Object.keys(html)).toEqual(expect.arrayContaining(['ground', 'ink', 'metallic']));
+    expect(html.ground).toMatch(/#101820.*night/s);
+    expect(html.ground).toMatch(/#f4f2e9.*day/s);
+  });
+
   it('draws resource pills at zero, thousands and billions', () => {
     const pills = catalog.find((entry) => entry.tag === 'ph-resources')!;
     const html = pills.states.map((s) => String(s.draw()));

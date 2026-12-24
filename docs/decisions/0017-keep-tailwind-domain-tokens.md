@@ -1,6 +1,7 @@
 # 0017 — Keep Tailwind 4, style via domain tokens
 
-Status: accepted
+Status: accepted. Since 2026-12-23 the neutrals are tokens too, and each token has a night and a
+day value: the [design guide](../design-guide.md) replaces the palette rules below.
 
 ## Context
 
