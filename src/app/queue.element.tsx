@@ -47,7 +47,7 @@ interface OrderProps {
 }
 
 const Order = ({ t, planet, order, position }: OrderProps) => {
-  const { id, type, grade, level, started, progress } = order;
+  const { id, type, grade, level, started, cancellable, progress } = order;
   const name = nameOfBuilding(t, type);
   return (
     <li
@@ -62,7 +62,7 @@ const Order = ({ t, planet, order, position }: OrderProps) => {
           {level}
         </span>
       </p>
-      {!started && (
+      {cancellable && (
         <button
           type="button"
           data-action-id={id}
@@ -114,7 +114,9 @@ export const queueToJSX = (t: I18n, planet: PhlameEntity) => {
           </button>
         </div>
       </div>
-      <ol class="buildingQueue flex snap-x gap-2 overflow-x-auto overscroll-x-contain @4xl:flex-col @4xl:overflow-visible">
+      <ol
+        class={`${orders.length > 0 ? 'flex' : 'hidden'} buildingQueue snap-x gap-2 overflow-x-auto overscroll-x-contain @4xl:flex-col @4xl:overflow-visible`}
+      >
         {orders.map((order, index) => (
           <Order key={order.id} t={t} planet={planet} order={order} position={index + 1} />
         ))}

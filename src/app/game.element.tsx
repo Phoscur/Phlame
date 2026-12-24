@@ -23,7 +23,9 @@ export const gameToJSX = (
     >
       {empire.entities.map((p, index) => (
         <ph-ctx id={p.id} class="contents">
-          <header class="sticky top-0 z-30 order-first border-b border-rule bg-panel px-12 max-lg:pr-0">
+          <header
+            class={`${index === 0 ? 'sticky top-0 z-30' : ''} order-first border-b border-rule bg-panel px-12 max-lg:pr-0`}
+          >
             <ph-resources>{stockToJSX(t, p.productionTable, `stock-${p.id}`)}</ph-resources>
           </header>
           <div class="order-last mx-auto w-full max-w-6xl p-3 lg:px-8 lg:py-5">

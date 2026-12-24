@@ -15,7 +15,12 @@ import {
   phormulae,
   type PhelopmentIdentifier,
 } from './engine/phelopments';
-import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './engine/resources';
+import {
+  CrystallineResource,
+  LiquidResource,
+  MetallicResource,
+  type ResourceIdentifier,
+} from './engine/resources';
 import { useTranslations } from './i18n';
 import { queueToJSX } from './queue.element';
 
@@ -30,6 +35,7 @@ function planetWith(
     ResourceCollection.fromArray<ResourceIdentifier>([
       new MetallicResource(amount),
       new CrystallineResource(amount),
+      new LiquidResource(amount),
     ]),
   );
   const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
@@ -145,6 +151,17 @@ describe('the build queue', () => {
       'Lacks stockno income',
       'Waits for the order before it',
     ]);
+  });
+
+  it('offers no cancel for an upgrade that a later downgrade needs', () => {
+    const page = shown(
+      planetWith(10_000, [
+        ['mine-liquid', 'up'],
+        ['mine-liquid', 'down'],
+      ]),
+    );
+    const cancels = [...page.querySelectorAll('.phlame-cancel-btn')];
+    expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
   });
 
   it('counts the orders against the limit the engine gives', () => {

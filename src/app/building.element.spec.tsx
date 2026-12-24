@@ -17,9 +17,9 @@ import { planetToJSX } from './planet.element';
 
 const born = 7;
 const fresh = () => emptyEmpire('E-row', 'P-row', born).entities[0];
-function poor() {
+function poor(amount = 1) {
   const stock = new Stock<ResourceIdentifier>(
-    ResourceCollection.fromArray([new MetallicResource(1), new CrystallineResource(1)]),
+    ResourceCollection.fromArray([new MetallicResource(amount), new CrystallineResource(amount)]),
   );
   const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
     stock,
@@ -35,9 +35,9 @@ function order(planet: PhlameEntity, phelopmentID: PhelopmentIdentifier, grade: 
   return planet;
 }
 
-function page(planet: PhlameEntity, lang: 'en' | 'de' = 'en') {
+function page(planet: PhlameEntity, lang: 'en' | 'de' = 'en', opened?: PhelopmentIdentifier) {
   const element = document.createElement('div');
-  element.innerHTML = String(planetToJSX(useTranslations(lang), planet));
+  element.innerHTML = String(planetToJSX(useTranslations(lang), planet, { opened }));
   return element;
 }
 const row = (element: Element, index: number) =>
@@ -108,6 +108,18 @@ describe('the state of a building', () => {
   });
 });
 
+it('a running downgrade draws the level below as a building site', () => {
+  const planet = fresh();
+  for (const grade of ['up', 'up', 'down'] as const) order(planet, 'mine-metallic', grade);
+  let tick = born;
+  while (planet.upcoming.length > 1) planet.update(++tick);
+  planet.update(++tick);
+  expect(planet.phelopments[0].level).toBe(3);
+  const picture = row(page(planet), 0).querySelector('svg')!;
+  expect(picture.dataset).toMatchObject({ level: '2', state: 'building' });
+  expect(picture.querySelector('title')!.textContent).toContain('level 3, under construction');
+});
+
 describe('a building row', () => {
   it('names the building, its level, the price and the next level', () => {
     const metal = row(page(fresh()), 0);
@@ -137,19 +149,36 @@ describe('a building row', () => {
     expect(metal().querySelector('.building-level')!.textContent).toBe('Level 1 → 2');
     const up = () => metal().querySelector<HTMLButtonElement>('.phlame-grade-btn')!;
     expect(up().textContent!.trim()).toBe('Lv. 3');
-    expect(up().disabled).toBe(false);
+    expect(up().getAttribute('aria-disabled')).toBe('false');
 
     while (planet.upcoming.length < planet.queueSlots) order(planet, 'power-solar', 'up');
-    expect(up().disabled).toBe(true);
+    expect(up().getAttribute('aria-disabled')).toBe('true');
+    expect(up().disabled, 'it keeps the focus').toBe(false);
+    expect(up().textContent).toBe('Queue full');
+    expect(up().getAttribute('aria-label')).toBe('Queue full: Upgrade Metal Mine to level 3');
   });
 
-  it('says how long the stock needs only while it is not enough', () => {
+  it('says when an order could start only while that is not at once', () => {
     const wait = (planet: PhlameEntity) =>
       row(page(planet), 0).querySelector('.building-wait')?.textContent;
     expect(wait(fresh())).toBeUndefined();
-    const ticks = nextLevel(poor(), 'mine-metallic').wait;
+    const ticks = nextLevel(poor(), 'mine-metallic').startsIn;
     expect(ticks).toBeGreaterThan(0);
-    expect(wait(poor())).toMatch(new RegExp(`enough\\s+${duration(ticks * 10)}$`));
+    expect(wait(poor())).toMatch(new RegExp(`start in\\s+${duration(ticks * 10)}$`));
+  });
+
+  it('counts the stock that the orders ahead will take, and the details say the same', () => {
+    const planet = order(poor(205), 'mine-metallic', 'up');
+    const { cost } = nextLevel(planet, 'mine-metallic');
+    expect(Math.max(...cost.asArray.map(({ amount }) => amount))).toBeLessThan(205);
+    const element = page(planet, 'en', 'mine-metallic');
+    const wait = row(element, 0).querySelector('.building-wait')!;
+    expect(wait.classList).toContain('text-short');
+    const time = /(\d+[hms] ?)+$/.exec(wait.textContent)![0];
+    const details = element.querySelector('dialog .building-missing')!;
+    expect(details.textContent).toBe(
+      `The orders before it leave too little stock.Could start in ${time}`,
+    );
   });
 });
 

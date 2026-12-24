@@ -45,6 +45,23 @@ describe('actionsRoute', () => {
     app = createApp(fakeEngine, mockEmpire);
   });
 
+  it('POST refuses a downgrade below level 0 as a conflict, and logs nothing', async () => {
+    enqueue.mockRestore();
+    const res = await app.request('/entities/123/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'update',
+        payload: { id: 'below', phelopmentID: 'mine-liquid', grade: 'down' },
+      }),
+    });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: 'Cannot downgrade [mine-liquid]: its ordered level is 0',
+    });
+    expect(mockEmpire.log).toEqual([]);
+  });
+
   it('GET should return empty list initially', async () => {
     const res = await app.request('/entities/123/actions');
     expect(res.status).toBe(200);

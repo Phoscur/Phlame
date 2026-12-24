@@ -1,6 +1,6 @@
 import { type TimeUnit, type ResourceIdentifier, type StockJSON } from './resources';
 import type { Phelopment, PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
-import { Action, ActionType, Entity, EventTypes, ID } from './Action';
+import { Action, ActionType, ActionTypes, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
 import type { Economy, Estimate, Grade } from './Economy';
 import { NotCancellable, QueueFull } from './Command';
@@ -112,11 +112,61 @@ export class Phlame<
    * Estimates self-correct as ticks pass, exactly like update() will play them.
    */
   get queue(): QueueEstimate[] {
+    return this.simulate(this.upcoming);
+  }
+
+  /**
+   * When a command given now would start and complete, behind all that wait already.
+   * Changes nothing and does not ask whether there is a free slot.
+   * @returns undefined when there is no such phelopment
+   */
+  forecast(type: PhelopmentIdentifier, grade: Grade): QueueEstimate | undefined {
+    const action: Action<ActionType> = {
+      type: ActionTypes.UPDATE,
+      concerns: this,
+      consequence: {
+        at: this.tick,
+        type: ActionTypes.UPDATE,
+        payload: { id: undefined, phelopmentID: type, grade },
+      },
+    };
+    return this.simulate([...this.upcoming, action]).find((e) => e.action === action);
+  }
+
+  /** the levels of a phelopment after each open command for it, its present one first */
+  private levelsOf(type: PhelopmentIdentifier, commands = this.upcoming): number[] | undefined {
+    const phelopment = this.phelopments.find((p) => p.type === type);
+    if (!phelopment) return undefined;
+    const levels = [phelopment.level];
+    for (const command of commands.map(gradeOf)) {
+      if (command.type !== type) continue;
+      levels.push(levels[levels.length - 1] + (command.grade === 'up' ? 1 : -1));
+    }
+    return levels;
+  }
+
+  /** the level of a phelopment once every open command is done; undefined when there is none */
+  orderedLevel(type: PhelopmentIdentifier): number | undefined {
+    return this.levelsOf(type)?.at(-1);
+  }
+
+  /** whether a downgrade behind an open command takes back the very level that command builds */
+  isNeeded(actionId: string): boolean {
+    const command = this.upcoming.find((action) => actionID(action) === actionId);
+    if (!command) return false;
+    const { type } = gradeOf(command);
+    const lowest = (commands: Action<ActionType>[]) =>
+      Math.min(...(this.levelsOf(type, commands) ?? []));
+    const others = this.upcoming.filter((action) => action !== command);
+    return lowest(others) < 0 && lowest(this.upcoming) >= 0;
+  }
+
+  private simulate(commands: Action<ActionType>[]): QueueEstimate[] {
     const estimates: QueueEstimate[] = [];
     let eco = this.economy;
     let tick = this.tick;
     let blocked = false;
-    for (const action of this.upcoming) {
+    for (const action of commands) {
       if (blocked) {
         // FIFO: nothing behind an unaffordable command can start
         estimates.push({ action, startAt: Infinity, completeAt: Infinity });

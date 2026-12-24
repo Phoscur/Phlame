@@ -20,7 +20,7 @@ export const planetToJSX = (
   <>
     <div
       id={linked ? 'planet' : undefined}
-      class="flex h-28 scroll-mt-20 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
+      class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
     >
       <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture lg:text-6xl">
         {t('nav.planet')}
@@ -29,13 +29,13 @@ export const planetToJSX = (
     <div class="@container mt-3 lg:mt-5">
       <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
         <ph-queue
-          class={`${planet.upcoming.length > 0 ? 'block' : 'hidden'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
+          class={`${planet.upcoming.length > 0 ? 'block' : 'hidden @4xl:block'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
         >
           {queueToJSX(t, planet)}
         </ph-queue>
         <section
           id={linked ? 'buildings' : undefined}
-          class="@container min-w-0 scroll-mt-20 @4xl:col-start-1 @4xl:row-start-1"
+          class="@container min-w-0 @4xl:col-start-1 @4xl:row-start-1"
         >
           <h2 class="border-b border-ink pb-2 font-display text-xl font-bold lg:text-2xl">
             {t('nav.buildings')}
@@ -74,6 +74,7 @@ export class PlanetElement extends HTMLElement {
         openDetails(this, opener.closest('li')!.querySelector('button')!);
         return;
       }
+      if (target.closest('[aria-disabled=true]')) return;
       clickedInDetails(this, target);
       const gradeBtn = target.closest('.phlame-grade-btn') as HTMLElement;
       if (gradeBtn) {

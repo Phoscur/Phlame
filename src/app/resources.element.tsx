@@ -115,16 +115,28 @@ export const stockToJSX = (t: I18n, productionTable: ProductionTable, id = 'stoc
 
 /** opens what stands behind an amount, one at a time */
 export class ResourcesElement extends HTMLElement {
+  #resized = new ResizeObserver(() => this.#keepClear());
+
   connectedCallback() {
+    this.#resized.observe(this);
     this.addEventListener('click', this.#clicked);
     this.addEventListener('keydown', this.#keyPressed);
     this.addEventListener('focusout', this.#left);
   }
 
   disconnectedCallback() {
+    this.#resized.disconnect();
     this.removeEventListener('click', this.#clicked);
     this.removeEventListener('keydown', this.#keyPressed);
     this.removeEventListener('focusout', this.#left);
+  }
+
+  /** the header stays at the top while the page scrolls: nothing that is scrolled to ends under it */
+  #keepClear() {
+    const header = this.closest('header');
+    if (!header || getComputedStyle(header).position !== 'sticky') return;
+    const room = Math.ceil(header.getBoundingClientRect().height) + 12;
+    document.documentElement.style.scrollPaddingTop = `${room}px`;
   }
 
   #showOnly(opened: Element | null) {

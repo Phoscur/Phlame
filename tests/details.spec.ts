@@ -150,3 +150,33 @@ test('the page behind is dimmed by a neutral dark, by night and by day', async (
     expect(red).toBeLessThan(40);
   }
 });
+
+test('two quick clicks on the last step destroy once, and the energy stays a number', async ({
+  page,
+}) => {
+  await arrive(page, 1280);
+  await nameOf(page, 1).click();
+  await dialog(page).getByRole('button', { name: 'Destroy', exact: true }).click();
+  await dialog(page)
+    .getByRole('button', { name: 'Destroy now' })
+    .evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(page.locator('.buildingQueue li')).toHaveCount(1);
+  await page.clock.fastForward(20 * tick);
+  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 0');
+  await expect(page.locator('.energy-balance')).toHaveText(/^\+?\d+$/);
+});
+
+test('the last downgrade turns into Destroy, and the focus does not stay on it', async ({
+  page,
+}) => {
+  await arrive(page, 1280);
+  await row(page, 0).locator('.phlame-grade-btn').click();
+  await nameOf(page, 0).click();
+  await dialog(page).getByRole('button', { name: 'Downgrade' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog(page).getByRole('button', { name: 'Destroy', exact: true })).toBeVisible();
+  await expect(dialog(page).getByRole('button', { name: 'Close' })).toBeFocused();
+});

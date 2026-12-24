@@ -62,6 +62,7 @@
 
 :root {
   color-scheme: dark;
+  scroll-padding-top: 5rem; /* until resources.element.tsx has measured the header */
 }
 :root[data-appearance='day'] {
   color-scheme: light;

@@ -70,7 +70,7 @@ test('a wait shows only while the stock is too small', async ({ page }) => {
   await expect(wait).toHaveCount(0);
   await own(page, 0);
   await expect(wait).toHaveCount(4);
-  await expect(wait.first()).toHaveText(/^\s*Time until the stock is enough\s+(\d+[hms] ?)+$/);
+  await expect(wait.first()).toHaveText(/^\s*Could start in\s+(\d+[hms] ?)+$/);
 });
 
 test('the pictures are large, and the phone shows the build time too', async ({ page }) => {

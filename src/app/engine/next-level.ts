@@ -8,10 +8,12 @@ export interface NextLevel {
   cost: ResourceCollection<ResourceIdentifier>;
   /** ticks the build takes once it has started */
   duration: number;
-  /** what the present stock lacks for the cost */
+  /** what the present stock lacks for the cost; empty while orders wait, which change the stock */
   missing: { type: ResourceIdentifier; amount: number }[];
-  /** ticks until the stock covers the cost at the present rates, Infinity when it never does */
-  wait: number;
+  /** ticks until an order given now would start, Infinity when it never does */
+  startsIn: number;
+  /** its turn would come before the stock is enough */
+  lacksStock: boolean;
 }
 
 /** the building orders of a planet, the oldest first */
@@ -41,6 +43,8 @@ export interface PlannedOrder {
   left: number;
   /** its turn comes before the stock is enough */
   lacksStock: boolean;
+  /** the engine takes a cancel for it */
+  cancellable: boolean;
 }
 
 /** the build queue as the engine expects it to go, the oldest order first */
@@ -61,6 +65,7 @@ export function plannedOrders(planet: PhlameEntity): PlannedOrder[] {
       level,
       started,
       lacksStock,
+      cancellable: !started && !planet.isNeeded(id),
       progress: started ? (now - startAt) / (completeAt - startAt) : 0,
       startsIn: started ? 0 : startAt - now,
       left: completeAt - now,
@@ -94,13 +99,22 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
 export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): NextLevel {
   const ordered = orderedLevel(planet, type);
   const { cost, duration } = economyOf(planet, [phelopments[type](ordered)]).estimate(type, 'up')!;
-  const present = economyOf(planet, planet.phelopments);
-  const missing = present.stock.getUnfetchable(cost).asArray.map(({ type, amount }) => ({
+  const { stock } = economyOf(planet, planet.phelopments);
+  const missing = stock.getUnfetchable(cost).asArray.map(({ type, amount }) => ({
     type,
-    amount: amount - (present.stock.getByType(type)?.amount ?? 0),
+    amount: amount - (stock.getByType(type)?.amount ?? 0),
   }));
-  const wait = present.ticksUntilAffordable(cost);
-  return { level: ordered + 1, cost, duration, missing, wait };
+  const now = planet.lastTick;
+  const turn = planet.queue.at(-1)?.completeAt ?? now;
+  const { startAt } = planet.forecast(type, 'up')!;
+  return {
+    level: ordered + 1,
+    cost,
+    duration,
+    missing: planet.upcoming.length > 0 ? [] : missing,
+    startsIn: startAt - now,
+    lacksStock: startAt > turn || startAt === Infinity,
+  };
 }
 
 /** what one level down takes, counted from the orders that already wait */

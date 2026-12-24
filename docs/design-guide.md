@@ -98,13 +98,17 @@ them but the button of the menu. Each cell shows a silhouette, the name and the 
   reader. It follows the limit that the engine gives the stock. The present universe sets no limit,
   so today only the [catalog](./styleguide.md#the-catalog) shows it.
 
+The page keeps clear of the header: whatever a link or the keyboard scrolls to ends below it, however
+high the stock makes it. With several planets only the first header stays at the top.
+
 A tick redraws only what is different, so it takes away neither the focus nor an open detail.
 
 ## Building rows and pictures
 
 A row is picture, name, level, price and one button, and the button is the next level: "+ Lv. 3".
-Under the price stand the build time and, only while the stock is too small, the time until it is
-enough. No sentence describes the building in the row.
+Under the price stand the build time and, if an order given now would not start at once, the time
+until it would. The engine plays the whole queue for that, so stock that the orders ahead will take does
+not count. No sentence describes the building in the row.
 
 - The picture is 144 px wide where the list has 576 px or more, and 104 px in a
   narrower one, where the row still shows the build time.
@@ -135,7 +139,8 @@ time, what is missing and how long that takes at the present rates.
   neutral dark. A short question with two answers stays an `app-modal`.
 - "Downgrade" and "Destroy" stand only here. "Destroy" would take the last level away, so it opens a
   question first, with the focus on "Keep it".
-- A full build queue disables the orders and says so.
+- A full build queue takes no orders and says so. The buttons stay reachable (`aria-disabled`), so the
+  focus does not fall off the page.
 
 ## The build queue
 
@@ -151,8 +156,9 @@ window's, so an open side menu counts. It is one list; only the CSS differs.
 - The rail keeps its height however many orders wait. A finger, the arrow keys and two buttons move
   it; a tick does not.
 - "3 / 5" counts the orders against the limit the engine gives.
-- An empty queue shows nothing. The buildings keep their width beside it, so the first order moves
-  no button away from under the pointer.
+- An empty queue takes no room in a narrow place. In a wide one its heading stays, "0 / 5", and the
+  buildings keep their width beside it, so the first order moves no button away from under the pointer.
+- An upgrade that a later downgrade takes back has no cancel: the building would end below level 0.
 
 ## Type
 

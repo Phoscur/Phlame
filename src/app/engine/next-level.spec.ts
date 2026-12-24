@@ -24,7 +24,7 @@ describe('the next level of a building', () => {
       const { cost, duration, wait } = planet.estimate(type, 'up')!;
       const next = nextLevel(planet, type);
       expect(next.cost.toJSON()).toEqual(cost.toJSON());
-      expect([next.duration, next.wait]).toEqual([duration, wait]);
+      expect([next.duration, next.startsIn]).toEqual([duration, wait]);
     }
   });
 
@@ -38,6 +38,25 @@ describe('the next level of a building', () => {
     expect(planet.queue).toEqual([]);
     expect(planet.estimate('mine-metallic', 'up')!.cost.toJSON()).toEqual(ordered);
     expect(amounts(planet, 'mine-metallic')).toEqual(ordered);
+  });
+
+  it('starts when the engine really starts it, behind orders that take the stock', () => {
+    const planet = planetWith(['mine-liquid', 'up'], ['mine-liquid', 'up'], ['mine-liquid', 'up']);
+    while (nextLevel(planet, 'mine-liquid').lacksStock === false) {
+      planet.update(planet.lastTick + 500);
+      const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('E-next', [planet]);
+      const id = `more-${planet.lastTick}`;
+      const payload = { id, phelopmentID: 'mine-liquid', grade: 'up' };
+      empire.enqueue(ActionTypes.UPDATE, payload, [planet]);
+    }
+    const told = planet.lastTick + nextLevel(planet, 'mine-liquid').startsIn;
+    const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('E-next', [planet]);
+    const payload = { id: 'last', phelopmentID: 'mine-liquid', grade: 'up' };
+    empire.enqueue(ActionTypes.UPDATE, payload, [planet]);
+    planet.update(told);
+    expect(planet.startOf('last')).toBeUndefined();
+    planet.update(told + 1);
+    expect(planet.startOf('last')).toBe(told);
   });
 
   it('goes back down with an order to downgrade', () => {

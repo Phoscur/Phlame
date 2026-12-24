@@ -82,6 +82,7 @@ export class AppElement extends HTMLElement {
   #zeit = inject(Zeitgeber);
   #cleanup = () => {};
   #details: OpenDetails = null;
+  #pending = 0;
   #drawn?: { game: HTMLElement; root: Root };
   #early: (() => void)[] | null = [];
 
@@ -102,22 +103,30 @@ export class AppElement extends HTMLElement {
   }
 
   #handleGrade = async (e: Event) => {
+    // the page still shows the state before the command that is on its way
+    if (this.#pending > 0) return;
+    this.#pending += 1;
     const detail = (e as CustomEvent).detail;
     try {
       this.#logger().log('Received grade event', detail);
       await this.#empire().queueGrade(detail.planetId, detail.type, detail.direction);
     } catch (err) {
       this.#logger().log('[ERROR] Failed to queue grade', err);
+    } finally {
+      this.#pending -= 1;
     }
   };
 
   #handleCancel = async (e: Event) => {
+    this.#pending += 1;
     const detail = (e as CustomEvent).detail;
     try {
       this.#logger().log('Received cancel event', detail);
       await this.#empire().cancelGrade(detail.planetId, detail.actionId);
     } catch (err) {
       this.#logger().log('[ERROR] Failed to cancel grade', err);
+    } finally {
+      this.#pending -= 1;
     }
   };
 
