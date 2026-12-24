@@ -52,12 +52,12 @@ describe('Phelopment', () => {
     expect(economy.downgradeCost(mine)).to.eql(
       ResourceCollection.fromArray([new TumbleResource(341), new SaltyResource(79)]),
     );
-    expect(new Economy('Interpreter', stock, [mine], phormulae).quote(1, 'up')?.duration).to.eql(
+    expect(new Economy('Interpreter', stock, [mine], phormulae).estimate(1, 'up')?.duration).to.eql(
       20,
     );
-    expect(new Economy('Interpreter', stock, [mine], phormulae).quote(1, 'down')?.duration).to.eql(
-      10,
-    );
+    expect(
+      new Economy('Interpreter', stock, [mine], phormulae).estimate(1, 'down')?.duration,
+    ).to.eql(10);
   });
 
   it('should be a prosumer, interpreted by the economy', () => {

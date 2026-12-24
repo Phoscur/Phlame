@@ -151,32 +151,32 @@ describe('Economy', () => {
     );
   });
 
-  describe('quoting a grade', () => {
+  describe('estimating a grade', () => {
     const economy = new Economy('Eco', stock, defaultPhelopments, phormulae);
     const [mine] = defaultPhelopments;
 
     it('answers cost, duration and wait of an upgrade', () => {
-      const quote = economy.quote(1, 'up')!;
-      expect(quote.cost).to.eql(economy.upgradeCost(mine));
-      expect(quote.duration).to.eql(4);
-      expect(quote.wait).to.eql(5);
+      const estimate = economy.estimate(1, 'up')!;
+      expect(estimate.cost).to.eql(economy.upgradeCost(mine));
+      expect(estimate.duration).to.eql(4);
+      expect(estimate.wait).to.eql(5);
     });
 
     it('answers the cheaper way down', () => {
-      const quote = economy.quote(1, 'down')!;
-      expect(quote.cost).to.eql(economy.downgradeCost(mine));
-      expect(quote.duration).to.eql(2);
-      expect(quote.wait).to.eql(3);
+      const estimate = economy.estimate(1, 'down')!;
+      expect(estimate.cost).to.eql(economy.downgradeCost(mine));
+      expect(estimate.duration).to.eql(2);
+      expect(estimate.wait).to.eql(3);
     });
 
     it('waits forever for what nothing produces, and not at all for what is there', () => {
       const idle = new Economy('Idle', stock, [mine], phormulae);
-      expect(idle.quote(1, 'up')!.wait).to.eql(Infinity);
-      expect(economy.tick(5).quote(1, 'up')!.wait).to.eql(0);
+      expect(idle.estimate(1, 'up')!.wait).to.eql(Infinity);
+      expect(economy.tick(5).estimate(1, 'up')!.wait).to.eql(0);
     });
 
-    it('has no quote for a phelopment that is not there', () => {
-      expect(economy.quote(12, 'up')).to.eql(undefined);
+    it('has no estimate for a phelopment that is not there', () => {
+      expect(economy.estimate(12, 'up')).to.eql(undefined);
     });
 
     it('grades up and down like upgrade and downgrade', () => {

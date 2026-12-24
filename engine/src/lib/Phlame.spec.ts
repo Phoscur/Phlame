@@ -155,18 +155,18 @@ describe('Phlame Entity', () => {
 
   it('tells what a grade takes and when a build started', () => {
     const eco = new Economy('Eco', stock, defaultPhelopments, phormulae);
-    const planet = new Phlame('Quoting', eco);
+    const planet = new Phlame('Estimating', eco);
     planet.add(new ActionFactory().updatePhelopment(0, planet, 1, 'up', 'build'));
 
-    expect(planet.quote(1, 'up')).toMatchObject({ duration: 4, wait: 5 });
-    expect(planet.quote(12, 'up')).to.eql(undefined);
+    expect(planet.estimate(1, 'up')).toMatchObject({ duration: 4, wait: 5 });
+    expect(planet.estimate(12, 'up')).to.eql(undefined);
     expect(planet.phelopments).to.eql(defaultPhelopments);
     expect(planet.startOf('build')).to.eql(undefined);
 
     planet.update(6);
     expect(planet.startOf('build')).to.eql(5);
     planet.update(9);
-    expect(planet.quote(1, 'up')!.duration).to.be.greaterThan(4);
+    expect(planet.estimate(1, 'up')!.duration).to.be.greaterThan(4);
   });
 
   it('should estimate queue start/completion ticks (FIFO simulation, display only)', () => {
