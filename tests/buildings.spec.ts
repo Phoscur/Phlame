@@ -93,7 +93,7 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
   await arrive(page, 1280);
   const wide = await boxes(page);
   expect(wide.map(({ width, height, fills }) => [width, height, fills])).toEqual(
-    Array(4).fill([366, 196, true]),
+    Array(4).fill([366, 214, true]),
   );
   expect(wide.map(({ x }) => x === wide[0].x)).toEqual([true, false, true, false]);
   expect([wide[1].y, wide[3].y]).toEqual([wide[0].y, wide[2].y]);

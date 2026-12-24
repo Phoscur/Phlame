@@ -128,7 +128,8 @@ would stands there too. The engine plays the whole queue for that, so stock that
 take does not count. No sentence describes the building in the card.
 
 - A card is 196 px high and has no frame. It grows only when its text needs another line. Two stand in
-  a row where the list has 720 px or more, one where it has less.
+  a row where the list has 720 px or more, one where it has less. In a row of two a card is 214 px high:
+  it keeps room for the third line that an order can bring, so that no order moves a button.
 - One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
   stands in the 324 px in the middle, which every phone shows.
 - The text begins 128 px below the top. The ground there is `panel` by night, also by day, and lets

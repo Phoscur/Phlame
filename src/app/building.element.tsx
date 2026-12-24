@@ -196,7 +196,7 @@ export function BuildingCard(props: RowProps) {
   const ordered = orderedLevel(planet, type);
   return (
     <li
-      class="relative flex min-h-[12.25rem] flex-col overflow-hidden rounded-lg"
+      class="relative flex min-h-[12.25rem] @min-[45rem]:min-h-[13.375rem] flex-col overflow-hidden rounded-lg"
       style={`--beat:${beatOf(planet.id + type)}`}
     >
       <span data-type={type} class="building-open absolute inset-0 cursor-pointer">
