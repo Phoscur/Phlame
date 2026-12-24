@@ -37,10 +37,10 @@ interface CellProps {
 }
 
 const Cell = ({ t, id, type, amount, amountClass, detail, full = false }: CellProps) => (
-  <li class="relative min-w-max grow basis-20 bg-panel max-narrow:basis-2/5 lg:basis-36">
+  <li class="relative min-w-max grow basis-20 bg-panel max-narrow:basis-2/5 @4xl:basis-36">
     <button
       type="button"
-      class={`stock block min-h-14 w-full border-b-4 px-0.5 pt-1.5 pb-0.5 text-center hover:bg-hover lg:px-4 lg:pt-2 lg:pb-1 ${full ? 'border-short' : 'border-panel'}`}
+      class={`stock block min-h-14 w-full border-b-4 px-0.5 pt-1.5 pb-0.5 text-center hover:bg-hover @4xl:px-4 @4xl:pt-2 @4xl:pb-1 ${full ? 'border-short' : 'border-panel'}`}
       aria-expanded="false"
       aria-controls={id}
     >
@@ -51,7 +51,7 @@ const Cell = ({ t, id, type, amount, amountClass, detail, full = false }: CellPr
         {full && <span class="sr-only">{t('resource.full')}</span>}
       </span>
       <span
-        class={`${amountClass} block font-mono text-sm font-semibold tracking-tight lg:text-xl`}
+        class={`${amountClass} block font-mono text-sm font-semibold tracking-tight @4xl:text-xl`}
       >
         {amount}
       </span>
@@ -104,7 +104,7 @@ function StockCell({ t, id, row }: { t: I18n; id: string; row: ProductionTable[n
 export const stockToJSX = (t: I18n, productionTable: ProductionTable, id = 'stock') => (
   <ul
     aria-label={t('resource.stock')}
-    class="mx-auto flex max-w-4xl flex-wrap gap-px border-x border-rule bg-rule"
+    class="mx-auto flex max-w-4xl flex-wrap gap-px border-x border-rule bg-rule in-[.planet-column]:@max-4xl:border-x-0"
   >
     {order.map((type) => {
       const row = productionTable.find(([listed]) => listed === type);
@@ -131,12 +131,13 @@ export class ResourcesElement extends HTMLElement {
     this.removeEventListener('focusout', this.#left);
   }
 
-  /** the header stays at the top while the page scrolls: nothing that is scrolled to ends under it */
+  /** the header stays at the top of what scrolls: nothing that is scrolled to ends under it */
   #keepClear() {
     const header = this.closest('header');
     if (!header || getComputedStyle(header).position !== 'sticky') return;
     const room = Math.ceil(header.getBoundingClientRect().height) + 12;
-    document.documentElement.style.scrollPaddingTop = `${room}px`;
+    const scroller = this.closest<HTMLElement>('.planet-column') ?? document.documentElement;
+    scroller.style.scrollPaddingTop = `${room}px`;
   }
 
   #showOnly(opened: Element | null) {

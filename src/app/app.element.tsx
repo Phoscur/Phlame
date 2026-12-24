@@ -40,7 +40,7 @@ export function App({
           <app-menu>
             <Menu t={t} language={language} timeSlider={timeSlider} />
           </app-menu>
-          <main class="flex flex-col lg:menu-open:pl-60">
+          <main class="@container flex flex-col has-[ph-planets]:h-dvh lg:menu-open:pl-60">
             <h1 class="sr-only" environment={environment}>
               {t('nav.home')}
             </h1>

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 const app = path.resolve('src/app');
 const typeUtility =
-  /(?<![\w-])(?:[a-z\d]+:)*(?:text|font|leading|tracking|max-w)-[a-z\d]+(?![\w-])/g;
+  /(?<![\w@-])(?:@?[a-z\d/]+:)*(?:text|font|leading|tracking|max-w)-[a-z\d]+(?![\w-])/g;
 
 async function markup() {
   const files = await readdir(app, { recursive: true });
@@ -31,7 +31,7 @@ async function compiledStyles() {
   });
 }
 
-const selectorOf = (utility: string) => `.${utility.replaceAll(':', '\\:')}`;
+const selectorOf = (utility: string) => `.${utility.replaceAll(/[:@/]/g, '\\$&')}`;
 
 describe('styles.css', () => {
   it('gives every size, weight and font class in the markup an effect', async () => {

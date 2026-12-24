@@ -3,13 +3,11 @@ import { arrive, own, tick, wider } from './game';
 import { closeMenu, openMenu } from './menu';
 
 const queue = (page: Page) => page.locator('ph-queue');
-const rail = (page: Page) => queue(page).getByRole('list');
-const orders = (page: Page) => rail(page).getByRole('listitem');
+const orders = (page: Page) => page.locator('.buildingQueue > li');
 const list = (page: Page) => page.locator('#buildings');
 const upgrades = (page: Page) => page.locator('.buildingList .phlame-grade-btn');
-const back = (page: Page) => queue(page).locator('.queue-back');
-const forward = (page: Page) => queue(page).locator('.queue-forward');
-const scrolled = (page: Page) => rail(page).evaluate((e) => e.scrollLeft);
+const more = (page: Page) => queue(page).getByRole('button', { name: /^\+\d waiting$/ });
+const shown = (page: Page) => orders(page).filter({ visible: true });
 
 async function build(page: Page, ...rows: number[]) {
   const before = await orders(page).count();
@@ -38,8 +36,8 @@ test('on a wide screen the queue is a column beside the buildings', async ({ pag
   expect(beside.list, 'the first order moves no building').toEqual(alone);
   const tops = await orders(page).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
   expect(tops).toEqual([...new Set(tops)].sort((a, b) => a - b));
-  await expect(forward(page)).toBeHidden();
-  await expect(rail(page)).not.toHaveAttribute('tabindex');
+  await expect(shown(page)).toHaveCount(3);
+  await expect(more(page)).toHaveCount(0);
 });
 
 test('no wide gap stands between the name and the cost', async ({ page }) => {
@@ -56,18 +54,30 @@ test('no wide gap stands between the name and the cost', async ({ page }) => {
   expect(Math.max(...(await gaps()))).toBeLessThan(180);
 });
 
-test('on a phone it is a rail whose height does not grow, and an empty one takes no room', async ({
+test('on a phone it shows one order, and its height does not grow until it is unfolded', async ({
   page,
 }) => {
   await arrive(page, 390);
   await expect(queue(page)).toBeHidden();
   const without = (await list(page).boundingBox())!.y;
   await build(page, 0);
+  await expect(more(page)).toHaveCount(0);
   const one = await places(page);
   expect(one.queue.y + one.queue.height).toBeLessThanOrEqual(one.list.y);
   await build(page, 3, 2, 1, 0);
   const five = await places(page);
   expect(five.queue.height).toBe(one.queue.height);
+  await expect(shown(page)).toHaveCount(1);
+  await expect(shown(page)).toContainText('Metal Mine');
+
+  await more(page).click();
+  await expect(more(page)).toHaveText('+4 waiting');
+  await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(shown(page)).toHaveCount(5);
+  const lefts = await orders(page).evaluateAll((all) =>
+    all.map((e) => e.getBoundingClientRect().x),
+  );
+  expect(new Set(lefts).size).toBe(1);
   expect(await wider(page)).toBe(0);
 
   const cancels = queue(page).getByRole('button', { name: /^Cancel/ });
@@ -78,10 +88,40 @@ test('on a phone it is a rail whose height does not grow, and an empty one takes
   expect((await list(page).boundingBox())!.y).toBe(without);
 });
 
+test('the queue unfolds and folds by key, and stays as it is while ticks pass', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  await build(page, 0, 3, 2);
+  await more(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(shown(page)).toHaveCount(3);
+
+  await page.clock.fastForward(tick);
+  await expect(orders(page).first()).toContainText('Building');
+  await expect(shown(page)).toHaveCount(3);
+  await expect(more(page)).toBeFocused();
+  await page.clock.fastForward(5 * tick);
+  await expect(more(page)).toHaveText('+1 waiting');
+  await expect(shown(page)).toHaveCount(2);
+  await expect(more(page)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(shown(page)).toHaveCount(1);
+  await expect(shown(page)).toContainText('Solar Plant');
+});
+
+test('the focus stays in the queue when nothing waits any more', async ({ page }) => {
+  await arrive(page, 390);
+  await build(page, 0, 3);
+  await more(page).focus();
+  await page.clock.fastForward(5 * tick);
+  await expect(more(page)).toHaveCount(0);
+  await expect(queue(page).getByRole('heading')).toBeFocused();
+});
+
 test('the layout follows the room beside the open menu, not the window', async ({ page }) => {
-  await page.addInitScript(() =>
-    addEventListener('error', ({ message }) => (document.title += message)),
-  );
   await arrive(page, 1100);
   await build(page, 0, 3, 2);
   const closed = await places(page);
@@ -94,45 +134,11 @@ test('the layout follows the room beside the open menu, not the window', async (
       return queue.y + queue.height <= list.y;
     })
     .toBe(true);
-  await expect(forward(page)).toBeVisible();
+  await expect(more(page)).toBeVisible();
   expect(await wider(page)).toBe(0);
   await closeMenu(page);
-  await expect(forward(page)).toBeHidden();
-  expect(await page.title(), 'the queue does not resize itself').not.toContain('ResizeObserver');
-});
-
-test('the buttons and the arrow keys move the rail, and a tick does not', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await arrive(page, 390);
-  await build(page, 0, 3, 2);
-  await expect(back(page)).toHaveAttribute('aria-disabled', 'true');
-  await expect(forward(page)).toHaveAttribute('aria-disabled', 'false');
-  await forward(page).click();
-  await expect.poll(() => scrolled(page)).toBeGreaterThan(200);
-  await expect(back(page)).toHaveAttribute('aria-disabled', 'false');
-
-  const there = await scrolled(page);
-  await page.clock.fastForward(tick);
-  await expect(orders(page).first()).toContainText('Building');
-  expect(await scrolled(page)).toBe(there);
-
-  await rail(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(forward(page)).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(back(page)).toHaveAttribute('aria-disabled', 'true');
-  await expect.poll(() => scrolled(page)).toBe(0);
-});
-
-test('the rail scrolls by itself, so a finger can move it', async ({ page }) => {
-  await arrive(page, 390);
-  await build(page, 0, 3);
-  const how = await rail(page).evaluate((e) => {
-    const { overflowX, touchAction } = getComputedStyle(e);
-    return { overflowX, touchAction, longer: e.scrollWidth > e.clientWidth };
-  });
-  expect(how).toEqual({ overflowX: 'auto', touchAction: 'auto', longer: true });
+  await expect(more(page)).toHaveCount(0);
+  await expect(shown(page)).toHaveCount(3);
 });
 
 test('a started order shows its progress and no cancel, the next one takes its place', async ({
@@ -180,6 +186,16 @@ test('every order fits its card at 320 px, in German', async ({ page }) => {
   await arrive(page, 320, 'de');
   await own(page, 0);
   await build(page, 2, 1, 0);
+  await queue(page).getByRole('button', { name: '+2 warten' }).click();
+  await expect(shown(page)).toHaveCount(3);
+  const heading = await queue(page)
+    .locator('.queue-more')
+    .evaluate((e) => ({
+      end: e.getBoundingClientRect().right,
+      height: e.parentElement!.clientHeight,
+    }));
+  expect(heading.end).toBeLessThanOrEqual(320);
+  expect(heading.height).toBeLessThan(50);
   const spilling = await orders(page).evaluateAll(
     (all) =>
       all.filter((card) => {
