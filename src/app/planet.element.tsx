@@ -1,5 +1,5 @@
 import { BuildingDialog, clickedInDetails, openDetails } from './building.details';
-import { BuildingRow } from './building.element';
+import { BuildingCard } from './building.element';
 import { queueToJSX } from './queue.element';
 import { I18n } from './i18n';
 import { PhlameEntity } from './engine';
@@ -44,9 +44,9 @@ export const planetToJSX = (
           <h2 class="border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl">
             {t('nav.buildings')}
           </h2>
-          <ul class="buildingList">
+          <ul class="buildingList mt-3 grid gap-3 @min-[45rem]:grid-cols-2">
             {planet.phelopments.map(({ type, level }) => (
-              <BuildingRow t={t} planet={planet} type={type} level={level} />
+              <BuildingCard t={t} planet={planet} type={type} level={level} />
             ))}
           </ul>
         </section>
@@ -62,12 +62,34 @@ export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | nul
 export class PlanetElement extends HTMLElement {
   public static observedAttributes = [];
 
+  /** the pictures move only while somebody can see them */
+  #seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries)
+      target.toggleAttribute('data-in-view', isIntersecting);
+  });
+
   #tellDetails(type?: string) {
     const detail = type ? { planetId: this.closest('ph-ctx')!.id, type } : null;
     this.dispatchEvent(new CustomEvent('phlame:details', { bubbles: true, detail }));
   }
 
+  /** not every browser scrolls to a control that is partly covered */
+  #showWhole = ({ target }: Event) => {
+    const control = target as Element;
+    // moving the page between the press and the release of a pointer would lose its click
+    if (control.matches(':focus-visible'))
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
+  disconnectedCallback() {
+    this.#seen.disconnect();
+    this.removeEventListener('focusin', this.#showWhole);
+  }
+
   connectedCallback() {
+    for (const scene of this.querySelectorAll('.buildingList > li, .building-details'))
+      this.#seen.observe(scene);
+    this.addEventListener('focusin', this.#showWhole);
     // it does not bubble
     this.addEventListener('close', () => this.#tellDetails(), true);
     this.addEventListener('click', (e: Event) => {

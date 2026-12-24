@@ -7,10 +7,13 @@ for humans. Decision background: [ADR 0017](./decisions/0017-keep-tailwind-domai
 
 - **Tailwind 4** utilities, configured in CSS via `@theme` in
   [`src/app/styles.css`](../src/app/styles.css) — there is no `tailwind.config.js`.
-- No inline `style=` attributes. No new CSS files: if a utility can't express it,
+- No inline `style=` attributes, except for a number that is computed for one element, such as the
+  beat of a card or the place of a moving part. No new CSS files: if a utility can't express it,
   add a rule to `styles.css` (and question the need first).
 - Every colour has a night and a day value, so do **not** use `dark:` variants. The catalog
-  switches between the two. Look at both.
+  switches between the two. Look at both. A part that stays dark by day sets `color-scheme: dark`.
+  For that the build leaves `light-dark()` to the browser (`vite.config.ts`: Chrome 123, Firefox 120,
+  Safari 17.5 or later).
 
 ## Color rules (binding)
 
@@ -56,7 +59,8 @@ state draws its fixture through the same functions the game uses (`planetToJSX`,
 `stockToJSX`), never a copy of their markup. A new element in
 [`src/app/elements.ts`](../src/app/elements.ts) needs an entry there, or
 `catalog.registry.spec.ts` goes red. A new state you design gets an entry too, so the next
-restyle sees it. `tests/catalog.spec.ts` writes one screenshot per width into `screenshots/`.
+restyle sees it. `tests/catalog.spec.ts` writes one screenshot per component
+and width into `screenshots/`.
 
 ## Reference patterns
 

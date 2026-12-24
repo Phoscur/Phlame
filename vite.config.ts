@@ -68,6 +68,8 @@ function staticGame(): Plugin {
   };
 }
 
+const browsersWithLightDark = ['chrome123', 'firefox120', 'safari17.5'];
+
 export default defineConfig({
   fmt: {
     printWidth: 100,
@@ -117,7 +119,7 @@ export default defineConfig({
   plugins: [
     esbuildDecorators(),
     staticGame(),
-    tailwindcss(),
+    tailwindcss({ optimize: false }),
     devServer({
       entry: path.resolve('src/server.ts'),
       exclude: [
@@ -142,6 +144,7 @@ export default defineConfig({
     outDir: path.resolve('dist/phlame'),
     emptyOutDir: true,
     target: 'es2022',
+    cssTarget: browsersWithLightDark,
     reportCompressedSize: true,
     commonjsOptions: {
       transformMixedEsModules: true,

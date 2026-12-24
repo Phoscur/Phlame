@@ -4,6 +4,7 @@ import { App } from './app.element';
 import {
   buildingStates,
   drawnBuildings,
+  siteStates,
   type BuildingState,
   type DrawnBuilding,
 } from './building.drawings';
@@ -211,7 +212,7 @@ const PictureSpecimen = ({
   state: BuildingState;
   words: string;
 }) => (
-  <div class="w-36 text-sm text-muted">
+  <div class="w-[22.5rem] max-w-full text-sm text-muted" data-in-view>
     <BuildingPicture t={t} type={type} level={level} state={state} />
     {words}
   </div>
@@ -328,8 +329,18 @@ export const catalog: readonly CatalogEntry[] = [
         name: `${type}, by level`,
         draw: () => (
           <div class="flex flex-wrap gap-3">
-            {[0, 1, 5, 10, 20, 30, 40].map((level) => (
+            {[1, 5, 10, 20, 30, 40].map((level) => (
               <PictureSpecimen type={type} level={level} state="running" words={`${level}`} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        name: `${type}, from land to site`,
+        draw: () => (
+          <div class="flex flex-wrap gap-3">
+            {siteStates.map((state) => (
+              <PictureSpecimen type={type} level={0} state={state} words={state} />
             ))}
           </div>
         ),

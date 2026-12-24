@@ -43,9 +43,9 @@ function yieldsNothing(planet: PhlameEntity, type: PhelopmentIdentifier) {
 
 export function buildingState(planet: PhlameEntity, type: PhelopmentIdentifier): BuildingState {
   const building = planet.phelopments.find((phelopment) => phelopment.type === type);
-  if (buildingOrders(planet).some((o) => o.type === type && hasStarted(planet, o.id)))
-    return 'building';
-  if (!building?.level) return 'idle';
+  const orders = buildingOrders(planet).filter((order) => order.type === type);
+  if (orders.some(({ id }) => hasStarted(planet, id))) return 'building';
+  if (!building?.level) return orders.length > 0 ? 'planned' : 'unbuilt';
   if (building.speed === 0) return 'halted';
   return yieldsNothing(planet, type) ? 'idle' : 'running';
 }
@@ -64,8 +64,9 @@ interface PictureProps {
 
 export function BuildingPicture({ t, type, level, state, downTo }: PictureProps) {
   const name = nameOfBuilding(t, type);
-  const word = level === 0 && state === 'idle' ? 'building.state.site' : `building.state.${state}`;
-  const title = t('building.picture', name, level, t(word as 'building.state.site'));
+  const word = t(`building.state.${state}`);
+  const isLand = state === 'unbuilt' || state === 'planned';
+  const title = isLand ? `${name}, ${word}` : t('building.picture', name, level, word);
   const shownLevel = Math.min(downTo ?? level, highestDrawnLevel);
   const key = [type, shownLevel, state, title].join('|');
   if (!drawn.has(key)) drawn.set(key, { __html: drawBuilding(type, shownLevel, state, title) });
@@ -129,11 +130,11 @@ interface RowProps {
 const NextPrice = ({ t, planet, type }: RowProps) => {
   const { cost, duration: build, startsIn, lacksStock } = nextLevel(planet, type);
   return (
-    <div class="font-mono text-sm tabular-nums">
-      <p class="building-cost">
+    <p class="flex flex-wrap gap-x-3 font-mono text-sm leading-[1.125rem] tabular-nums">
+      <span class="building-cost">
         <Cost t={t} cost={cost} />
-      </p>
-      <p class="mt-1 flex flex-wrap gap-x-3 text-muted">
+      </span>
+      <span class="flex flex-wrap gap-x-3 text-muted">
         <span class="building-time inline-flex items-center gap-1">
           <ClockIcon className="size-4 shrink-0" />
           <span class="sr-only">{t('building.time')}</span> {duration(inSeconds(build))}
@@ -151,8 +152,8 @@ const NextPrice = ({ t, planet, type }: RowProps) => {
             {startsIn === Infinity ? t('building.wait.never') : duration(inSeconds(startsIn))}
           </span>
         )}
-      </p>
-    </div>
+      </span>
+    </p>
   );
 };
 
@@ -172,7 +173,7 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
       data-planet={planet.id}
       aria-disabled={full ? 'true' : 'false'}
       aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
-      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 min-w-24 items-center justify-center gap-1 whitespace-nowrap rounded px-3 text-sm font-semibold ring-1 ring-inset`}
+      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded px-2.5 text-sm font-semibold ring-1 ring-inset`}
     >
       {full ? (
         t('building.queue.full.short')
@@ -186,15 +187,19 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
   );
 };
 
-export function BuildingRow(props: RowProps) {
+/** seconds by which its movements are ahead, so that no two cards on a page move in step */
+const beatOf = (text: string) =>
+  [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) / 10;
+
+export function BuildingCard(props: RowProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
   return (
-    <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-2 @xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] @xl:gap-x-5">
-      <span
-        data-type={type}
-        class="building-open row-span-2 block w-26 cursor-pointer self-start @xl:row-span-1 @xl:w-36"
-      >
+    <li
+      class="relative flex min-h-[12.25rem] @min-[45rem]:min-h-[13.375rem] flex-col overflow-hidden rounded-lg"
+      style={`--beat:${beatOf(planet.id + type)}`}
+    >
+      <span data-type={type} class="building-open absolute inset-0 cursor-pointer">
         {isDrawn(type) && (
           <BuildingPicture
             t={t}
@@ -205,24 +210,28 @@ export function BuildingRow(props: RowProps) {
           />
         )}
       </span>
-      <div class="col-span-2 @xl:col-span-1">
-        <h3 class="building-name text-base font-semibold @xl:text-lg">
-          <button
-            type="button"
-            data-type={type}
-            aria-haspopup="dialog"
-            class="building-open max-w-full rounded text-left hover:underline"
-          >
-            {nameOfBuilding(t, type)}
-          </button>
-        </h3>{' '}
-        <p class="building-level font-mono text-sm text-muted">
-          {t('building.level')} {level}
-          {ordered !== level && ` → ${ordered}`}
-        </p>
+      <div class="building-calm relative mt-[7.5rem] flex grow items-end justify-between gap-2 px-3 pb-2 text-ink">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <h3 class="building-name max-w-full font-display text-lg leading-6">
+              <button
+                type="button"
+                data-type={type}
+                aria-haspopup="dialog"
+                class="building-open max-w-full rounded text-left hover:underline"
+              >
+                {nameOfBuilding(t, type)}
+              </button>
+            </h3>{' '}
+            <p class="building-level font-mono text-sm leading-[1.125rem] text-muted">
+              {t('building.level')} {level}
+              {ordered !== level && ` → ${ordered}`}
+            </p>
+          </div>
+          <NextPrice {...props} />
+        </div>
+        <NextLevelButton {...props} />
       </div>
-      <NextPrice {...props} />
-      <NextLevelButton {...props} />
     </li>
   );
 }

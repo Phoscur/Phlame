@@ -40,18 +40,16 @@ test('on a wide screen the queue is a column beside the buildings', async ({ pag
   await expect(more(page)).toHaveCount(0);
 });
 
-test('no wide gap stands between the name and the cost', async ({ page }) => {
+test('the first orders move no building where the figures of a system are wide', async ({
+  page,
+}) => {
   await arrive(page, 1280);
-  const gaps = () =>
-    page.locator('.buildingList > li').evaluateAll((rows) =>
-      rows.map((row) => {
-        const name = row.querySelector('h3 button')!.getBoundingClientRect();
-        return row.querySelector('.building-cost')!.getBoundingClientRect().x - name.right;
-      }),
-    );
-  expect(Math.max(...(await gaps()))).toBeLessThan(180);
-  await build(page, 0);
-  expect(Math.max(...(await gaps()))).toBeLessThan(180);
+  await page.addStyleTag({
+    content: ":root { --font-mono: 'Courier New', 'Liberation Mono' !important; }",
+  });
+  const alone = await list(page).boundingBox();
+  await build(page, 0, 3, 2);
+  expect(await list(page).boundingBox()).toEqual(alone);
 });
 
 test('on a phone it shows one order, and its height does not grow until it is unfolded', async ({

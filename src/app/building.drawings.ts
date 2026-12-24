@@ -1,16 +1,27 @@
 export const buildingStates = ['running', 'idle', 'building', 'halted'] as const;
-export type BuildingState = (typeof buildingStates)[number];
+/** what a level 0 shows, step by step */
+export const siteStates = ['unbuilt', 'planned', 'building'] as const;
+export type BuildingState = (typeof buildingStates)[number] | (typeof siteStates)[number];
+
+const sceneWidth = 744;
+const sceneHeight = 196;
 
 type Pair = readonly [number, number];
 /** where a part stands: x, y, width, height */
 type Spot = readonly [number, number, number, number, 'below'?];
-type Part = readonly [level: number, spot: Spot | null, art: string];
+type Part = readonly [level: number, spot: Spot | null, art: string, lastLevel?: number];
+
+export const partsAt = (parts: readonly Part[], level: number) =>
+  parts.filter(([from, , , last = Infinity]) => from <= level && level <= last);
 
 interface Drawing {
-  back: string;
+  /** what the land shows of its riches before anything is built */
+  riches: string;
   site: string;
   parts: Part[];
   mast: Pair;
+  /** the parts that move, each on a layer of its own above the still picture */
+  moving: string;
 }
 
 const path = (kind: string, d: string) => `<path class="${kind}" d="${d}"/>`;
@@ -23,6 +34,7 @@ const beam = (d: string) => path('bm', d) + path('bi', d);
 const times = (n: number, draw: (i: number) => string) =>
   Array.from({ length: n }, (_, i) => draw(i)).join('');
 const round = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 const grainNoise = (seed: number, i: number) => {
@@ -42,36 +54,72 @@ const grain = (seed: number, n: number, [x0, x1]: Pair, [y0, y1]: Pair, slope: n
     }),
   );
 
-const SKY_LINES = [10, 24, 37, 49, 60, 70, 79, 87, 94, 100, 106, 111, 116, 121, 126, 131, 136, 141];
-const STARS = [
-  [22, 30],
-  [58, 18],
-  [104, 14],
-  [150, 26],
-  [196, 12],
-  [288, 22],
-  [304, 64],
-  [30, 78],
-  [128, 62],
-];
+interface Land {
+  moon: readonly [x: number, y: number, r: number];
+  far: string;
+  folds: string;
+  near: string;
+  ground: string;
+}
 
-const sky = (x: number, y: number, r: number) =>
-  path('sky', 'M0 0H320V288H0z') +
-  path('sl', SKY_LINES.map((line) => `M0 ${line}H320`).join('')) +
-  path('star', STARS.map(([sx, sy]) => `M${sx} ${sy}h.1`).join('')) +
-  disc('sun', x, y, r) +
-  path(
-    'f',
-    times(5, (i) => {
-      const dy = r * (0.1 + i * 0.18);
-      const half = round(Math.sqrt(r * r - dy * dy));
-      return `M${round(x - half)} ${round(y + dy)}h${round(2 * half)}`;
-    }),
-  ) +
-  path(
-    'moon',
-    `M${x + r * 0.3} ${round(y - r * 0.954)}A${r} ${r} 0 0 1 ${x + r * 0.3} ${round(y + r * 0.954)}A${r * 1.25} ${r * 1.25} 0 0 0 ${x + r * 0.3} ${round(y - r * 0.954)}z`,
+const SKY_LINES = Array.from({ length: 15 }, (_, i) => 8 + 7 * i);
+const STARS =
+  'M66 12h.1M105 48h.1M183 22h.1M248 14h.1M291 9h.1M438 9h.1M554 34h.1M604 16h.1M674 23h.1';
+
+const landscape = ({ moon: [x, y, r], far, folds, near, ground }: Land) => {
+  const [side, half, inner] = [round(x + r * 0.3), round(r * 0.954), round(r * 1.25)];
+  return (
+    path('sky', `M0 0H${sceneWidth}V${sceneHeight}H0z`) +
+    path('sl', SKY_LINES.map((line) => `M0 ${line}H${sceneWidth}`).join('')) +
+    path('star', STARS) +
+    disc('sun', x, y, r) +
+    path(
+      'moon',
+      `M${side} ${y - half}A${r} ${r} 0 0 1 ${side} ${y + half}A${inner} ${inner} 0 0 0 ${side} ${y - half}z`,
+    ) +
+    path('far', `${far}V${sceneHeight}H0z`) +
+    path('f', folds) +
+    path('near', `${near}V${sceneHeight}H0z`) +
+    ground
   );
+};
+const soil = (edge: string) => path('soil', `${edge}V${sceneHeight}H0z`);
+
+/** how the drawing of a building, 320 units wide, stands in the scene */
+interface Frame {
+  y: number;
+  scaleY: number;
+}
+const FRAME_X = 217;
+const SCALE_X = 0.97;
+const inScene = ({ y, scaleY }: Frame, art: string) =>
+  `<g transform="translate(${FRAME_X} ${y}) scale(${SCALE_X} ${scaleY})">${art}</g>`;
+
+type Box = readonly [x: number, y: number, width: number, height: number];
+
+const layer = (
+  motion: string,
+  part: string,
+  [x, y, width, height]: Box,
+  view: Box,
+  art: string,
+  style = '',
+) =>
+  `<svg class="phb-${motion}" data-moving="${part}" aria-hidden="true" viewBox="${view.join(' ')}" ` +
+  `preserveAspectRatio="none" style="left:${round(x)}px;top:${round(y)}px;` +
+  `width:${round(width)}px;height:${round(height)}px${style}">${art}</svg>`;
+
+/** a piece of the drawing, lifted out of it onto its own layer */
+const lifted = (motion: string, part: string, frame: Frame, box: Box, art: string) => {
+  const [x, y, width, height] = box;
+  const place: Box = [
+    FRAME_X + x * SCALE_X,
+    frame.y + y * frame.scaleY,
+    width * SCALE_X,
+    height * frame.scaleY,
+  ];
+  return layer(motion, part, place, box, art);
+};
 
 const windowPane = (state: BuildingState, x: number, y: number, w: number, h: number) =>
   state === 'halted'
@@ -83,51 +131,73 @@ const lampPost = (x: number, y: number, h: number) =>
   disc('w', x + 6, y - h + 2, 2.6) +
   disc('gl', x + 6, y - h + 2, 8);
 
-const wheel = (x: number, y: number, r: number) => {
+const WHEEL_SCALE = 0.8;
+const wheelAtOrigin = (r: number) => {
   const k = round(r * 0.7);
   return (
-    group(
-      'spin',
-      disc('rim', x, y, r) +
-        path(
-          'd',
-          `M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}M${x - k} ${y - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}`,
-        ),
-    ) + disc('e', x, y, 2.6)
+    disc('rim', 0, 0, r) +
+    path(
+      'd',
+      `M${-r} 0h${2 * r}M0 ${-r}v${2 * r}M${-k} ${-k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}`,
+    ) +
+    disc('e', 0, 0, 2.6)
   );
 };
+/** stays round in a drawing that is wider than high */
+const stillWheel = ({ scaleY }: Frame, x: number, y: number, r: number) =>
+  `<g transform="translate(${x} ${y}) scale(${round2(WHEEL_SCALE / SCALE_X)} ${round2(WHEEL_SCALE / scaleY)})">${wheelAtOrigin(r)}</g>`;
+const turningWheel = (frame: Frame, x: number, y: number, r: number) => {
+  const reach = r + 3;
+  const half = reach * WHEEL_SCALE;
+  const place: Box = [
+    FRAME_X + x * SCALE_X - half,
+    frame.y + y * frame.scaleY - half,
+    2 * half,
+    2 * half,
+  ];
+  return layer('turn', 'wheel', place, [-reach, -reach, 2 * reach, 2 * reach], wheelAtOrigin(r));
+};
 
-const plume = (state: BuildingState, x: number, y: number, size: number) => {
-  if (state !== 'running') return '';
-  const s = (n: number) => round(n * size);
-  return group(
-    'puff',
-    path(
+const PUFFS = 3;
+const CLOUD = 'M7 21c-7-1-7-10 0-11c1-8 11-10 15-4c6-3 12 2 10 7c4 4 0 9-5 8z';
+/** `x` and `y` are the mouth of the chimney */
+const smoke = (frame: Frame, x: number, y: number, size: number) => {
+  const [width, height] = [36 * size, 23 * size];
+  const place: Box = [
+    FRAME_X + x * SCALE_X - width / 2,
+    frame.y + y * frame.scaleY - height * 0.8,
+    width,
+    height,
+  ];
+  return times(PUFFS, (i) =>
+    layer(
       'smoke',
-      `M${x} ${y}c${s(-6)} ${s(-7)} ${s(1)} ${s(-10)} ${s(-1)} ${s(-16)}c${s(-1)} ${s(-8)} ${s(7)} ${s(-12)} ${s(13)} ${s(-10)}c${s(3)} ${s(-9)} ${s(17)} ${s(-10)} ${s(20)} ${s(-2)}c${s(9)} ${s(-3)} ${s(14)} ${s(7)} ${s(7)} ${s(11)}c${s(-6)} ${s(4)} ${s(-11)} ${s(0)} ${s(-15)} ${s(3)}c${s(-5)} ${s(5)} ${s(-10)} ${s(1)} ${s(-14)} ${s(5)}c${s(-4)} ${s(3)} ${s(-3)} ${s(6)} ${s(-4)} ${s(9)}z`,
-    ) +
-      path(
-        'f',
-        `M${x + s(6)} ${y - s(14)}q${s(4)} ${s(-6)} ${s(10)} ${s(-3)}m${s(4)} ${s(-3)}q${s(5)} ${s(-4)} ${s(9)} 0`,
-      ),
+      'smoke',
+      place,
+      [0, 0, 36, 23],
+      path('smoke', CLOUD),
+      `;--share:${round2(i / PUFFS)}`,
+    ),
   );
 };
 
 const signalMast = (state: BuildingState, x: number, y: number) => {
-  const arm = { running: 'l17-13', idle: 'h21', building: 'h21', halted: 'l9 19' }[state];
+  const arms: Partial<Record<BuildingState, string>> = { running: 'l17-13', halted: 'l9 19' };
+  const arm = arms[state] ?? 'h21';
   const top = y - 58;
   const lamp = state === 'halted' ? disc('b', x, top, 4.5) : disc('w', x, top, 4.5);
   const bolt =
     state === 'halted'
       ? path('sign', `M${x + 15} ${top - 5}l-7 11h6l-4 9l10-13h-6l4-7zM${x + 1} ${top + 13}l24-17`)
       : '';
-  return `<g class="mast" style="transform-origin:${x}px ${y}px">${
+  return group(
+    'mast',
     path('t', `M${x} ${y}V${top + 5}M${x - 6} ${y}h12`) +
-    path('d', `M${x - 3} ${y - 14}h6m-6-8h6m-6-8h6m-6-8h6`) +
-    path('arm', `M${x} ${top + 12}${arm}`) +
-    lamp +
-    bolt
-  }</g>`;
+      path('d', `M${x - 3} ${y - 14}h6m-6-8h6m-6-8h6m-6-8h6`) +
+      path('arm', `M${x} ${top + 12}${arm}`) +
+      lamp +
+      bolt,
+  );
 };
 
 const survey = (x: number, y: number) =>
@@ -166,7 +236,27 @@ const scaffold = ([x, y, w, h, place]: Spot) => {
   );
 };
 
-const metalMine = (level: number, state: BuildingState): Drawing => {
+type Draw = (level: number, state: BuildingState) => Drawing;
+interface Scene {
+  frame: Frame;
+  land: string;
+  draw: Draw;
+}
+
+const metalFrame: Frame = { y: 1.3, scaleY: 0.69 };
+const metalLand = landscape({
+  moon: [386, 26, 16],
+  far: 'M0 85l44-26 35 13 54-41 48 32 43-12 38 24 48-37 40 33 55-20 62 26 61-30 45 12 48-35 77 40 46-19',
+  folds:
+    'M133 31l-23 32m23-32-8 36m185-15-17 23m17-23 10 26m311-41-16 30m16-30 18 24M44 59l-16 20m16-20 6 18',
+  near: 'M0 94q68-24 137-9t118-1q64-23 142-4t138-1q65-19 122-6t87 1',
+  ground:
+    soil('M0 118l100-13 70 8 80-5 110 4 120-3 80 7 110-12 74 9') +
+    path('f', 'M0 130q62-12 112-8m18 4 48-4m34-4 30 1m282 3 48 3m40-4 72-7m16 2 44-2') +
+    grain(3, 34, [4, 736], [118, 190], 0.2),
+});
+const metalMine: Draw = (level, state) => {
+  const running = state === 'running';
   const gallery = (from: number, to: number, y: number) => {
     const way = Math.sign(to - from);
     const props = Math.floor((Math.abs(to - from) - 6) / 14);
@@ -182,44 +272,40 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
   const shaft = (x: number, from: number, to: number) =>
     path('tu', `M${x - 7} ${from}V${to}h14V${from}`) + path('d', `M${x} ${from}V${to - 3}`);
   const cage = (x: number, y: number) =>
-    group('lift', path('b', `M${x - 4} ${y}h8v11h-8z`) + path('l', `M${x - 4} ${y}h8`));
+    path('b', `M${x - 4} ${y}h8v11h-8z`) + path('l', `M${x - 4} ${y}h8`);
   const cart = (x: number, y: number) =>
-    group(
-      'roll',
-      path('b', `M${x} ${y - 11}h17l-3 8h-11z`) +
-        path('e', `M${x + 2} ${y - 11}l4-4l4 2l3-2l3 4z`) +
-        disc('b', x + 5, y - 2, 2) +
-        disc('b', x + 12, y - 2, 2),
-    );
+    path('b', `M${x} ${y - 11}h17l-3 8h-11z`) +
+    path('e', `M${x + 2} ${y - 11}l4-4l4 2l3-2l3 4z`) +
+    disc('b', x + 5, y - 2, 2) +
+    disc('b', x + 12, y - 2, 2);
   const ore = (x: number, y: number) =>
     path('e', `M${x} ${y}l5-6l6 1l3 6l-5 4l-7-1z`) +
     path('d', `M${x + 5} ${y - 6}l1 6l8 0m-8 0l-2 4`);
 
-  const back =
-    sky(80, 58, 25) +
+  const buriedOre = [
+    [22, 206],
+    [60, 276],
+    [290, 192],
+    [168, 204],
+    [12, 250],
+    [304, 254],
+  ]
+    .map(([x, y]) => ore(x, y))
+    .join('');
+  const outcrop = (x: number, y: number) =>
+    path('rock', `M${x} ${y}l9-17l14-7l13 5l11 10l8 9z`) +
+    path('d', `M${x + 9} ${y - 17}l8 6l6-13m-6 13l-3 11m22-19l-5 10l8 9`) +
     path(
-      'far',
-      'M0 128L30 104L52 116L86 88L118 118L150 100L188 128L230 96L262 116L292 92L320 110V180H0z',
-    ) +
-    path(
-      'f',
-      'M86 88l-14 26m14-26l-5 34m5-34l9 30M230 96l-15 24m15-24l-4 30m4-30l12 26M292 92l-12 22m12-22l2 26M30 104l-10 18m10-18l2 22',
-    ) +
-    path('near', 'M0 152L44 140L96 150L140 142L196 152L248 140L320 148V180H0z') +
-    grain(3, 26, [0, 310], [146, 166], 0.3) +
-    path('soil', 'M0 176L40 172H150L200 172H264L320 175V288H0z') +
-    path(
-      'd',
-      'M0 187q40-8 80 0t90 1t80-2t70 2M0 212q30-6 52 0M142 209q40-7 66-1M300 206l20 2M0 233q18-6 32 0M140 232q30-7 70 0M296 233l24-2M0 258q60-9 104 0M136 257q8-3 12-2',
-    ) +
-    grain(11, 64, [0, 312], [181, 284], -0.35) +
-    ore(22, 206) +
-    ore(60, 276) +
-    ore(290, 192) +
-    ore(168, 204) +
-    ore(12, 250) +
-    ore(304, 254) +
-    path('t', 'M0 176L40 172H264L320 175');
+      'e',
+      `M${x + 15} ${y - 9}l5-5l6 2l2 5l-6 4zM${x + 34} ${y - 5}l4-5l6 2l1 4zM${x + 23} ${y - 19}l4-3l4 2l-3 4z`,
+    );
+  const riches =
+    buriedOre +
+    outcrop(70, 172) +
+    outcrop(196, 173) +
+    ore(134, 172) +
+    ore(176, 174) +
+    ore(258, 172);
 
   const site =
     survey(172, 172) +
@@ -247,8 +333,7 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
       [72, 84, 12, 60],
       path('b', 'M73 140L75 86H82L85 140Z') +
         path('t', 'M73 86h11') +
-        path('d', 'M75 100h8m-8 14h9') +
-        plume(state, 78, 83, 0.6),
+        path('d', 'M75 100h8m-8 14h9'),
     ],
     [
       20,
@@ -257,8 +342,7 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
         path('s', 'M50 142L54 42H57L56 142Z') +
         path('t', 'M51 42h16') +
         path('d', 'M53 58h12m-12 18h13m-14 20h15m-15 20h15') +
-        path('f', 'M58 44L56 134M60 44L59 134') +
-        plume(state, 59, 39, 0.95),
+        path('f', 'M58 44L56 134M60 44L59 134'),
     ],
     [
       19,
@@ -361,11 +445,7 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
         path('d', 'M128 74L168 147M165 172v-13h7v13') +
         path('f', 'M158 153v18M161 150v21M164 148v10'),
     ],
-    [
-      9,
-      [180, 122, 10, 26],
-      path('b', 'M180 144V123H187V150Z') + path('t', 'M178 123h11') + plume(state, 183, 120, 0.5),
-    ],
+    [9, [180, 122, 10, 26], path('b', 'M180 144V123H187V150Z') + path('t', 'M178 123h11')],
 
     [
       1,
@@ -373,7 +453,7 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
       beam('M125 104L160 172') +
         beam('M97 172L112 97M139 172L124 97') +
         path('o', 'M101 150h34M106 126h24') +
-        wheel(118, 81, 13) +
+        (running && level < 10 ? '' : stillWheel(metalFrame, 118, 81, 13)) +
         path('b', 'M103 94h30v6h-30z') +
         path('d', 'M118 100V190') +
         cage(118, 184) +
@@ -393,7 +473,7 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
         path('o', 'M205 150h42M208 128h36M210 106h32') +
         path('d', 'M226 84V236') +
         beam('M213 63L226 43L239 63') +
-        wheel(226, 42, 17) +
+        (running ? '' : stillWheel(metalFrame, 226, 42, 17)) +
         path('b', 'M206 62H246V84H206Z') +
         path('s', 'M206 62H214V84H206Z') +
         path('t', 'M201 62h50') +
@@ -444,20 +524,38 @@ const metalMine = (level: number, state: BuildingState): Drawing => {
       path('e', 'M40 219l5-5l6 4l-3 7l-8 1zM54 196l5-3l4 4l-3 5h-6z') + litFacet(46, 218),
     ],
   ];
-  return { back, site, parts, mast: [12, 175] };
+  const wheel =
+    level < 10 ? turningWheel(metalFrame, 118, 81, 13) : turningWheel(metalFrame, 226, 42, 17);
+  const chimney =
+    level < 9 ? '' : level < 20 ? smoke(metalFrame, 183, 121, 0.5) : smoke(metalFrame, 59, 41, 0.9);
+  parts.unshift([1, null, buriedOre]);
+  return { riches, site, parts, mast: [12, 172], moving: wheel + chimney };
 };
 
-const crystalMine = (level: number, state: BuildingState): Drawing => {
-  const crystal = ({
-    x,
-    y,
-    from,
-    until,
-    low,
-    high,
-    width,
-    lean,
-  }: Record<'x' | 'y' | 'from' | 'until' | 'low' | 'high' | 'width' | 'lean', number>) => {
+const crystalFrame: Frame = { y: -20.6, scaleY: 0.58 };
+const crystalLand = landscape({
+  moon: [493, 29, 15],
+  far: 'M0 92L38 58L62 74L116 26L150 72L196 50L232 80L286 44L330 82L392 60L440 80L516 52L556 72L618 28L654 70L700 46L744 78',
+  folds:
+    'M116 26l-20 34m20-34l-6 40m6-40l20 30M618 28l-18 32m18-32l-4 40m4-40l22 28M286 44l-14 24m14-24l10 26M38 58l-14 22m14-22l4 20M700 46l-10 22m10-22l14 20',
+  near: 'M0 102L60 88L140 96L216 84L300 94L380 86L470 94L560 84L650 94L744 82',
+  ground:
+    soil('M0 112L110 106L240 109L372 104L500 108L640 104L744 110') +
+    grain(5, 30, [4, 736], [114, 190], 0.15),
+});
+const crystalMine: Draw = (level, state) => {
+  const running = state === 'running';
+  interface Crystal {
+    x: number;
+    y: number;
+    from: number;
+    until: number;
+    low: number;
+    high: number;
+    width: number;
+    lean: number;
+  }
+  const facets = ({ x, y, from, until, low, high, width, lean }: Crystal) => {
     const t = clamp01((level - from) / (until - from));
     const tens = Math.floor(level / 10) / 4;
     const height = low + (high - low) * (0.6 * t + 0.4 * Math.min(1, tens * (from < 10 ? 1 : 1.2)));
@@ -466,6 +564,22 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     const [ux, uy] = [lean / length, -100 / length];
     const at = (along: number, across: number) =>
       `${Math.round(x + ux * along - uy * across * w)} ${Math.round(y + uy * along + ux * across * w)}`;
+    return { height, w, at };
+  };
+  /** the light that comes and goes on the upper half of a crystal */
+  const gleam = (crystal: Crystal) => {
+    const { height, w, at } = facets(crystal);
+    const lit = path(
+      'w',
+      `M${at(height * 0.45, 0.22)}L${at(height - w * 0.95, 0.24)}L${at(height, 0.08)}L${at(height - w * 1.3, 0.5)}L${at(height * 0.45, 0.42)}z`,
+    );
+    const top = Math.round(crystal.y - height - 4);
+    const box: Box = [crystal.x - 20, top, 50, Math.round(height * 0.6 + 8)];
+    return lifted('gleam', 'gleam', crystalFrame, box, lit);
+  };
+  const crystal = (shape: Crystal) => {
+    const { height, w, at } = facets(shape);
+    const { from, width } = shape;
     const tip = at(height, 0.08);
     const [a, b, c, d] = [
       at(height - w * 1.5, -0.5),
@@ -520,25 +634,6 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     disc('b', x + 5, y - 1, 2.4) +
     disc('b', x + 14, y - 1, 2.4);
 
-  const back =
-    sky(262, 54, 24) +
-    path(
-      'far',
-      'M0 142L26 98L44 120L70 74L96 128L128 104L160 136L206 90L232 122L266 92L290 124L320 100V210H0z',
-    ) +
-    path(
-      's',
-      'M70 74L44 120L46 162L62 168L74 130L66 104zM206 90L160 136L164 166L186 168L204 134L198 112zM128 104L96 128L98 166L116 166L126 134zM266 92L232 122L236 164L252 160L262 126z',
-    ) +
-    path(
-      'f',
-      'M70 74l-14 34m14-34l-6 44m-38-20l-10 24M206 90l-20 28m20-28l-9 38M266 92l-16 24m16-24l-5 34M320 100l-16 22',
-    ) +
-    path('near', 'M0 178L40 162L88 172L140 160L210 170L262 158L320 172V220H0z') +
-    grain(5, 18, [0, 310], [168, 196], 0.25) +
-    path('soil', 'M0 212L60 206L160 204L262 206L320 210V288H0z') +
-    grain(9, 22, [0, 310], [236, 284], -0.12);
-
   const mound =
     path(
       'rock',
@@ -562,26 +657,34 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     ) +
     grain(43, 14, [60, 280], [223, 238], 0.1);
 
+  const sprout = { from: 0, until: 1 };
+  const riches =
+    crystal({ x: 170, y: 200, ...sprout, low: 34, high: 34, width: 20, lean: 6 }) +
+    crystal({ x: 150, y: 202, ...sprout, low: 24, high: 24, width: 14, lean: -30 }) +
+    crystal({ x: 206, y: 200, ...sprout, low: 22, high: 22, width: 13, lean: 28 }) +
+    crystal({ x: 98, y: 206, ...sprout, low: 18, high: 18, width: 12, lean: -12 }) +
+    group('land', mound);
   const site =
-    crystal({ x: 170, y: 200, from: 0, until: 1, low: 26, high: 26, width: 18, lean: 6 }) +
-    crystal({ x: 152, y: 202, from: 0, until: 1, low: 15, high: 15, width: 12, lean: -30 }) +
-    mound +
+    riches +
     survey(262, 236) +
     flagPeg(98, 232) +
     flagPeg(222, 240) +
     path('ghostline', 'M98 230L160 244L222 238');
 
-  const main = { x: 170, y: 206, from: 1, until: 40, low: 62, high: 166, width: 34, lean: 4 };
+  const load =
+    path('o', 'M88 98v18') +
+    path('gem', 'M88 116l-8 8v18l8 7l8-7v-18z') +
+    path('h', 'M88 116l8 8v18l-8 7z') +
+    path('l', 'M88 116l8 8v18') +
+    path('d', 'M88 116v33');
+  const main = { x: 170, y: 206, from: 1, until: 40, low: 84, high: 150, width: 34, lean: 4 };
   const parts: Part[] = [
     [
       40,
       null,
-      disc('gl', 179, 46, 38) +
-        path('l rays', 'M161 32L142 21M168 25L158 7M179 22V3M190 25L200 7M197 32L216 21') +
-        path(
-          'd rays',
-          'M160 42L148 41M164 28L154 18M174 23L171 12M184 23L187 12M194 28L204 18M198 42L210 41',
-        ),
+      disc('gl', 177, 62, 38) +
+        path('l rays', 'M159 50L138 44M164 44L148 34M190 44L206 34M195 50L216 44') +
+        path('d rays', 'M160 58L148 58M168 42L162 37M186 42L192 37M194 58L206 58'),
     ],
     [
       28,
@@ -625,7 +728,7 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     [
       1,
       [146, 140, 48, 54],
-      crystal({ x: 143, y: 206, from: 1, until: 40, low: 34, high: 116, width: 26, lean: -17 }),
+      crystal({ x: 143, y: 206, from: 1, until: 40, low: 52, high: 116, width: 26, lean: -17 }),
     ],
     [
       3,
@@ -659,8 +762,8 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
       [152, 56, 52, 14],
       disc('w', 157, 77, 2.4) + disc('w', 178, 79, 2.4) + disc('w', 199, 77, 2.4),
     ],
-    [40, null, path('w', 'M179 40L187 68L178 76L169 66z')],
-    [0, null, mound],
+    [40, null, path('w', 'M177 56L185 82L176 90L167 80z')],
+    [0, null, group('land', mound)],
     [36, [60, 188, 24, 20], shards(72, 212) + shards(236, 216)],
     [
       6,
@@ -684,43 +787,43 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     ],
     [
       4,
-      [60, 236, 40, 24],
-      path('o', 'M109 226Q100 248 44 270M119 226Q114 254 62 278') +
-        path('d', 'M106 233l12 3m-17 4l13 5m-22 2l13 7m-24 0l12 8m-24-2l11 8') +
-        cart(72, 258),
+      [60, 228, 40, 20],
+      path('o', 'M109 226Q100 236 44 243M119 226Q114 243 58 250') +
+        path('d', 'M106 230l11 4m-18 0l10 6m-20-3l9 6m-20-4l8 7m-18-6l6 7') +
+        cart(66, 247),
     ],
     [
       8,
-      [136, 236, 100, 30],
-      oval('pit', 192, 254, 56, 17) +
+      [136, 232, 100, 24],
+      oval('pit', 192, 246, 56, 13) +
         path(
           'd',
           times(11, (i) => {
             const k = -0.92 + i * 0.184;
-            return `M${round(192 + 56 * k)} ${round(254 - 17 * Math.sqrt(1 - k * k))}v5`;
+            return `M${round(192 + 56 * k)} ${round(246 - 13 * Math.sqrt(1 - k * k))}v5`;
           }),
         ),
     ],
-    [12, [148, 246, 80, 18], oval('pit', 193, 257, 42, 12)],
+    [12, [148, 240, 80, 14], oval('pit', 193, 248, 42, 9)],
     [
       18,
-      [162, 250, 60, 14],
-      oval('pit', 194, 260, 28, 7.5) + path('d', 'M140 246l12 8m-8-11l12 8m2 1l8 6m-4-9l8 6'),
+      [162, 244, 60, 12],
+      oval('pit', 194, 250, 28, 6) + path('d', 'M140 240l12 6m-8-9l12 6m2 1l8 4m-4-7l8 4'),
     ],
     [
       24,
-      [178, 246, 34, 16],
-      group('', path('gem', 'M186 263l2-11l5-4l3 7l-1 8z') + path('l', 'M193 248l3 7')),
+      [178, 236, 34, 16],
+      path('gem', 'M186 254l2-13l5-5l3 8l-1 10z') + path('l', 'M193 236l3 8'),
     ],
     [
       33,
-      [186, 240, 30, 20],
-      path('gem', 'M196 264l3-17l7-5l4 9l-2 13zM176 262l1-7l4-2l2 9z') +
-        path('l', 'M206 242l4 9') +
-        oval('gl', 194, 258, 34, 12),
+      [186, 230, 30, 20],
+      path('gem', 'M198 254l3-20l7-5l4 9l-2 16zM174 253l1-10l4-3l2 12z') +
+        path('l', 'M208 229l4 9') +
+        oval('gl', 194, 248, 34, 12),
     ],
     [13, [136, 206, 14, 24], lampPost(144, 238, 24)],
-    [14, [128, 262, 34, 16], shards(118, 268)],
+    [14, [112, 230, 30, 14], shards(120, 244)],
     [
       10,
       [22, 84, 80, 136],
@@ -736,14 +839,7 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
         path('d', 'M52 92l6 6l6-6l6 6l6-6l6 6l6-6l6 6l6-6M22 98l6-6l6 6') +
         path('b', 'M18 92h14v15h-14z') +
         path('t', 'M30 228h26') +
-        group(
-          'sway',
-          path('o', 'M88 98v18') +
-            path('gem', 'M88 116l-8 8v18l8 7l8-7v-18z') +
-            path('h', 'M88 116l8 8v18l-8 7z') +
-            path('l', 'M88 116l8 8v18') +
-            path('d', 'M88 116v33'),
-        ) +
+        (running ? '' : load) +
         path('l', 'M42 73L102 92'),
     ],
     [15, [34, 100, 22, 18], path('b', 'M48 100h14v14h-14z') + windowPane(state, 52, 103, 7, 6)],
@@ -757,17 +853,14 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     [
       20,
       [244, 188, 66, 50],
-      group(
-        'spin',
-        disc('rim', 264, 206, 17) +
-          path(
-            'd',
-            times(12, (i) => {
-              const angle = (Math.PI * i) / 6;
-              return `M${round(264 + 13 * Math.cos(angle))} ${round(206 + 13 * Math.sin(angle))}L${round(264 + 17 * Math.cos(angle + 0.2))} ${round(206 + 17 * Math.sin(angle + 0.2))}`;
-            }),
-          ),
-      ) +
+      disc('rim', 264, 206, 17) +
+        path(
+          'd',
+          times(12, (i) => {
+            const angle = (Math.PI * i) / 6;
+            return `M${round(264 + 13 * Math.cos(angle))} ${round(206 + 13 * Math.sin(angle))}L${round(264 + 17 * Math.cos(angle + 0.2))} ${round(206 + 17 * Math.sin(angle + 0.2))}`;
+          }),
+        ) +
         path('b', 'M244 242V210H280L288 194H312V242Z') +
         path('s', 'M244 242V210H254V242Z') +
         path('t', 'M240 210H281L289 193H316') +
@@ -779,29 +872,44 @@ const crystalMine = (level: number, state: BuildingState): Drawing => {
     ],
     [
       21,
-      [248, 246, 40, 34],
-      path('o', 'M252 242Q252 264 274 288M266 242Q266 262 292 288') +
-        path('d', 'M252 249h14m-13 7h15m-13 7h17m-13 7h17m-12 7h17'),
+      [240, 242, 30, 16],
+      path('o', 'M252 242Q252 250 236 257M266 242Q266 252 250 260') +
+        path('d', 'M252 245h14m-15 3h14m-16 3h13m-17 3h13'),
     ],
-    [22, [256, 252, 24, 18], cart(257, 270)],
+    [22, [272, 240, 24, 14], cart(274, 251)],
     [
       26,
       [282, 214, 30, 20],
       windowPane(state, 285, 219, 7, 11) + windowPane(state, 296, 219, 7, 11),
     ],
-    [
-      27,
-      [294, 170, 16, 20],
-      path('b', 'M300 193V176h7v17z') + path('t', 'M298 176h11') + plume(state, 303, 173, 0.5),
-    ],
-    [37, [290, 250, 28, 18], shards(299, 264)],
+    [27, [294, 170, 16, 20], path('b', 'M300 193V176h7v17z') + path('t', 'M298 176h11')],
+    [37, [294, 236, 26, 14], shards(306, 252)],
     [16, [150, 100, 44, 94], ''],
     [25, [126, 120, 100, 74], ''],
   ];
-  return { back, site, parts, mast: [14, 262] };
+  const crane = level < 10 ? '' : lifted('swing', 'load', crystalFrame, [76, 97, 24, 55], load);
+  const other = level < 27 ? gleam(main) : smoke(crystalFrame, 303, 174, 0.5);
+  return { riches, site, parts, mast: [14, 238], moving: crane + other };
 };
 
-const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
+const liquidFrame: Frame = { y: -8, scaleY: 0.56 };
+const liquidLand = landscape({
+  moon: [236, 33, 16],
+  far: 'M0 82Q60 50 132 68T268 60T404 64T540 52T660 62T744 48',
+  folds: 'M96 60q18 4 30 14M300 56q-22 6-30 16M536 53q20 4 30 16M700 54q-16 4-24 14',
+  near: 'M0 98Q100 80 210 92T400 86T580 94T744 84',
+  ground:
+    grain(21, 26, [4, 736], [92, 104], 0.1) +
+    path('water', `M0 110.700H${sceneWidth}V${sceneHeight}H0z`) +
+    path(
+      'ripple',
+      'M284 122h22m70 3h34m52-6h26m44 5h42m30-7h36m-20 13h44m18-9h40M560 134h60m24 3h50M330 133h40m50 4h60',
+    ) +
+    path('soil', 'M0 104L120 102L228 106L262 107L260 113L270 120L258 128L266 140L250 196H0z') +
+    path('o', 'M0 104L120 102L228 106L262 107L260 113L270 120L258 126') +
+    grain(17, 22, [6, 240], [112, 188], 0.1),
+});
+const liquidSynthesizer: Draw = (level, state) => {
   const base = 206;
   const wet = state === 'running';
   const vessel = (x: number, w: number, shoulder: number, dome: number, bands: number[]) => {
@@ -834,10 +942,7 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     return (
       path('hole', `M${x} ${y}h8v${h}h-8z`) +
       path('fluid', `M${x + 1} ${y + h - depth}h6v${depth - 1}h-6z`) +
-      path('o', `M${x} ${y}h8v${h}h-8z`) +
-      (wet
-        ? group('rise', disc('bub', x + 3, y + h - 6, 1.2) + disc('bub', x + 5.5, y + h - 12, 1))
-        : '')
+      path('o', `M${x} ${y}h8v${h}h-8z`)
     );
   };
   const quay = (from: number, to: number) => {
@@ -890,36 +995,18 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     );
   };
 
-  const back =
-    sky(214, 50, 23) +
-    path('far', 'M0 150Q40 118 86 134T170 128T250 120T320 134V210H0z') +
-    grain(17, 22, [10, 300], [136, 158], 0.12) +
-    path('near', 'M0 178Q60 156 120 172T240 164T320 174V216H0z') +
-    grain(21, 24, [0, 300], [174, 200], 0.12) +
-    path('water', 'M0 212H320V288H0z') +
+  const riches =
     path(
       'ripple',
-      'M62 240h24m14 0h22M150 236h54m22 0h38M80 252h62m30 2h36m30-3h48M44 266h34m30 2h70m22-2h30m24 2h50M70 280h56m40 1h64m30-2h40',
-    ) +
-    path(
-      'f',
-      'M60 234h22m60-3h30m70 2h26M110 246h30m66 0h34M150 260h40m66-1h40M94 274h40m56 0h38M20 285h30m90 1h40',
-    ) +
-    path('soil', 'M0 204L30 205L47 206L45 226L56 238L46 252L53 266L40 288H0z') +
-    path('o', 'M0 204L30 205L47 206L45 226L56 238L46 252L53 266L40 288') +
-    path(
-      'd',
-      'M47 206l-13 14l11 6l-14 13l15 13l-18 9l12 27M34 220l-12-4M31 239l-16-3M28 261l-14 5',
-    ) +
-    path(
-      'f',
-      'M40 216l3 8m-7-5l4 7M44 230l6 7m-11-4l8 11m-13-6l9 11M42 256l6 7m-12-4l9 9m-16-5l10 12M18 220l8 12M10 242l10 12M8 268l12 12',
-    ) +
-    path('ripple', 'M58 254h22M56 276h30');
+      'M84 224a22 7 0 1 0 44 0a22 7 0 1 0-44 0M94 224a12 3.500 0 1 0 24 0a12 3.500 0 1 0-24 0M184 228a26 8 0 1 0 52 0a26 8 0 1 0-52 0M196 228a14 4 0 1 0 28 0a14 4 0 1 0-28 0',
+    ) + times(3, (i) => disc('fluid', [106, 210, 214][i], [223, 228, 219][i], [2.6, 3, 1.8][i]));
 
   const site =
-    path('soil', 'M46 212L120 206H250L320 210V226Q250 234 180 228T46 232z') +
-    path('t', 'M46 232Q110 224 180 228T320 226') +
+    group(
+      'land',
+      path('soil', 'M46 212L120 206H250L320 210V226Q250 234 180 228T46 232z') +
+        path('o', 'M46 232Q110 224 180 228T320 226'),
+    ) +
     survey(148, 214) +
     flagPeg(70, 218) +
     flagPeg(116, 216) +
@@ -951,7 +1038,7 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     [27, [250, 160, 58, 44], ''],
     [28, [254, 136, 50, 68], ''],
     [29, [256, 110, 46, 94], ''],
-    [30, [252, 78, 52, 126], plume(state, 266, 82, 1.1) + path('t', 'M254 80a24 5.5 0 0 0 48 0')],
+    [30, [252, 78, 52, 126], path('t', 'M254 80a24 5.5 0 0 0 48 0')],
 
     [1, null, quay(46, 118)],
     [5, null, quay(94, 176)],
@@ -972,7 +1059,7 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
       vessel(138, 25, 76, 60, [92, 122, 152, 182]) +
         path('t', 'M150 60V48') +
         path('l', 'M145 48h11') +
-        path('shore', 'M144 238h13m-9 7h14m-16 7h9m-3 7h11'),
+        path('shore', 'M144 236h13m-9 6h14'),
     ],
     [
       9,
@@ -1003,11 +1090,7 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     [6, [74, 118, 46, 44], pipe('M71 132V122H118V166')],
     [3, [58, 164, 12, 32], sightGlass(66, 166, 30, fill)],
     [16, [112, 182, 12, 20], sightGlass(114, 183, 17, fill)],
-    [
-      37,
-      [48, 122, 22, 18],
-      path('b', 'M54 144V126h7v15z') + path('t', 'M52 126h11') + plume(state, 57, 123, 0.5),
-    ],
+    [37, [48, 122, 22, 18], path('b', 'M54 144V126h7v15z') + path('t', 'M52 126h11')],
 
     [18, [184, 176, 50, 28], beam('M188 206L193 166M230 206L225 166M209 206V178')],
     [19, [182, 150, 54, 20], path('b', 'M180 158h58v5h-58z')],
@@ -1020,7 +1103,7 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
         path('d', 'M179 138q30 9 60 0M179 152q30 9 60 0M186 124q23 7 46 0M187 166q22 7 44 0') +
         path('f', 'M196 117Q178 144 196 172M190 120Q170 144 190 168M203 114Q188 144 203 174') +
         path('t', 'M178 160h62M209 113v-8m-6 0h12') +
-        path('shore', 'M196 240h24m-16 7h22m-26 7h14') +
+        path('shore', 'M196 237h24m-16 6h22') +
         path('l', 'M209 113A31 31 0 0 1 238 154') +
         path('o', 'M188 206L193 170M230 206L225 170'),
     ],
@@ -1049,8 +1132,8 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     [
       2,
       [54, 210, 20, 26],
-      pipe('M60 206V222H54V234') +
-        (wet ? path('fluid flow', 'M51 234h6v16h-6z') + path('ripple', 'M42 252h24m-18 4h12') : ''),
+      pipe('M60 206V218H54V224') +
+        (wet ? path('fluid', 'M51 224h6v11h-6z') + path('ripple', 'M42 236h24m-18 4h12') : ''),
     ],
     [
       7,
@@ -1061,39 +1144,39 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
     ],
     [
       8,
-      [66, 234, 52, 20],
-      path('o', 'M78 248v14M96 248v14M114 248v14M128 248v14M84 230v14M90 230v14') +
-        path('d', 'M84 234h6m-6 4h6m-6 4h6M78 254l18 8m0-8l-18 8M114 254l14 8') +
-        path('b', 'M72 243H134V248H72z') +
-        path('l', 'M72 243H134'),
+      [70, 226, 62, 18],
+      path('o', 'M78 235v10M96 235v10M114 235v10M128 235v10') +
+        path('d', 'M78 237l18 8m0-8l-18 8M114 237l14 8') +
+        path('b', 'M72 230H134V235H72z') +
+        path('l', 'M72 230H134'),
     ],
-    [25, [104, 220, 14, 28], lampPost(126, 243, 24)],
+    [25, [118, 206, 14, 24], lampPost(122, 230, 24)],
     [
       32,
       [252, 212, 30, 28],
-      pipe('M262 206V236M276 206V236') +
+      pipe('M262 206V224M276 206V224') +
         (wet
-          ? path('fluid flow', 'M259 236h6v13h-6zM273 236h6v13h-6z') +
-            path('ripple', 'M250 251h40m-32 4h24')
+          ? path('fluid', 'M259 224h6v12h-6zM273 224h6v12h-6z') +
+            path('ripple', 'M250 237h40m-32 4h24')
           : ''),
     ],
     [
       35,
-      [146, 244, 72, 22],
-      path('b', 'M144 256H222L212 272H154z') +
-        path('s', 'M150 266h66l-4 6h-58z') +
-        path('b', 'M156 256v-8q9-6 18 0v8zM178 256v-8q9-6 18 0v8z') +
-        path('b', 'M200 256v-15h13v15z') +
-        path('l', 'M144 256H222') +
-        path('ripple', 'M136 274h96m-80 5h60'),
+      [146, 214, 72, 24],
+      path('b', 'M144 227H222L212 240H154z') +
+        path('s', 'M150 235h66l-4 5h-58z') +
+        path('b', 'M156 227v-8q9-6 18 0v8zM178 227v-8q9-6 18 0v8z') +
+        path('b', 'M200 227v-15h13v15z') +
+        path('l', 'M144 227H222') +
+        path('ripple', 'M136 242h96'),
     ],
     [
       36,
-      [198, 232, 18, 14],
-      windowPane(state, 203, 245, 7, 5) +
-        path('o', 'M206 241v-12') +
-        disc('w', 206, 228, 2.6) +
-        disc('gl', 206, 228, 9),
+      [198, 200, 18, 14],
+      windowPane(state, 203, 215, 7, 5) +
+        path('o', 'M206 212v-12') +
+        disc('w', 206, 199, 2.6) +
+        disc('gl', 206, 199, 9),
     ],
     [
       38,
@@ -1106,49 +1189,104 @@ const liquidSynthesizer = (level: number, state: BuildingState): Drawing => {
       path('o', 'M103 206V148H131V206') + path('d', 'M103 160l28 14m-28 0l28-14'),
     ],
   ];
-  return { back, site, parts, mast: [20, 224] };
+  const depth = 30 * fill * liquidFrame.scaleY;
+  const bubbles = times(2, (i) =>
+    layer(
+      'bubble',
+      'bubbles',
+      [FRAME_X + (68.2 + 2.6 * i) * SCALE_X, liquidFrame.y + 196 * liquidFrame.scaleY - 4, 3, 3],
+      [0, 0, 3, 3],
+      disc('bub', 1.5, 1.5, 1.2 + 0.2 * i),
+      `;--share:${i / 2};--climb:${round(1 - depth)}px`,
+    ),
+  );
+  const steam =
+    level < 6
+      ? smoke(liquidFrame, 71, 129, 0.5)
+      : level >= 30
+        ? smoke(liquidFrame, 278, 80, 1.1)
+        : level >= 10
+          ? smoke(liquidFrame, 150, 47, 0.5)
+          : '';
+  return { riches, site, parts, mast: [20, 218], moving: (level < 3 ? '' : bubbles) + steam };
 };
 
-const solarPlant = (level: number, state: BuildingState): Drawing => {
+const solarFrame: Frame = { y: -16.6, scaleY: 0.7 };
+const solarLand = landscape({
+  moon: [342, 26, 17],
+  far: 'M0 76L58 66L112 72L150 54L206 58L232 74L306 66L372 74L446 64L520 72L566 50L622 54L650 70L744 60',
+  folds: 'M150 54l-12 18m12-18l4 20M206 58l8 16M566 50l-10 20m10-20l4 22M622 54l10 16',
+  near: 'M0 88Q120 74 260 84T520 82T744 78',
+  ground:
+    soil('M0 98Q180 88 372 93T744 90') +
+    path('d', 'M0 98Q180 88 372 93T744 90') +
+    path(
+      'f',
+      'M0 106Q180 97 372 101T744 98M0 116Q180 108 372 111T744 108M0 129Q180 121 372 124T744 121M0 146Q180 139 372 142T744 138',
+    ) +
+    grain(41, 34, [4, 736], [100, 190], 0.06),
+});
+const solarPlant: Draw = (level, state) => {
+  /** the field, from the front to the back: where a row stands, how wide and how deep it is */
   const ROWS = [
-    { y: 270, s: 1 },
-    { y: 232, s: 0.78 },
-    { y: 201, s: 0.58 },
-    { y: 178, s: 0.42 },
+    { y: 203.5, s: 0.62, depth: 16 },
+    { y: 186.5, s: 0.54, depth: 13 },
+    { y: 172, s: 0.45, depth: 9.5 },
+  ];
+  /** the level that sets a table up, and its place in the row */
+  const FIELD: Pair[][] = [
+    [
+      [1, 122],
+      [2, 172],
+      [4, 72],
+      [9, 222],
+      [12, 22],
+      [18, 272],
+    ],
+    [
+      [5, 128],
+      [6, 172],
+      [8, 84],
+      [11, 40],
+      [14, 216],
+      [29, 260],
+    ],
+    [
+      [15, 171],
+      [15, 134],
+      [21, 97],
+      [25, 208],
+      [31, 245],
+      [36, 60],
+    ],
   ];
   const tableLines = (row: number, x: number) => {
-    const { y, s } = ROWS[row];
+    const { y, s, depth } = ROWS[row];
     const at = (u: number, v: number) =>
-      `${Math.round(x + s * (56 * u + 20 * v))} ${Math.round(y + s * (-24 - 10 * u + 24 * v))}`;
+      `${round(x + s * (56 * u + 20 * v))} ${round(y + depth * (v - 1 - 0.22 * u))}`;
     const line = (a: Pair, b: Pair) => `M${at(...a)}L${at(...b)}`;
     const lower = Math.max(2, Math.round(4 * s));
-    const cross = row > 2 ? [0.33, 0.67] : [0.25, 0.5, 0.75];
+    const cross = row > 1 ? [0.33, 0.67] : [0.25, 0.5, 0.75];
     return {
-      s: `M${at(0.02, 1.35)}L${at(1, 1.4)}L${at(1.25, 1.75)}L${at(0.3, 1.75)}z`,
-      o: `M${at(0.2, 0.9)}v${round(14 * s)}M${at(0.82, 0.9)}v${round(16 * s)}`,
+      s: `M${at(0.02, 1.1)}L${at(1, 1.1)}L${at(1.2, 1.35)}L${at(0.25, 1.35)}z`,
+      o: `M${at(0.2, 0.9)}v${round(8 * s)}M${at(0.82, 0.9)}v${round(10 * s)}`,
       cell: `M${at(0, 0)}L${at(1, 0)}L${at(1, 1)}L${at(0, 1)}z`,
-      b: `M${at(0, 1)}L${at(1, 1)}v${lower}L${at(0, 1).split(' ')[0]} ${Math.round(y) + lower}z`,
+      b: `M${at(0, 1)}L${at(1, 1)}v${lower}L${at(0, 1).split(' ')[0]} ${y + lower}z`,
       glint: `M${at(0.5, 0)}L${at(0.75, 0)}L${at(0.5, 1)}L${at(0.25, 1)}z`,
       d: line([0, 0.5], [1, 0.5]) + cross.map((u) => line([u, 0], [u, 1])).join(''),
-      f:
-        row < 1
-          ? [0.125, 0.375, 0.625, 0.875].map((u) => line([u, 0], [u, 1])).join('') +
-            line([0, 0.25], [1, 0.25]) +
-            line([0, 0.75], [1, 0.75])
-          : '',
       l: row > 1 ? line([0, 0], [1, 0]) : `M${at(0, 0)}L${at(1, 0)}L${at(1, 1)}`,
     };
   };
   const tables = (row: number, xs: number[]) => {
     const drawn = xs.map((x) => tableLines(row, x));
-    return (['s', 'o', 'cell', 'b', 'glint', 'd', 'f', 'l'] as const)
+    return (['s', 'o', 'cell', 'b', 'glint', 'd', 'l'] as const)
       .filter((kind) => (kind !== 'glint' || state !== 'halted') && drawn[0][kind])
       .map((kind) => path(kind, drawn.map((lines) => lines[kind]).join('')))
       .join('');
   };
   const boxOf = (row: number, x: number): Spot => {
-    const { y, s } = ROWS[row];
-    return [round(x), round(y - 34 * s), round(76 * s), round(42 * s)];
+    const { y, s, depth } = ROWS[row];
+    return [round(x), round(y - depth * 1.22), round(76 * s), round(depth * 1.4)];
   };
   const pylon = (x: number, y: number, h: number) => {
     const w = h * 0.13;
@@ -1171,43 +1309,36 @@ const solarPlant = (level: number, state: BuildingState): Drawing => {
   };
 
   const TOWER = 266;
-  const beams =
-    level >= 20 && state === 'running'
-      ? path(
-          'ray',
-          'M160 214L266 58M216 214L266 58M172 186L266 58M130 256L266 58' +
-            (level >= 18 ? 'M272 246L266 58' : ''),
-        )
-      : '';
+  const beams = path(
+    'ray',
+    'M146 194L266 58M196 194L266 58M152 178L266 58M100 194L266 58M246 194L266 58',
+  );
+  const standing = FIELD.flatMap((places, row) =>
+    places.filter(([at]) => at <= level).map(([, x]) => tableLines(row, x)),
+  );
 
-  const back =
-    sky(134, 54, 27) +
-    path('far', 'M0 138L40 126L88 134L150 118L206 132L262 116L320 130V170H0z') +
-    path('f', 'M150 118l-20 12m20-12l-8 14m8-14l12 13M262 116l-22 12m22-12l-6 15m6-15l14 13') +
-    path('near', 'M0 158Q70 140 150 150T320 146V180H0z') +
-    grain(33, 18, [0, 300], [152, 164], 0.1) +
-    path('soil', 'M0 172Q80 156 170 162T320 160V288H0z') +
-    path('d', 'M0 172Q80 156 170 162T320 160') +
-    path(
-      'f',
-      'M0 190Q90 176 180 182T320 180M0 212Q90 198 180 206T320 202M0 240Q90 228 180 238T320 232M0 276Q90 264 180 278T320 270',
-    ) +
-    grain(41, 30, [0, 310], [184, 284], 0.06);
-
+  const riches =
+    path('shore', 'M58 196h34m20-6h26m44 8h30m22-10h28M96 203h22m84 1h26M150 180h20') +
+    path('f', 'M20 184h64M120 180h90M236 186h70M52 196h110M190 199h96');
   const site =
-    path('ghostline', 'M126 212L170 204L186 224L142 232zM188 212L232 204L248 224L204 232z') +
-    survey(92, 226) +
-    flagPeg(126, 212) +
-    flagPeg(248, 224) +
-    path('b', 'M268 246v-14l12-5l14 4v14l-13 5z') +
-    path('d', 'M268 232l13 5l13-6m-13 6v13');
+    path('ghostline', 'M122 188L157 184L169 200L134 204zM172 188L207 184L219 200L184 204z') +
+    survey(92, 198) +
+    flagPeg(122, 188) +
+    flagPeg(219, 200) +
+    path('b', 'M262 196v-14l12-5l14 4v14l-13 5z') +
+    path('d', 'M262 182l13 5l13-6m-13 6v13');
+  const DISH_UP = -60;
+  const dish = (art: string) => `<g transform="translate(0 ${DISH_UP})">${art}</g>`;
 
   const parts: Part[] = [
     [24, [200, 116, 16, 46], pylon(206, 164, 44)],
     [
       10,
       [94, 90, 86, 74],
-      path('d', 'M136 138Q150 124 151 105M181 105Q235 145 320 126') +
+      path(
+        'd',
+        'M-224 128Q-40 168 94 146M136 138Q150 124 151 105M181 105Q235 145 320 126Q430 150 544 112',
+      ) +
         pylon(166, 166, 76) +
         path('b', 'M94 170V146L106 136H136V170z') +
         path('s', 'M94 170V146L106 136V170z') +
@@ -1256,7 +1387,7 @@ const solarPlant = (level: number, state: BuildingState): Drawing => {
       [250, 130, 32, 14],
       path('b', 'M250 136h32v4h-32z') + path('d', 'M250 129h32M250 136v-7m8 7v-7m16 7v-7m8 7v-7'),
     ],
-    [35, [262, 14, 10, 22], path('o', 'M266 36V20') + disc('w', 266, 18, 3)],
+    [35, [262, 24, 10, 12], path('o', 'M266 37V31') + disc('w', 266, 30, 3)],
     [38, [232, 34, 68, 12], path('o', 'M258 72L232 46M274 72L300 46')],
     [39, [230, 28, 72, 16], path('t', 'M228 44A38 9 0 0 1 304 44')],
     [
@@ -1268,57 +1399,29 @@ const solarPlant = (level: number, state: BuildingState): Drawing => {
         path('l rays', 'M222 32l-8-5M310 32l7-5M240 26l-4-8M292 26l4-8'),
     ],
 
-    ...[
-      [
-        [21, 150],
-        [15, 182],
-        [15, 214],
-        [25, 118],
-        [31, 246],
-        [36, 86],
-      ],
-      [
-        [14, 238],
-        [8, 112],
-        [5, 154],
-        [6, 196],
-        [29, 280],
-      ],
-      [
-        [4, 68],
-        [1, 126],
-        [2, 184],
-        [9, 242],
-      ],
-      [
-        [11, 92],
-        [12, 166],
-        [18, 240],
-      ],
-    ].flatMap((places, i): Part[] => {
-      const row = 3 - i;
-      const standing = places.filter(([at]) => at < level).map(([, x]) => x);
+    ...FIELD.flatMap((places, row): Part[] => {
+      const older = places.filter(([at]) => at < level).map(([, x]) => x);
       return [
-        [0, null, standing.length ? tables(row, standing) : ''],
+        [0, null, older.length ? tables(row, older) : ''],
         ...places.map(([at, x]): Part => [at, boxOf(row, x), at === level ? tables(row, [x]) : '']),
       ];
-    }),
+    }).reverse(),
 
     [
       3,
-      [76, 234, 14, 14],
-      path('b', 'M76 252v-14h12v14z') +
-        path('s', 'M76 252v-14h4v14z') +
-        path('l', 'M76 238h12') +
-        path('w', 'M82 243h3v4h-3z'),
+      [140, 156, 14, 14],
+      path('b', 'M140 171v-14h12v14z') +
+        path('s', 'M140 171v-14h4v14z') +
+        path('l', 'M140 157h12') +
+        path('w', 'M146 162h3v4h-3z'),
     ],
     [
       7,
-      [34, 262, 50, 14],
-      path('o', 'M34 276v-11M50 278v-11M66 280v-11M82 282v-11') +
-        path('d', 'M34 268l48 6m-48-1l48 6'),
+      [286, 160, 34, 12],
+      path('o', 'M286 172v-11M297 172v-11M308 172v-11M319 172v-11') +
+        path('d', 'M286 164h33m-33 5h33'),
     ],
-    [13, [104, 216, 14, 24], lampPost(100, 212, 20)],
+    [13, [184, 148, 14, 24], lampPost(186, 172, 22)],
     [
       16,
       [294, 136, 18, 24],
@@ -1328,63 +1431,72 @@ const solarPlant = (level: number, state: BuildingState): Drawing => {
     ],
     [
       23,
-      [208, 264, 34, 14],
-      path('d', 'M112 286Q220 274 320 281M150 288Q230 280 320 286') +
-        path('b', 'M214 281v-8h16v-4h8v12z') +
-        disc('b', 219, 281, 2.5) +
-        disc('b', 233, 281, 2.5) +
-        path('w', 'M232 271h4v3h-4z'),
+      [212, 158, 26, 13],
+      path('d', 'M184 172H250') +
+        path('b', 'M213 170v-8h12v-4h8v12z') +
+        disc('b', 217, 170, 2.5) +
+        disc('b', 229, 170, 2.5) +
+        path('w', 'M228 160h4v3h-4z'),
     ],
-    [27, [20, 196, 40, 12], oval('b', 48, 230, 22, 6)],
-    [28, [38, 190, 20, 36], path('b', 'M40 230L44 196H52L56 230z') + path('d', 'M42 214h12')],
+    [27, [28, 160, 40, 12], dish(oval('b', 48, 230, 22, 6))],
+    [28, [38, 134, 20, 36], dish(path('b', 'M40 230L44 196H52L56 230z') + path('d', 'M42 214h12'))],
     [
       30,
-      [16, 134, 66, 94],
-      beam('M48 196V178') +
-        path('b', 'M40 232L45 186H51L56 232z') +
-        path('s', 'M40 232L45 186H47L47 232z') +
-        `<g transform="rotate(38 50 162)">${
-          path('b', 'M12 158Q50 206 88 158z') +
-          path('s', 'M12 158Q30 184 50 182Q34 176 28 158z') +
-          oval('cell', 50, 158, 38, 11) +
-          (state === 'halted' ? '' : path('glint', 'M52 147.200L70 149.500L48 169L34 168z')) +
-          path(
-            'd',
-            'M12 158H88M50 147v22M24 150.500Q46 158 24 165.500M76 150.500Q54 158 76 165.500',
-          ) +
-          path('l', 'M50 147A38 11 0 0 1 88 158') +
-          path('o', 'M22 152L50 124L78 152') +
-          disc(state === 'halted' ? 'b' : 'w', 50, 123, 5) +
-          disc('gl', 50, 123, 14)
-        }</g>`,
+      [16, 74, 66, 94],
+      dish(
+        beam('M48 196V178') +
+          path('b', 'M40 232L45 186H51L56 232z') +
+          path('s', 'M40 232L45 186H47L47 232z') +
+          `<g transform="rotate(38 50 162)">${
+            path('b', 'M12 158Q50 206 88 158z') +
+            path('s', 'M12 158Q30 184 50 182Q34 176 28 158z') +
+            oval('cell', 50, 158, 38, 11) +
+            (state === 'halted' ? '' : path('glint', 'M52 147.200L70 149.500L48 169L34 168z')) +
+            path(
+              'd',
+              'M12 158H88M50 147v22M24 150.500Q46 158 24 165.500M76 150.500Q54 158 76 165.500',
+            ) +
+            path('l', 'M50 147A38 11 0 0 1 88 158') +
+            path('o', 'M22 152L50 124L78 152') +
+            disc(state === 'halted' ? 'b' : 'w', 50, 123, 5) +
+            disc('gl', 50, 123, 14)
+          }</g>`,
+      ),
     ],
-    [33, [30, 200, 36, 28], path('o', 'M34 232L45 206M62 232L51 206')],
+    [33, [30, 140, 36, 28], dish(path('o', 'M34 232L45 206M62 232L51 206'))],
     [
       34,
-      [82, 270, 24, 12],
-      path('o', 'M98 284v-11M114 285v-11') +
-        path('d', 'M82 274l32 3m-32 2l32 3') +
-        path('w', 'M34 265l5-5l1 7zM82 271l5-5l1 7z'),
+      [4, 160, 34, 12],
+      path('o', 'M4 172v-11M14 172v-11M24 172v-11M34 172v-11') +
+        path('d', 'M4 164h30m-30 5h30') +
+        path('w', 'M286 161l4-6l3 6zM30 161l4-6l3 6z'),
     ],
     [
       37,
-      [60, 238, 14, 14],
-      path('b', 'M60 256v-14h12v14z') +
-        path('s', 'M60 256v-14h4v14z') +
-        path('l', 'M60 242h12') +
-        path('w', 'M66 247h3v4h-3z'),
+      [236, 154, 12, 16],
+      path('b', 'M237 171v-17h10v17z') +
+        path('s', 'M237 171v-17h4v17z') +
+        path('l', 'M237 154h10') +
+        path('w', 'M242 159h3v4h-3z'),
     ],
-    [20, null, beams],
   ];
-  return { back, site, parts, mast: [16, 260] };
+  const shimmer = lifted(
+    'gleam',
+    'shimmer',
+    solarFrame,
+    [20, 158, 304, 48],
+    path('glint', standing.map(({ glint }) => glint).join('')),
+  );
+  const rays = level < 20 ? '' : lifted('gleam', 'rays', solarFrame, [96, 54, 174, 144], beams);
+  return { riches, site, parts, mast: [4, 172], moving: shimmer + rays };
 };
 
 const drawings = {
-  'mine-metallic': metalMine,
-  'mine-crystalline': crystalMine,
-  'mine-liquid': liquidSynthesizer,
-  'power-solar': solarPlant,
-} satisfies Record<string, (level: number, state: BuildingState) => Drawing>;
+  'mine-metallic': { frame: metalFrame, land: metalLand, draw: metalMine },
+  'mine-crystalline': { frame: crystalFrame, land: crystalLand, draw: crystalMine },
+  'mine-liquid': { frame: liquidFrame, land: liquidLand, draw: liquidSynthesizer },
+  'power-solar': { frame: solarFrame, land: solarLand, draw: solarPlant },
+} satisfies Record<string, Scene>;
 
 export type DrawnBuilding = keyof typeof drawings;
 export const drawnBuildings = Object.keys(drawings) as DrawnBuilding[];
@@ -1396,36 +1508,37 @@ export const highestDrawnLevel = 40;
 const escapeText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-function worksFor(draw: (typeof drawings)[DrawnBuilding], next: number) {
+function worksFor(draw: Draw, next: number) {
   const coming = draw(next, 'idle').parts.filter(([at]) => at === next);
   const spot = coming.find(([, spot]) => spot)?.[1];
   return group('ghost', coming.map(([, , art]) => art).join('')) + (spot ? scaffold(spot) : '');
 }
 
-/** the picture of a building as SVG markup; its styles are the `phb` rules in styles.css */
+function standing(level: number, state: BuildingState, { riches, site, parts }: Drawing) {
+  if (level > 0) return partsAt(parts, level).map(([, , art]) => art);
+  return [state === 'unbuilt' ? riches : site];
+}
+
+/** the picture of a building as markup; its styles are the `phb` rules in styles.css */
 export function drawBuilding(
   type: DrawnBuilding,
   askedLevel: number,
   askedState: BuildingState,
   title: string,
 ): string {
-  const draw = drawings[type];
+  const { draw, frame, land } = drawings[type];
   const level = Math.max(0, Math.min(highestDrawnLevel, Math.floor(askedLevel)));
-  const state = level === 0 && askedState !== 'building' ? 'idle' : askedState;
-  const { back, site, parts, mast } = draw(level, state);
-  const built =
-    level === 0
-      ? site
-      : parts
-          .filter(([at]) => at <= level)
-          .map(([, , art]) => art)
-          .join('');
+  const isSite = askedState === 'planned' || askedState === 'building';
+  const state = level === 0 && !isSite ? 'unbuilt' : askedState;
+  const drawing = draw(level, state);
+  const built = standing(level, state, drawing).join('');
   const works = state === 'building' ? worksFor(draw, level + 1) : '';
-  const veil = state === 'halted' ? path('veil', 'M0 0H320V288H0z') : '';
-  const signal = level > 0 ? signalMast(state, ...mast) : '';
+  const signal = level > 0 ? signalMast(state, ...drawing.mast) : '';
+  const veil = state === 'halted' ? path('veil', `M0 0H${sceneWidth}V${sceneHeight}H0z`) : '';
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="phb" viewBox="0 0 320 288" role="img" ` +
-    `data-type="${type}" data-level="${level}" data-state="${state}" style="--age:${40 + level * 1.5}%">` +
-    `<title>${escapeText(title)}</title><g>${back}${built}${works}${veil}${signal}</g></svg>`
+    `<span class="phb" data-type="${type}" data-level="${level}" data-state="${state}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sceneWidth} ${sceneHeight}" role="img">` +
+    `<title>${escapeText(title)}</title><g class="land">${land}</g>${inScene(frame, built + works)}${veil}${inScene(frame, signal)}</svg>` +
+    `${state === 'running' ? drawing.moving : ''}</span>`
   );
 }

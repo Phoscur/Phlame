@@ -1,12 +1,27 @@
 import { test, expect } from '@playwright/test';
+import { eachComponent } from './catalog';
 import { speak } from './menu';
 
 const previewWidths = [390, 1280, 2560] as const;
 const gameRoutes = /^\/(empires|ready)(\/|$)/;
 
-test('the catalog shows every registry entry at every preview width, offline from the game', async ({
-  page,
-}, testInfo) => {
+for (const width of previewWidths)
+  test(`every component has its picture at ${width} px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/catalog.html');
+    const preview = page.getByRole('button', { name: `${width} px` });
+    await preview.click();
+    await expect(preview).toHaveAttribute('aria-pressed', 'true');
+    const browser = testInfo.project.name;
+    await eachComponent(page, (entry, title) =>
+      entry.screenshot({
+        path: `screenshots/catalog-${browser}-${width}/${title}.png`,
+        scale: 'css',
+      }),
+    );
+  });
+
+test('the catalog shows every registry entry, offline from the game', async ({ page }) => {
   const gameRequests: string[] = [];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
@@ -31,20 +46,6 @@ test('the catalog shows every registry entry at every preview width, offline fro
   await expect(page.getByRole('heading', { name: 'Planet panel', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Icons', exact: true })).toBeHidden();
   await picker.selectOption({ label: 'All components' });
-
-  for (const width of previewWidths) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.getByRole('button', { name: `${width} px` }).click();
-    await expect(page.getByRole('button', { name: `${width} px` })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await page.screenshot({
-      path: `screenshots/catalog-${testInfo.project.name}-${width}.png`,
-      fullPage: true,
-      scale: 'css',
-    });
-  }
 
   expect(gameRequests).toEqual([]);
   expect(pageErrors).toEqual([]);

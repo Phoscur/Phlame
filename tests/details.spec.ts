@@ -100,7 +100,7 @@ test('a building is destroyed only by a second, deliberate step', async ({ page 
   await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 0');
   await page.keyboard.press('Escape');
   await expect(row(page, 1)).toContainText('Level 0');
-  await expect(page.getByRole('img', { name: 'Crystal Mine, level 0, empty site' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Crystal Mine, not built' })).toBeVisible();
 });
 
 test('a higher level goes down in one step', async ({ page }) => {

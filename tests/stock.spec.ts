@@ -90,6 +90,23 @@ test('energy is a balance with its sign', async ({ page }) => {
 const headerEnd = (page: Page) =>
   page.locator('header').evaluate((bar) => bar.getBoundingClientRect().bottom);
 
+test('a control that the browser leaves half under the header comes into view', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  await page.setViewportSize({ width: 390, height: 500 });
+  const control = page.locator('#buildings button').first();
+  await control.evaluate((button) => {
+    const { top, height } = button.getBoundingClientRect();
+    const end = document.querySelector('header')!.getBoundingClientRect().bottom;
+    window.scrollBy(0, top + height / 2 - end);
+  });
+  expect((await control.boundingBox())!.y).toBeLessThan(await headerEnd(page));
+  await page.keyboard.press('Shift');
+  await control.evaluate((button: HTMLElement) => button.focus({ preventScroll: true }));
+  expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual(await headerEnd(page));
+});
+
 test('the header covers no control that the keyboard goes back to', async ({ page }) => {
   await arrive(page, 390);
   await page.setViewportSize({ width: 390, height: 500 });

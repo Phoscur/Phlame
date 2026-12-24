@@ -5,6 +5,8 @@ import {
   drawBuilding,
   drawnBuildings,
   highestDrawnLevel,
+  partsAt,
+  siteStates,
 } from './building.drawings';
 import { BuildingPicture, buildingState, duration } from './building.element';
 import type { PhlameEntity } from './engine';
@@ -49,11 +51,72 @@ describe('the drawings', () => {
   it('change with every level, and what looks alike above the highest says so in its title', () => {
     for (const type of drawnBuildings) {
       const levels = Array.from({ length: highestDrawnLevel + 1 }, (_, level) =>
-        drawBuilding(type, level, 'running', ''),
+        drawBuilding(type, level, 'running', '').replace(/data-level="\d+"/, ''),
       );
       expect(new Set(levels).size, type).toBe(levels.length);
       expect(parts(levels[30]), type).toBeGreaterThan(parts(levels[3]));
-      expect(drawBuilding(type, 41, 'running', '')).toBe(levels[highestDrawnLevel]);
+      expect(drawBuilding(type, 41, 'running', '')).toBe(
+        drawBuilding(type, highestDrawnLevel, 'running', ''),
+      );
+    }
+  });
+
+  it('show a part from its level on, and up to its last level if it has one', () => {
+    const shown = (level: number) =>
+      partsAt(
+        [
+          [2, null, 'stays'],
+          [3, null, 'leaves', 5],
+        ],
+        level,
+      ).map(([, , art]) => art);
+    expect([1, 2, 3, 5, 6].map(shown)).toEqual([
+      [],
+      ['stays'],
+      ['stays', 'leaves'],
+      ['stays', 'leaves'],
+      ['stays'],
+    ]);
+  });
+
+  it('move only while the building runs, in one or two places at every level', () => {
+    const moving = (svg: string) =>
+      new Set([...svg.matchAll(/data-moving="(\w+)"/g)].map(([, part]) => part));
+    for (const type of drawnBuildings) {
+      for (let level = 1; level <= highestDrawnLevel; level++) {
+        const { size } = moving(drawBuilding(type, level, 'running', ''));
+        expect([1, 2], `${type}, level ${level}`).toContain(size);
+      }
+      for (const state of [...buildingStates, ...siteStates].filter((s) => s !== 'running'))
+        expect(moving(drawBuilding(type, 30, state, '')).size, `${type}, ${state}`).toBe(0);
+    }
+  });
+
+  it('put the moon in a place of its own', () => {
+    const moons = drawnBuildings.map(
+      (type) => /class="sun" cx="\d+" cy="\d+"/.exec(drawBuilding(type, 1, 'idle', ''))![0],
+    );
+    expect(new Set(moons).size).toBe(drawnBuildings.length);
+  });
+
+  it('show land, then the marked-out site, then the scaffold before there is a building', () => {
+    const outline = 'class="ghostline"';
+    for (const type of drawnBuildings) {
+      const [unbuilt, planned, building] = siteStates.map((state) =>
+        drawBuilding(type, 0, state, ''),
+      );
+      expect([unbuilt, planned, building].map((svg) => svg.includes(outline))).toEqual([
+        false,
+        true,
+        true,
+      ]);
+      expect([unbuilt, planned, building].map((svg) => svg.includes('class="pole"'))).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      expect(unbuilt + planned + building, type).not.toContain('class="mast"');
+      expect(drawBuilding(type, 0, 'running', ''), type).toBe(unbuilt);
     }
   });
 
@@ -90,7 +153,7 @@ describe('the state of a building', () => {
   it('is what the economy and the queue say', () => {
     const planet = order(fresh(), 'mine-metallic', 'up');
     expect(buildingState(planet, 'mine-metallic')).toBe('running');
-    expect(buildingState(planet, 'mine-liquid')).toBe('idle');
+    expect(buildingState(planet, 'mine-liquid')).toBe('unbuilt');
     planet.update(born + 1);
     expect(buildingState(planet, 'mine-metallic')).toBe('building');
     expect(buildingState(planet, 'mine-crystalline')).toBe('running');
@@ -108,6 +171,34 @@ describe('the state of a building', () => {
   });
 });
 
+describe('a building that does not stand yet', () => {
+  const liquid = (planet: PhlameEntity, lang: 'en' | 'de' = 'en') => {
+    const picture = row(page(planet, lang), 2).querySelector<HTMLElement>('.phb')!;
+    return [picture.dataset.state, picture.querySelector('title')!.textContent];
+  };
+
+  it('is land, a marked-out site while its order waits, and land again after a cancel', () => {
+    const planet = fresh();
+    const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('E-row', [planet]);
+    expect(liquid(planet)).toEqual(['unbuilt', 'Liquid Synthesizer, not built']);
+    expect(liquid(planet, 'de')).toEqual(['unbuilt', 'Gas-Synthetisierer, nicht gebaut']);
+
+    const payload = { id: 'first', phelopmentID: 'mine-liquid', grade: 'up' } as const;
+    empire.enqueue(ActionTypes.UPDATE, payload, [planet], born);
+    expect(liquid(planet)).toEqual(['planned', 'Liquid Synthesizer, marked-out site']);
+    expect(liquid(planet, 'de')[1]).toBe('Gas-Synthetisierer, abgesteckter Bauplatz');
+
+    empire.cancel('first', planet);
+    expect(liquid(planet)).toEqual(['unbuilt', 'Liquid Synthesizer, not built']);
+  });
+
+  it('has a scaffold once its order runs', () => {
+    const planet = order(fresh(), 'mine-liquid', 'up');
+    planet.update(born + 1);
+    expect(liquid(planet)).toEqual(['building', 'Liquid Synthesizer, level 0, under construction']);
+  });
+});
+
 it('a running downgrade draws the level below as a building site', () => {
   const planet = fresh();
   for (const grade of ['up', 'up', 'down'] as const) order(planet, 'mine-metallic', grade);
@@ -115,12 +206,12 @@ it('a running downgrade draws the level below as a building site', () => {
   while (planet.upcoming.length > 1) planet.update(++tick);
   planet.update(++tick);
   expect(planet.phelopments[0].level).toBe(3);
-  const picture = row(page(planet), 0).querySelector('svg')!;
+  const picture = row(page(planet), 0).querySelector<HTMLElement>('.phb')!;
   expect(picture.dataset).toMatchObject({ level: '2', state: 'building' });
   expect(picture.querySelector('title')!.textContent).toContain('level 3, under construction');
 });
 
-describe('a building row', () => {
+describe('a building card', () => {
   it('names the building, its level, the price and the next level', () => {
     const metal = row(page(fresh()), 0);
     expect(metal.querySelector('.building-name')!.textContent).toBe('Metal Mine');

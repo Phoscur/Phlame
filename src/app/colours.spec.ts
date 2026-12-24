@@ -77,6 +77,20 @@ describe('the colours', () => {
     expect(weak).toEqual([]);
   });
 
+  it('keeps the text of a card readable over the brightest picture', async () => {
+    const css = await styles();
+    const calm = Number(/--calm: (\d+)%/.exec(css)![1]) / 100;
+    const night = new Map(colourTokens(css).map(({ name, night }) => [name, night]));
+    const overWhite = [1, 3, 5].map((start) => {
+      const channel = parseInt(night.get('panel')!.slice(start, start + 2), 16);
+      return Math.ceil(channel * calm + 255 * (1 - calm));
+    });
+    const ground = `#${overWhite.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+    for (const front of ['ink', 'muted', 'action', 'short', 'metallic', 'crystalline', 'liquid'])
+      expect(contrast(night.get(front)!, ground), front).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(night.get('edge')!, ground), 'edge').toBeGreaterThanOrEqual(3);
+  });
+
   it('gives every token a role in the guide, and every role a token', async () => {
     const roles = (await guideRows())
       .filter((cells) => cells.length === 2 && cells[0].trim().startsWith('`'))

@@ -38,7 +38,7 @@ jobs:
           name: screens
           path: |
             screenshots/home.png
-            screenshots/catalog.png
+            screenshots/catalog/
             screenshots/modal.png
           if-no-files-found: error
           retention-days: 30

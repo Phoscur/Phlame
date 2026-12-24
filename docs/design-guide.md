@@ -27,7 +27,7 @@ shows them all.
 | Token              | Role                                                       |
 | ------------------ | ---------------------------------------------------------- |
 | `ground`           | the page                                                   |
-| `panel`            | what lies on the page: a row, a menu, a dialog             |
+| `panel`            | what lies on the page: a menu, a dialog, the calm ground   |
 | `queue`            | the build queue and the orders waiting in it               |
 | `paid`             | the order that is paid for and running, a notice           |
 | `hover`            | a control under the pointer                                |
@@ -120,31 +120,60 @@ Whatever a link or the keyboard scrolls to ends below the stock of its planet, h
 
 A tick redraws only what is different, so it takes away neither the focus nor an open detail.
 
-## Building rows and pictures
+## Building cards and scenes
 
-A row is picture, name, level, price and one button, and the button is the next level: "+ Lv. 3".
-Under the price stand the build time and, if an order given now would not start at once, the time
-until it would. The engine plays the whole queue for that, so stock that the orders ahead will take does
-not count. No sentence describes the building in the row.
+A card is a scene with the text on its calm ground: name, level, price, build time and one button. The
+button is the next level: "+ Lv. 3". If an order given now would not start at once, the time until it
+would stands there too. The engine plays the whole queue for that, so stock that the orders ahead will
+take does not count. No sentence describes the building in the card.
 
-- The picture is 144 px wide where the list has 576 px or more, and 104 px in a
-  narrower one, where the row still shows the build time.
-- A picture is drawn from the level and the state, in [`building.drawings.ts`](../src/app/building.drawings.ts).
+- A card is 196 px high and has no frame. It grows only when its text needs another line. Two stand in
+  a row where the list has 720 px or more, one where it has less. In a row of two a card is 214 px high:
+  it keeps room for the third line that an order can bring, so that no order moves a button.
+- One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
+  stands in the 324 px in the middle, which every phone shows.
+- The text begins 128 px below the top. The ground there is `panel` by night, also by day, and lets
+  12% of the picture through. So the text keeps its contrast over the brightest thing that a scene can
+  hold, and `colours.spec.ts` computes it.
+- A scene is land and building. Each building has its own land, with the moon in a place that no part
+  of the building reaches. Both are in [`building.drawings.ts`](../src/app/building.drawings.ts).
   Every level up to 40 adds something; above 40 the picture stays the same.
-- The state is what the economy and the queue say: running, idle (no level or no yield), under
-  construction (its order has begun) or halted (its speed is zero). Shapes tell them apart, colour
-  only helps, and the title says it in words.
+- The state is what the economy and the queue say: running, idle (no yield), under construction (its
+  order has begun) or halted (its speed is zero). Shapes tell them apart, colour only helps, and the
+  title of the picture says it in words. The card writes it nowhere else.
+- Level 0 has three steps. Nothing ordered: only land, which shows what the place is good for. An order
+  that waits: the site is marked out, until the order is cancelled. The order runs: a scaffold.
 - The level, the price and the button count the orders that already wait: "Level 1 → 2" offers
   level 3.
 - The name and the picture open the [details](#the-details-of-a-building).
-- Only a new level or a new state draws a picture again, so a tick never interrupts its motion.
-  Whoever asks for less motion gets a still picture.
 
-The [catalog](./styleguide.md#the-catalog) shows every building by level and by state.
+### The colour of a scene
+
+- Land and sky keep neutral colours by night and by day. No resource tints them.
+- The building has the colour of its resource, clearly from level 1 on. Growth shows in what stands
+  there, not in how much colour it has.
+- Text and numbers keep `ink` and `muted`.
+- A card has no coloured border, because the building carries the colour. An order in the queue, which
+  is small, has a border in that colour.
+- A building looks the same wherever it is shown: the same shapes, light and place. Only the crop
+  differs.
+
+### Movement in a scene
+
+- Only a running building moves, in one or two places, slowly, and never behind the text.
+- What moves lies above the still picture on a layer of its own. It changes only `transform` and
+  `opacity` and holds no blur, so the browser never paints it again.
+- A loop has no seam: smoke and bubbles come and go, a turning point is soft. Each card has its own
+  beat, so no two move in step.
+- Nothing moves outside the screen, or for whoever asks for less motion. A tick does not restart a
+  movement; only a new level or a new state draws the picture again.
+
+The [catalog](./styleguide.md#the-catalog) shows every building by level and by state, and
+the three steps of level 0.
 
 ## The details of a building
 
-Everything a row leaves out stands in one dialog: a larger picture, one or two short sentences, what
+Everything a card leaves out stands in one dialog: the scene with its whole ground, one or two short sentences, what
 the building gives and takes at its level and at the level the button orders, the cost, the build
 time, what is missing and how long that takes at the present rates.
 
