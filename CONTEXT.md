@@ -26,6 +26,7 @@ phlame/                  <- this repo: the game app ("phlame" package)
 │       ├── catalog.*    <- the component catalog at /catalog.html: every element, state by
 │       │                   state, from catalog.registry.tsx (docs/styleguide.md)
 │       ├── styles.css   <- Tailwind theme and the colour tokens (docs/design-guide.md)
+│       ├── fonts/       <- the headline font and its licence
 │       ├── engine/      <- game config + services bridging @phlame/engine into the app:
 │       │                   resources.ts (resource types), phelopments.ts (phelopment defs/lookups),
 │       │                   factory.ts (JSON -> entities), universe.ts (the game's Universe),

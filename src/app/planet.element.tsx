@@ -85,7 +85,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
       <div class="bg-panel p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]">
         <div class="flex justify-between">
           <div class="min-w-0">
-            <h2 class="text-2xl font-bold leading-7 text-on-picture sm:truncate sm:text-3xl sm:tracking-tight">
+            <h2 class="font-display text-2xl font-bold uppercase leading-7 text-on-picture sm:truncate sm:text-3xl sm:tracking-tight">
               Planet
             </h2>
             <div>
@@ -141,7 +141,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
             return (
               <li
                 class={`${started ? 'border-accent bg-paid' : 'border-edge bg-queue'} flex flex-wrap items-center gap-3 rounded-lg
-                  border-2 border-dashed px-3 py-2`}
+                  border-2 border-dashed tabular-nums px-3 py-2`}
               >
                 {getIconFor(payload.phelopmentID)}
                 <span class="building-name min-w-0 grow basis-40 font-medium">

@@ -123,7 +123,7 @@ export default defineConfig({
       exclude: [
         /.*\.tsx?($|\?)/,
         /.*\.(s?css|less)($|\?)/,
-        /.*\.(svg|png)($|\?)/,
+        /.*\.(svg|png|woff2)($|\?)/,
         /^\/@.+$/,
         /^\/favicon\.ico$/,
         /^\/catalog\.html$/,

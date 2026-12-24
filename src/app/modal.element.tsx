@@ -46,7 +46,7 @@ export class ModalElement extends HTMLElement {
       <button class="open-modal w-full h-full">${text}</button>
       <div class="backdrop hidden fixed top-0 left-0 w-full h-full bg-veil justify-center items-center">
         <div class="modal bg-panel text-ink p-5 rounded shadow-md w-auto max-w-sm">
-          <h3>${text}</h3>
+          <h3 class="font-display">${text}</h3>
           <p>${description}</p>
           <div class="actions flex justify-end mt-5">
             <button class="submit ml-2">${t('app.confirm')}</button>

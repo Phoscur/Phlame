@@ -68,7 +68,10 @@ Text on the picture cannot be computed. It stays in the dark sky at the top left
 
 ## Type
 
-- Text is set in the system's own font, so it needs no download.
+- Headlines are set in Archivo Black (`font-display`), a broad, heavy face like the lettering on
+  a machine. A planet's name stands in capitals. The font is ours to serve, under the OFL, and
+  costs 10.5 kB ([`src/app/fonts`](../src/app/fonts/README.md)).
+- All other text is set in the system's own font, so it needs no download.
 - Quantities have figures of equal width: `font-mono` for amounts, `tabular-nums` elsewhere. A
   tick changes a number and moves nothing beside it.
 - No text below 14 px.
