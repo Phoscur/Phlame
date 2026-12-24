@@ -17,11 +17,9 @@
 .clock {
   all: unset;
   display: grid;
-  font-size: 2em;
   font-variant-numeric: tabular-nums;
   grid-auto-flow: column;
   inline-size: min-content;
-  padding: 1ch;
 
   & li {
     list-style: none;

@@ -16,8 +16,9 @@ with Tailwind, the catalog and the specs, is in the [styleguide](./styleguide.md
 ## Colour
 
 Night is the default, day is for bright surroundings. The player chooses one of them, or what the
-system says, in the language menu. The browser keeps the choice; a save does not hold it. Both show the same game: every colour has
-one name and two values, and the markup only knows the name. The values are in
+system says, in the side menu. The browser keeps the choice; a save does not hold it. Both show
+the same game: every colour has one name and two values, and the markup only knows the name. The
+values are in
 [`styles.css`](../src/app/styles.css) and nowhere else. The [catalog](./styleguide.md#the-catalog)
 shows them all.
 
@@ -66,6 +67,23 @@ table and computes each pair by night and by day. A pair that is not here is not
 
 Text on the picture cannot be computed. It stays in the dark sky at the top left of it.
 
+## Layout and menu
+
+One line stands at the top and stays there while the page scrolls. The button at its left end opens
+the side menu, which holds what is not the game itself: the way to a part of the page, language,
+appearance, session, clock and tick. The time slider is a development tool and stands there too.
+
+- **From 1024 px on** the menu stands beside the page and pushes it aside. The browser keeps whether
+  it is open, and the page's head applies that before the first paint, so nothing jumps.
+- **Below 1024 px** it starts closed and fills the screen. The page behind it is `inert`.
+- One button opens and closes it, and does not move. Its name stays "Menu"; `aria-expanded` says
+  the state. Escape closes the menu and gives the focus back to the button. A question that is open
+  in the menu closes first.
+- A closed menu is not displayed, so Tab does not reach it.
+
+The state is `data-menu` on `<html>` ([`menu.ts`](../src/app/menu.ts)). The variant `menu-open:`
+styles whatever depends on it.
+
 ## Type
 
 - Headlines are set in Archivo Black (`font-display`), a broad, heavy face like the lettering on
@@ -87,7 +105,7 @@ Text on the picture cannot be computed. It stays in the dark sky at the top left
 
 ## Still open
 
-- **The layout.** It is being drawn, with the resources in the header, a side menu and little text
-  in the first view. The queue may run across or down.
+- **The rest of the layout.** The resources go into the header line, descriptions open on a click,
+  and the queue may run across or down.
 - **The third resource** is "Liquid" in English and "Gas" in German.
 - **Pictures** of the planet and the buildings, by night and by day.

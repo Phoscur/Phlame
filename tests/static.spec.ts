@@ -4,6 +4,7 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
 /* The static build (`npm run build:static`) under a sub-path, from a plain file server:
  * playwright.config.ts builds and serves it. */
 import { staticGame as game } from '../playwright.config';
+import { openMenu, speak } from './menu';
 
 const buildFolder = 'dist/static';
 
@@ -49,7 +50,7 @@ async function picture(page: Page, testInfo: TestInfo, name: string) {
 }
 
 async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Session' }).click();
+  await openMenu(page);
   await page.locator('app-session .open-modal').click();
   await page.locator('app-session .submit').click();
 }
@@ -109,7 +110,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
 
 test('a player gets no time slider, the catalog shows it', async ({ page }) => {
   await page.goto(game);
-  await expect(page.locator('ph-tick .tick')).toHaveText(/^\[\d+\]$/);
+  await expect(page.locator('ph-tick .tick')).toHaveText(/^[\d,]+$/);
   await expect(page.locator('ph-tick-slider')).toHaveCount(0);
   await expect(page.getByRole('slider')).toHaveCount(0);
 
@@ -271,13 +272,12 @@ test('a broken save is kept and the player is pointed to Logout', async ({ page 
   expect(await page.evaluate(stored)).toEqual(['{"version":1}']);
   await picture(page, testInfo, 'a broken save');
 
-  await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Deutsch' }).click();
-  await expect(page.getByText(/Über Session → Logout/)).toBeVisible();
+  await speak(page, 'Deutsch');
+  await expect(page.getByText(/Über Menü → Ausloggen/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
 
   await logout(page);
-  await expect(page.getByText(/Über Session → Logout/)).toHaveCount(0);
+  await expect(page.getByText(/Über Menü → Ausloggen/)).toHaveCount(0);
   await expect(planet(page)).toBeVisible();
 });

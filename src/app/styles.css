@@ -38,6 +38,8 @@
   --color-on-picture-muted: light-dark(#b6c2c5, #b6c2c5);
 }
 
+@custom-variant menu-open (:root[data-menu='open'] &);
+
 :root {
   color-scheme: dark;
 }
@@ -52,6 +54,11 @@
   body {
     background-color: var(--color-ground);
     color: var(--color-ink);
+  }
+  @media (width < 1024px) {
+    :root[data-menu='open'] body {
+      overflow: hidden; /* the menu fills the screen */
+    }
   }
   :focus-visible {
     outline: 2px solid var(--color-focus);

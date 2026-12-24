@@ -114,7 +114,20 @@ describe('the markup', () => {
   it('asks only for colours that exist', async () => {
     const tokens = new Set(colourTokens(await styles()).map(({ name }) => name));
     const coloured = /(?<![\w-])(?:bg|fill|ring|border)-([a-z][a-z-]*)(?:\/\d+)?(?![\w-])/g;
-    const notAColour = ['inset', 'cover', 'dashed', 'collapse', 'none', 'current'];
+    const notAColour = [
+      't',
+      'r',
+      'b',
+      'l',
+      'x',
+      'y',
+      'inset',
+      'cover',
+      'dashed',
+      'collapse',
+      'none',
+      'current',
+    ];
     const asked = (await markup()).flatMap(({ file, source }) =>
       [...source.matchAll(/class(?:Name)?=(?:"([^"]*)"|\{`([^`]*)`\})/g)]
         .flatMap(([, quoted, template]) => [...(quoted ?? template).matchAll(coloured)])

@@ -12,8 +12,9 @@ import {
 import { PlanetElement } from './planet.element';
 import { ResourceElement, ResourcesElement } from './resources.element';
 import { LanguageSelectDropdownElement } from './language.dropdown.element';
+import { MenuElement } from './menu.element';
 import { ModalElement } from './modal.element';
-import { SessionDropdownElement } from './session.element';
+import { SessionElement } from './session.element';
 
 export type ElementDefinition = readonly [tag: string, element: CustomElementConstructor];
 
@@ -24,8 +25,9 @@ export const elements: readonly ElementDefinition[] = [
   ['game-ctx', GameContextElement],
   ['empire-ctx', EmpireElement],
   ['ph-ctx', PhlameElement],
+  ['app-menu', MenuElement],
   ['app-i18n-select', LanguageSelectDropdownElement],
-  ['app-session', SessionDropdownElement],
+  ['app-session', SessionElement],
   ['app-clock', ClockElement],
   ['app-percent', PercentElement],
   ['app-modal', ModalElement],

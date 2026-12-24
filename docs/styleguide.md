@@ -58,17 +58,11 @@ restyle sees it. `tests/catalog.spec.ts` writes one screenshot per width into `s
 
 Copy these instead of inventing new variants.
 
-**Dropdown trigger button** (see `session.element.tsx`, `language.dropdown.element.tsx`):
+**Entry in the side menu** (see `menu.element.tsx`, `session.element.tsx`):
+`min-h-11 w-full rounded px-3 text-left hover:bg-hover`.
 
-```html
-<button
-  class="w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus
-  font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
-></button>
-```
-
-**Dropdown panel**: `hidden z-10 rounded-lg bg-panel ring-1 ring-edge`, items
-`w-full py-2 hover:bg-hover`.
+**Choice** (see `language.dropdown.element.tsx`): a native `select` inside its `label`, with
+`min-h-11 w-full rounded border border-edge bg-panel px-2 hover:bg-hover`.
 
 **Modal** (see `modal.element.tsx`): backdrop
 `hidden fixed top-0 left-0 w-full h-full bg-veil justify-center items-center`,

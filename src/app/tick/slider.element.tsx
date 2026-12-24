@@ -6,12 +6,12 @@ import { EmpireService } from '../engine';
 
 export const Slider = () => (
   <>
-    <div class="grid px-4 pb-2 lg:pl-0">
+    <div class="grid pb-2">
       <input
         id="tick-range"
         type="range"
         value="100"
-        class="tickRange w-full h-2 mt-4 lg:mt-10 bg-edge rounded-lg appearance-none cursor-pointer"
+        class="tickRange w-full h-2 mt-2 bg-edge rounded-lg appearance-none cursor-pointer"
       />
       <div class="block text-center mt-2 text-sm font-medium">
         <span class="tick p-2 tabular-nums" style="transition: --tick 1s">

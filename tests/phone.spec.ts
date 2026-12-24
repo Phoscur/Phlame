@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
+import { closeMenu, languageChoice, menuButton, openMenu, speak as choose } from './menu';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -42,11 +43,9 @@ async function open(page: Page, lang: keyof typeof words) {
 }
 
 async function speak(page: Page, lang: keyof typeof words) {
-  if (lang === 'de') {
-    await page.getByRole('button', { name: 'English', exact: true }).click();
-    await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
-  }
-  await expect(page.getByRole('button', { name: words[lang].language, exact: true })).toBeVisible();
+  if (lang === 'de') await choose(page, 'Deutsch');
+  await closeMenu(page);
+  await expect(languageChoice(page)).toHaveCount(0);
 }
 
 async function expectWithinTheScreen(control: Locator) {
@@ -74,11 +73,11 @@ for (const lang of ['en', 'de'] as const) {
   }, testInfo) => {
     await open(page, lang);
     const session = page.locator('app-session');
-    await expectWithinTheScreen(session.getByRole('button', { name: 'Session', exact: true }));
-    await session.getByRole('button', { name: 'Session', exact: true }).click();
-    for (const entry of await session.locator('#dropdown button:visible').all()) {
-      await expectWithinTheScreen(entry);
-    }
+    await expectWithinTheScreen(menuButton(page));
+    await openMenu(page);
+    const entries = await session.locator('button:visible').all();
+    expect(entries).toHaveLength(3);
+    for (const entry of entries) await expectWithinTheScreen(entry);
     await expectNoSidewaysScrolling(page);
     await picture(page, testInfo, `the open Session menu (${lang})`);
 
@@ -98,16 +97,14 @@ for (const lang of ['en', 'de'] as const) {
 
   test(`the language menu switches on a phone (${lang})`, async ({ page }) => {
     await open(page, lang);
-    const menu = page.locator('app-i18n-select');
-    const button = menu.getByRole('button', { name: word.language, exact: true });
-    await expectWithinTheScreen(button);
-    await button.click();
-    const other = menu.getByRole('button', { name: word.other, exact: true });
-    await expectWithinTheScreen(other);
+    await openMenu(page);
+    const choice = languageChoice(page);
+    await expectWithinTheScreen(choice);
+    await expect(choice.locator('option:checked')).toHaveText(word.language);
     await expectNoSidewaysScrolling(page);
-    await other.click();
-    await expect(menu.getByRole('button', { name: word.other, exact: true })).toBeVisible();
-    await expect(menu.getByRole('button', { name: word.language, exact: true })).toBeHidden();
+    await choice.selectOption({ label: word.other });
+    await expect(choice.locator('option:checked')).toHaveText(word.other);
+    await expect(page.getByRole('button', { name: word.exportSave })).toHaveCount(0);
   });
 
   test(`the slider goes back in time on a phone (${lang})`, async ({ page }) => {
@@ -116,6 +113,7 @@ for (const lang of ['en', 'de'] as const) {
     await page.goto('/');
     await speak(page, lang);
     await page.clock.pauseAt(new Date(Date.now() + 4 * tick));
+    await openMenu(page);
     const slider = page.getByRole('slider');
     await expectWithinTheScreen(slider);
     await expectWithinTheScreen(page.locator('ph-tick-slider .playPause'));

@@ -1,15 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { staticGame } from '../playwright.config';
+import { appearanceChoice, menuButton, openMenu, speak } from './menu';
 
 const night = 'rgb(16, 24, 32)';
 const day = 'rgb(244, 242, 233)';
 
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const menu = (page: Page) => page.locator('app-i18n-select');
 
-async function choose(page: Page, language: string, appearance: string) {
-  await menu(page).getByRole('button', { name: language, exact: true }).click();
-  await menu(page).getByRole('button', { name: appearance, exact: true }).click();
+async function choose(page: Page, appearance: string) {
+  await openMenu(page);
+  await appearanceChoice(page).selectOption({ label: appearance });
 }
 
 const games = [
@@ -22,9 +22,9 @@ for (const { name, address, scripts } of games) {
     page,
   }) => {
     await page.goto(address);
-    await expect(menu(page)).toBeVisible();
+    await expect(menuButton(page)).toBeVisible();
     expect(await ground(page)).toBe(night);
-    await choose(page, 'English', 'Day');
+    await choose(page, 'Day');
     expect(await ground(page)).toBe(day);
 
     await page.route(scripts, (route) => route.abort());
@@ -35,9 +35,9 @@ for (const { name, address, scripts } of games) {
   test(`the ${name} game follows the system once told to`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(address);
-    await expect(menu(page)).toBeVisible();
+    await expect(menuButton(page)).toBeVisible();
     expect(await ground(page)).toBe(night);
-    await choose(page, 'English', 'System');
+    await choose(page, 'System');
     expect(await ground(page)).toBe(day);
     await page.emulateMedia({ colorScheme: 'dark' });
     expect(await ground(page)).toBe(night);
@@ -46,22 +46,19 @@ for (const { name, address, scripts } of games) {
 
 test('the choice is no part of the save and survives a change of language', async ({ page }) => {
   await page.goto(staticGame);
-  await expect(menu(page)).toBeVisible();
+  await expect(menuButton(page)).toBeVisible();
   const saves = () =>
     page.evaluate(() =>
       Object.entries({ ...localStorage }).filter(([key]) => key.startsWith('phlame:')),
     );
   const before = await saves();
   expect(before).toHaveLength(1);
-  await choose(page, 'English', 'Day');
+  await choose(page, 'Day');
   expect(await saves()).toEqual(before);
 
-  await menu(page).getByRole('button', { name: 'Deutsch', exact: true }).click();
-  await menu(page).getByRole('button', { name: 'Deutsch', exact: true }).click();
-  await expect(menu(page).getByRole('button', { name: 'Tag', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await speak(page, 'Deutsch');
+  await expect(appearanceChoice(page)).toHaveValue('day');
+  await expect(appearanceChoice(page).getByRole('option', { name: 'Tag' })).toHaveCount(1);
   expect(await ground(page)).toBe(day);
 });
 

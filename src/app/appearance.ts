@@ -30,6 +30,13 @@ function choose(appearance: Appearance) {
   }
 }
 
+export function connectAppearanceSelect(select: HTMLSelectElement) {
+  select.value = currentAppearance();
+  select.onchange = () => {
+    if (isAppearance(select.value)) choose(select.value);
+  };
+}
+
 export function connectAppearanceButtons(root: ParentNode) {
   for (const button of root.querySelectorAll<HTMLElement>('button[data-appearance-choice]')) {
     const choice = button.dataset.appearanceChoice;

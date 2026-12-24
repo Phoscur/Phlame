@@ -1,102 +1,56 @@
 import { raw } from 'hono/html';
-import { appearances, connectAppearanceButtons } from './appearance';
+import { appearances, connectAppearanceSelect } from './appearance';
 import { Language, languages, useTranslations } from './i18n';
+
+const label = 'block text-sm text-muted';
+const select =
+  'mt-1 block min-h-11 w-full rounded border border-edge bg-panel px-2 text-base text-ink hover:bg-hover';
 
 export function LanguageSelect({ currentLanguage }: { currentLanguage: Language }) {
   const t = useTranslations(currentLanguage);
   return (
-    <>
-      <button
-        id="languageSelect"
-        data-dropdown-toggle="dropdown"
-        class="w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
-        type="button"
-      >
-        {languages[currentLanguage]}{' '}
-        <svg
-          class="w-2.5 h-2.5 ms-3"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 10 6"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m1 1 4 4 4-4"
-          />
-        </svg>
-      </button>
-
-      <div id="dropdown" class="hidden z-10 rounded-lg bg-panel ring-1 ring-edge">
-        <ul class="py-2 text-sm" aria-labelledby="languageSelect">
-          {Object.keys(languages)
-            .filter((l) => l !== currentLanguage)
-            .map((l) => (
-              <>
-                <li class="flex">
-                  <button class="w-full py-2 hover:bg-hover" data-value={l}>
-                    {languages[l as Language]}
-                  </button>
-                </li>
-              </>
-            ))}
-        </ul>
-        <div class="py-2 text-sm" role="group" aria-label={t('app.appearance')}>
-          {appearances.map((appearance) => (
-            <button
-              type="button"
-              class="w-full py-2 hover:bg-hover aria-pressed:bg-hover aria-pressed:underline"
-              data-appearance-choice={appearance}
-            >
-              {t(`app.appearance.${appearance}`)}
-            </button>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-1">
+      <label class={label}>
+        {t('app.language')}
+        <select name="language" class={select}>
+          {Object.entries(languages).map(([language, name]) => (
+            <option value={language} selected={language === currentLanguage}>
+              {name}
+            </option>
           ))}
-        </div>
-      </div>
-    </>
+        </select>
+      </label>
+      <label class={label}>
+        {t('app.appearance')}
+        <select name="appearance" class={select}>
+          {appearances.map((appearance) => (
+            <option value={appearance}>{t(`app.appearance.${appearance}`)}</option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
-// dropdown code derived from https://flowbite.com/docs/components/dropdowns/
+
+const languageChoiceIn = (root: ParentNode) =>
+  root.querySelector<HTMLSelectElement>('select[name=language]')!;
 
 export class LanguageSelectDropdownElement extends HTMLElement {
   connectedCallback() {
     const currentLanguage = this.getAttribute('language') as Language;
-    this.innerHTML = raw(LanguageSelect({ currentLanguage }));
-    const button = this.firstElementChild as HTMLButtonElement;
-    const dropdown = this.lastElementChild as HTMLDivElement;
-    button.onclick = () =>
-      dropdown.classList.contains('hidden')
-        ? dropdown.classList.remove('hidden')
-        : dropdown.classList.add('hidden');
-    connectAppearanceButtons(this);
-    const selects = dropdown.querySelectorAll<HTMLElement>('button[data-value]');
-    for (const select of selects) {
-      select.onclick = () => {
-        const parent = this.appRootParent;
-        const attr = parent.attributes.getNamedItem('lang');
-        const val = select.attributes.getNamedItem('data-value')?.value;
-        if (!attr || !val) return;
-        attr.value = val;
-        // save to cookie
-        document.cookie = 'lang=' + attr.value;
-        // save to app-root triggering a rerender
-        parent.attributes.setNamedItem(attr);
-      };
-    }
-    // console.log('LanguageSelect connected!', this, parent);
+    if (!this.firstElementChild) this.innerHTML = raw(LanguageSelect({ currentLanguage }));
+    connectAppearanceSelect(this.querySelector('select[name=appearance]')!);
+    const choice = languageChoiceIn(this);
+    choice.value = currentLanguage;
+    choice.onchange = () => this.#speak(choice.value);
   }
 
-  get appRootParent(): HTMLElement {
-    let parent = this.parentNode?.parentElement;
-    while ((parent = parent?.parentElement)) {
-      if ('APP-ROOT' === parent.tagName) {
-        return parent;
-      }
-    }
-    // return this.parentNode?.parentElement?.parentElement?.parentElement!;
-    throw new Error('APP-ROOT not found!');
+  #speak(language: string) {
+    const root = this.closest('app-root');
+    if (!root) throw new Error('APP-ROOT not found!');
+    document.cookie = 'lang=' + language;
+    // this renders the page anew, and with it another one of these
+    root.setAttribute('lang', language);
+    languageChoiceIn(root).focus();
   }
 }

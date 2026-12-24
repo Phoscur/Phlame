@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { speak } from './menu';
 
 const previewWidths = [390, 1280, 2560] as const;
 const gameRoutes = /^\/(empires|sum)(\/|$)/;
@@ -54,8 +55,7 @@ test('a specimen keeps its language to itself', async ({ page }) => {
 
   for (const specimen of [first, second]) {
     await expect(specimen.getByRole('heading', { name: 'Home' })).toBeVisible();
-    await specimen.getByRole('button', { name: 'English' }).click();
-    await specimen.getByRole('button', { name: 'Deutsch' }).click();
+    await speak(specimen, 'Deutsch');
     await expect(specimen.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
   }
 });

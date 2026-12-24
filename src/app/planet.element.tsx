@@ -82,7 +82,10 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
 
   return (
     <>
-      <div class="bg-panel p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]">
+      <div
+        id="planet"
+        class="scroll-mt-20 bg-panel p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]"
+      >
         <div class="flex justify-between">
           <div class="min-w-0">
             <h2 class="font-display text-2xl font-bold uppercase leading-7 text-on-picture sm:truncate sm:text-3xl sm:tracking-tight">
@@ -161,7 +164,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
             );
           })}
         </ul>
-        <ul class="buildingList mt-2 space-y-2">
+        <ul id="buildings" class="buildingList mt-2 scroll-mt-20 space-y-2">
           {phelopments.map((p) => {
             const queuedUpgrades = queue.filter(
               (q) =>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { speak } from './menu';
 
 test('has title', async ({ page }) => {
   await page.goto('/');
@@ -12,10 +13,7 @@ test('i18n', async ({ page }) => {
   // Expects the heading to exist
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 
-  // Click the language selector
-  await page.getByRole('button', { name: 'English' }).click();
-  // Switch the language
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
 
   // Expects the heading to be translated
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();

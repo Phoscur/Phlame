@@ -22,77 +22,52 @@ export const LOGOUT = new StaticToken<() => void | Promise<void>>('Logout', () =
 /** null in the served game: its save is on the server, which has no route to hand it out */
 export const SAVE_FILES = new StaticToken<SaveFiles | null>('SaveFiles', () => null);
 
-interface SessionDropdownProps {
+interface SessionMenuProps {
   t: I18n;
   logout: () => void;
   /** the entries for export and import; without it they are not shown */
   saves?: { exportSave: () => void; chooseFile: () => void; importFile: () => void };
 }
 
-const menuItem = 'w-full px-4 py-2 hover:bg-hover';
+const menuItem = 'min-h-11 w-full rounded px-3 text-left hover:bg-hover';
 
-export function SessionDropdown({ t, logout, saves }: SessionDropdownProps) {
+export function SessionMenu({ t, logout, saves }: SessionMenuProps) {
   return (
     <>
-      <button
-        id="sessionDropdown"
-        data-dropdown-toggle="dropdown"
-        class="w-30 hover:bg-hover focus:ring-4 focus:outline-none focus:ring-focus font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center"
-        type="button"
-      >
-        {t('app.session')}{' '}
-        <svg
-          class="w-2.5 h-2.5 ms-3"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 10 6"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m1 1 4 4 4-4"
+      <h2 class="text-sm text-muted">{t('app.session')}</h2>
+      <ul aria-label={t('app.session')}>
+        {saves && (
+          <>
+            <li>
+              <button type="button" class={menuItem} onClick={saves.exportSave}>
+                {t('save.export')}
+              </button>
+            </li>
+            <li>
+              <button type="button" class={menuItem} onClick={saves.chooseFile}>
+                {t('save.import')}
+              </button>
+              <input
+                type="file"
+                accept=".json,application/json"
+                class="hidden"
+                onChange={saves.importFile}
+              />
+              <p role="alert" class="save-refusal hidden px-3 py-2 text-sm text-accent"></p>
+              <div class="save-question"></div>
+            </li>
+          </>
+        )}
+        <li>
+          <app-modal
+            text={t('app.logout')}
+            description={t(saves ? 'save.logout.description' : 'app.logout.description')}
+            name="logout"
+            onSubmit={logout}
+            class="block"
           />
-        </svg>
-      </button>
-
-      <div id="dropdown" class="hidden z-10 rounded-lg bg-panel ring-1 ring-edge">
-        <ul class="py-2 text-sm" aria-labelledby="sessionDropdown">
-          {saves && (
-            <>
-              <li>
-                <button type="button" class={menuItem} onClick={saves.exportSave}>
-                  {t('save.export')}
-                </button>
-              </li>
-              <li>
-                <button type="button" class={menuItem} onClick={saves.chooseFile}>
-                  {t('save.import')}
-                </button>
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  class="hidden"
-                  onChange={saves.importFile}
-                />
-                <p role="alert" class="save-refusal hidden max-w-48 px-4 py-2 text-accent"></p>
-                <div class="save-question"></div>
-              </li>
-            </>
-          )}
-          <li class="flex">
-            <app-modal
-              text={t('app.logout')}
-              description={t(saves ? 'save.logout.description' : 'app.logout.description')}
-              name="logout"
-              onSubmit={logout}
-              class="w-full hover:bg-hover"
-            />
-          </li>
-        </ul>
-      </div>
+        </li>
+      </ul>
     </>
   );
 }
@@ -130,7 +105,7 @@ function download({ name, text }: SaveFile) {
 }
 
 @injectable()
-export class SessionDropdownElement extends HTMLElement {
+export class SessionElement extends HTMLElement {
   #i18n = inject(TranslationProvider);
   logger = inject(Debug);
   #endSession = inject(LOGOUT);
@@ -139,7 +114,7 @@ export class SessionDropdownElement extends HTMLElement {
   connectedCallback() {
     const files = this.#saveFiles();
     render(
-      SessionDropdown({
+      SessionMenu({
         t: this.#i18n().translate,
         logout: this.logout.bind(this),
         saves: files
@@ -152,14 +127,7 @@ export class SessionDropdownElement extends HTMLElement {
       }),
       this,
     );
-    const button = this.firstElementChild as HTMLButtonElement;
-    const dropdown = this.lastElementChild as HTMLDivElement;
-    button.onclick = () =>
-      dropdown.classList.contains('hidden')
-        ? dropdown.classList.remove('hidden')
-        : dropdown.classList.add('hidden');
-    const selects = dropdown.getElementsByTagName('button');
-    this.logger().log('SessionDropdown connected!', this, selects);
+    this.logger().log('Session connected!');
   }
 
   get #fileInput() {
@@ -212,8 +180,7 @@ export class SessionDropdownElement extends HTMLElement {
     modal.setAttribute('description', escapeMarkup(question));
     modal.addEventListener('submit', () => void this.#replace(ready));
     this.querySelector('.save-question')!.replaceChildren(modal);
-    // a click is what places the modal below its entry, as for logout
-    modal.open(new MouseEvent('click'));
+    modal.open();
   }
 
   async logout() {
