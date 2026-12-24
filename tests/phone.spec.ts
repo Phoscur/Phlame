@@ -22,7 +22,7 @@ const words = {
     exportSave: 'Spielstand exportieren',
     logout: 'Ausloggen',
     cancel: 'Abbrechen',
-    upgrade: 'Ausbauen',
+    upgrade: 'ausbauen',
     level: 'Stufe',
     language: 'Deutsch',
     other: 'English',
@@ -154,7 +154,7 @@ for (const lang of ['en', 'de'] as const) {
 
   test(`only a waiting build offers Cancel (${lang})`, async ({ page }, testInfo) => {
     await open(page, lang);
-    const upgrade = page.getByRole('button', { name: word.upgrade, exact: true });
+    const upgrade = page.getByRole('button', { name: word.upgrade });
     const queue = page.locator('.buildingQueue li');
     await upgrade.first().click();
     await expect(queue).toHaveCount(1);

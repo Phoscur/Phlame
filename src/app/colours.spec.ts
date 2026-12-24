@@ -123,6 +123,7 @@ describe('the markup', () => {
       'y',
       'inset',
       'cover',
+      'center',
       'dashed',
       'collapse',
       'none',

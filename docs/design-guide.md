@@ -100,6 +100,27 @@ them but the button of the menu. Each cell shows a silhouette, the name and the 
 
 A tick redraws only what is different, so it takes away neither the focus nor an open detail.
 
+## Building rows and pictures
+
+A row is picture, name, level, price and one button, and the button is the next level: "+ Lv. 3".
+Under the price stand the build time and, only while the stock is too small, the time until it is
+enough. No sentence describes the building in the row.
+
+- The picture is 144 px wide on a desktop and 104 px on a phone, where the row still shows the
+  build time.
+- A picture is drawn from the level and the state, in [`building.drawings.ts`](../src/app/building.drawings.ts).
+  Every level up to 40 adds something; above 40 the picture stays the same.
+- The state is what the economy and the queue say: running, idle (no level or no yield), under
+  construction (its order has begun) or halted (its speed is zero). Shapes tell them apart, colour
+  only helps, and the title says it in words.
+- The level, the price and the button count the orders that already wait: "Level 1 → 2" offers
+  level 3.
+- "Downgrade" and "Destroy" stand below the button, without a frame and in the quiet colour.
+- Only a new level or a new state draws a picture again, so a tick never interrupts its motion.
+  Whoever asks for less motion gets a still picture.
+
+The [catalog](./styleguide.md#the-catalog) shows every building by level and by state.
+
 ## Type
 
 - Headlines are set in Archivo Black (`font-display`), a broad, heavy face like the lettering on
@@ -123,4 +144,4 @@ A tick redraws only what is different, so it takes away neither the focus nor an
 
 - **The rest of the layout.** Descriptions open on a click, and the queue may run across or down.
 - **The third resource** is "Liquid" in English and "Gas" in German.
-- **Pictures** of the planet and the buildings, by night and by day.
+- **Pictures** of the planet, by night and by day.
