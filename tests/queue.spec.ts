@@ -40,20 +40,6 @@ test('on a wide screen the queue is a column beside the buildings', async ({ pag
   await expect(more(page)).toHaveCount(0);
 });
 
-test('no wide gap stands between the name and the cost', async ({ page }) => {
-  await arrive(page, 1280);
-  const gaps = () =>
-    page.locator('.buildingList > li').evaluateAll((rows) =>
-      rows.map((row) => {
-        const name = row.querySelector('h3 button')!.getBoundingClientRect();
-        return row.querySelector('.building-cost')!.getBoundingClientRect().x - name.right;
-      }),
-    );
-  expect(Math.max(...(await gaps()))).toBeLessThan(180);
-  await build(page, 0);
-  expect(Math.max(...(await gaps()))).toBeLessThan(180);
-});
-
 test('on a phone it shows one order, and its height does not grow until it is unfolded', async ({
   page,
 }) => {

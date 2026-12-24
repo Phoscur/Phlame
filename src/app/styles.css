@@ -322,26 +322,28 @@
   }
 }
 
-/* The pictures of the buildings (building.drawings.ts). The frame is the container: not every
-   browser takes an svg element for one. Small pictures leave their fine lines out. */
+/* The scenes of the buildings (building.drawings.ts). A scene keeps its size, and a card shows as
+   much of it as it is wide. */
 .building-picture {
   display: block;
-  container-type: inline-size;
-  border-radius: var(--radius);
+  position: relative;
+  height: 12.25rem;
   overflow: hidden;
+  contain: layout paint;
 }
 .phb {
-  display: block;
-  width: 100%;
-  aspect-ratio: 320/288;
-  overflow: hidden;
-  --age: 40%;
-  --line: color-mix(in oklab, var(--tone) var(--age), var(--color-edge));
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 744px;
+  height: 196px;
+  margin-left: -372px;
+  --line: color-mix(in oklab, var(--tone) 88%, var(--color-edge));
   --shade: light-dark(var(--color-ink), var(--color-ground));
   --shine: light-dark(var(--color-panel), var(--color-ink));
   --body: light-dark(
-    color-mix(in oklab, var(--tone) 13%, var(--color-panel)),
-    color-mix(in oklab, var(--tone) 17%, var(--color-panel))
+    color-mix(in oklab, var(--tone) 24%, var(--color-panel)),
+    color-mix(in oklab, var(--tone) 30%, var(--color-panel))
   );
   --lamp: var(--color-accent);
   --tunnel: light-dark(
@@ -349,8 +351,13 @@
     color-mix(in oklab, var(--color-accent) 40%, var(--color-panel))
   );
 }
-.phb > g {
-  --k: 1;
+.phb svg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.phb .land {
+  --line: var(--color-edge);
 }
 .phb :is(path, circle, ellipse) {
   fill: none;
@@ -360,7 +367,7 @@
 }
 .phb .sky {
   fill: light-dark(
-    color-mix(in oklab, var(--tone) 17%, var(--color-panel)),
+    color-mix(in oklab, var(--color-edge) 14%, var(--color-panel)),
     color-mix(in oklab, var(--color-edge) 15%, var(--color-panel))
   );
 }
@@ -380,17 +387,17 @@
 }
 .phb .shore {
   stroke: var(--lamp);
-  stroke-width: calc(1.5px * var(--k));
+  stroke-width: 1.5px;
   opacity: 0.55;
 }
 .phb .star {
   stroke: light-dark(transparent, var(--color-ink));
-  stroke-width: calc(1.8px * var(--k));
+  stroke-width: 1.8px;
   opacity: 0.7;
 }
 .phb .far {
   fill: light-dark(
-    color-mix(in oklab, var(--tone) 32%, var(--color-panel)),
+    color-mix(in oklab, var(--color-edge) 27%, var(--color-panel)),
     color-mix(
       in oklab,
       var(--color-edge) 34%,
@@ -400,40 +407,40 @@
 }
 .phb .near {
   fill: light-dark(
-    color-mix(in oklab, var(--tone) 46%, var(--color-panel)),
+    color-mix(in oklab, var(--color-edge) 40%, var(--color-panel)),
     color-mix(in oklab, var(--color-edge) 21%, var(--color-panel))
   );
 }
 .phb .soil {
   fill: light-dark(
-    color-mix(in oklab, var(--tone) 26%, var(--color-ground)),
+    color-mix(in oklab, var(--color-edge) 30%, var(--color-ground)),
     color-mix(in oklab, var(--color-edge) 7%, var(--color-ground))
   );
 }
 .phb .rock {
   fill: light-dark(
-    color-mix(in oklab, var(--tone) 36%, var(--color-ground)),
+    color-mix(in oklab, var(--color-edge) 46%, var(--color-ground)),
     color-mix(in oklab, var(--color-edge) 24%, var(--color-ground))
   );
 }
 .phb .water {
   fill: light-dark(
-    color-mix(in oklab, var(--color-liquid) 34%, var(--color-panel)),
-    color-mix(in oklab, var(--color-liquid) 17%, var(--color-ground))
+    color-mix(in oklab, var(--color-edge) 20%, var(--color-panel)),
+    color-mix(in oklab, var(--color-edge) 14%, var(--color-ground))
   );
 }
 .phb .b {
   fill: var(--body);
   stroke: var(--line);
-  stroke-width: calc(1.7px * var(--k));
+  stroke-width: 1.7px;
 }
 .phb .gem {
   fill: light-dark(
-    color-mix(in oklab, var(--color-crystalline) 24%, var(--color-panel)),
-    color-mix(in oklab, var(--color-crystalline) 26%, var(--color-panel))
+    color-mix(in oklab, var(--color-crystalline) 34%, var(--color-panel)),
+    color-mix(in oklab, var(--color-crystalline) 38%, var(--color-panel))
   );
   stroke: var(--line);
-  stroke-width: calc(1.7px * var(--k));
+  stroke-width: 1.7px;
 }
 .phb .cell {
   fill: light-dark(
@@ -441,7 +448,7 @@
     color-mix(in oklab, var(--color-crystalline) 15%, var(--color-ground))
   );
   stroke: var(--line);
-  stroke-width: calc(1.6px * var(--k));
+  stroke-width: 1.6px;
 }
 .phb .hole {
   fill: light-dark(color-mix(in oklab, var(--color-ink) 80%, var(--tone)), var(--color-ground));
@@ -453,30 +460,30 @@
   );
   fill-opacity: 0.6;
   stroke: var(--line);
-  stroke-width: calc(1.5px * var(--k));
+  stroke-width: 1.5px;
 }
 .phb .tu {
   fill: var(--tunnel);
   stroke: var(--line);
-  stroke-width: calc(1.3px * var(--k));
+  stroke-width: 1.3px;
 }
 .phb .o {
   stroke: var(--line);
-  stroke-width: calc(1.6px * var(--k));
+  stroke-width: 1.6px;
 }
 .phb .t {
   stroke: var(--line);
-  stroke-width: calc(2.8px * var(--k));
+  stroke-width: 2.8px;
 }
 .phb .rim {
   fill: var(--body);
   fill-opacity: 0.5;
   stroke: var(--line);
-  stroke-width: calc(2.6px * var(--k));
+  stroke-width: 2.6px;
 }
 .phb .d {
   stroke: var(--line);
-  stroke-width: calc(1px * var(--k));
+  stroke-width: 1px;
   opacity: 0.8;
 }
 .phb .f {
@@ -497,7 +504,7 @@
 }
 .phb .bm {
   stroke: var(--line);
-  stroke-width: calc(4.6px * (0.55 + 0.45 * var(--k)));
+  stroke-width: 4.6px;
 }
 .phb .bi {
   stroke: var(--body);
@@ -505,7 +512,7 @@
 }
 .phb .pipe {
   stroke: var(--line);
-  stroke-width: calc(7px * (0.7 + 0.3 * var(--k)));
+  stroke-width: 7px;
 }
 .phb .pipein {
   stroke: var(--body);
@@ -516,7 +523,7 @@
 }
 .phb .l {
   stroke: var(--lamp);
-  stroke-width: calc(1.9px * var(--k));
+  stroke-width: 1.9px;
 }
 .phb .gl {
   fill: var(--lamp);
@@ -525,12 +532,12 @@
 }
 .phb .core {
   stroke: var(--lamp);
-  stroke-width: calc(2.6px * var(--k));
+  stroke-width: 2.6px;
   opacity: 0.75;
 }
 .phb .ray {
   stroke: var(--lamp);
-  stroke-width: calc(1.1px * var(--k));
+  stroke-width: 1.1px;
   opacity: 0.5;
 }
 .phb .glint {
@@ -544,8 +551,8 @@
   fill: var(--color-panel);
 }
 .phb .ripple {
-  stroke: var(--color-liquid);
-  stroke-width: calc(1.5px * var(--k));
+  stroke: var(--line);
+  stroke-width: 1.5px;
   opacity: 0.6;
 }
 .phb .smoke {
@@ -554,30 +561,29 @@
     color-mix(in oklab, var(--color-ink) 26%, var(--color-panel))
   );
   stroke: var(--line);
-  stroke-width: calc(1.2px * var(--k));
-  opacity: 0.9;
+  stroke-width: 1.2px;
 }
 .phb .shut {
   fill: var(--shade);
   stroke: var(--line);
-  stroke-width: calc(1px * var(--k));
+  stroke-width: 1px;
 }
 .phb .ghostline {
   stroke: var(--lamp);
-  stroke-width: calc(1.5px * var(--k));
+  stroke-width: 1.5px;
   stroke-dasharray: 5 4;
 }
 .phb .pole {
   stroke: var(--color-ink);
-  stroke-width: calc(1.5px * var(--k));
+  stroke-width: 1.5px;
 }
 .phb .deck {
   stroke: var(--color-ink);
-  stroke-width: calc(2.6px * var(--k));
+  stroke-width: 2.6px;
 }
 .phb .arm {
   stroke: var(--lamp);
-  stroke-width: calc(5px * (0.7 + 0.3 * var(--k)));
+  stroke-width: 5px;
 }
 .phb .sign {
   stroke: var(--color-energy);
@@ -590,14 +596,14 @@
 .phb .ghost :is(path, circle, ellipse) {
   fill: none;
   stroke: var(--lamp);
-  stroke-width: calc(1.2px * var(--k));
+  stroke-width: 1.2px;
   stroke-dasharray: 4 3;
   opacity: 0.85;
 }
 .phb .ghost :is(.f, .s, .h, .gl, .bi, .pipein, .glint, .shore, .ripple) {
   display: none;
 }
-.phb[data-state='idle'] {
+.phb:is([data-state='idle'], [data-state='planned']) {
   --tunnel: light-dark(
     color-mix(in oklab, var(--tone) 12%, var(--color-panel)),
     color-mix(in oklab, var(--color-accent) 20%, var(--color-panel))
@@ -618,96 +624,102 @@
   stroke: var(--line);
   stroke-width: 1px;
 }
-@container (max-width:240px) {
-  .phb > g {
-    --k: 1.35;
-  }
-  .phb :is(.f, .sl) {
-    display: none;
+/* What moves lies above the still picture, each part on a layer of its own that the compositor moves
+   without painting it again. It waits, as it stands, until its card is in view. */
+.phb-turn,
+.phb-swing,
+.phb-smoke,
+.phb-bubble,
+.phb-gleam {
+  --soft: cubic-bezier(0.37, 0, 0.63, 1);
+  --time: 8s;
+  --share: 0;
+  --climb: -8px;
+  animation: var(--time) linear calc(var(--beat, 0) * -1s - var(--share) * var(--time)) infinite
+    paused;
+}
+[data-in-view] :is(.phb-turn, .phb-swing, .phb-smoke, .phb-bubble, .phb-gleam) {
+  animation-play-state: running;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-in-view] :is(.phb-turn, .phb-swing, .phb-smoke, .phb-bubble, .phb-gleam) {
+    animation-play-state: paused;
   }
 }
-@container (max-width:110px) {
-  .phb > g {
-    --k: 2.3;
-  }
-  .phb :is(.d, .f, .sl, .bi, .pipein, .glint) {
-    display: none;
-  }
-  .phb .cell {
-    stroke-width: 1.2px;
-  }
-  .phb .mast {
-    transform: scale(1.35);
-  }
+.phb-turn {
+  --time: 16s;
+  animation-name: phb-turn;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .phb[data-state='running'] :is(.spin, .puff, .sway, .lift, .rise) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .phb[data-state='running'] .spin {
-    animation: phb-spin 14s linear infinite;
-  }
-  .phb[data-state='running'] .puff {
-    animation: phb-puff 7s ease-in-out infinite alternate;
-  }
-  .phb[data-state='running'] .sway {
-    transform-origin: 50% 0;
-    animation: phb-sway 6s ease-in-out infinite alternate;
-  }
-  .phb[data-state='running'] .lift {
-    animation: phb-lift 9s ease-in-out infinite alternate;
-  }
-  .phb[data-state='running'] .roll {
-    animation: phb-roll 8s ease-in-out infinite alternate;
-  }
-  .phb[data-state='running'] .rise {
-    animation: phb-rise 3s linear infinite;
-  }
-  .phb[data-state='running'] :is(.ray, .core, .flow) {
-    animation: phb-glow 4s ease-in-out infinite alternate;
-  }
+.phb-swing {
+  --time: 7s;
+  transform-origin: 50% 0;
+  animation-name: phb-swing;
+  animation-timing-function: var(--soft);
 }
-@keyframes phb-spin {
+.phb-smoke {
+  --time: 9s;
+  animation-name: phb-smoke;
+}
+.phb-bubble {
+  --time: 4s;
+  animation-name: phb-bubble;
+}
+.phb-gleam {
+  --time: 9s;
+  animation-name: phb-gleam;
+  animation-timing-function: var(--soft);
+}
+@keyframes phb-turn {
   to {
     transform: rotate(1turn);
   }
 }
-@keyframes phb-puff {
-  to {
-    transform: translate(3px, -3px) scale(1.06);
+@keyframes phb-swing {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
   }
 }
-@keyframes phb-sway {
+@keyframes phb-smoke {
   from {
-    transform: rotate(-3deg);
+    transform: translate(0, 0) scale(0.25);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.7;
   }
   to {
-    transform: rotate(3deg);
-  }
-}
-@keyframes phb-lift {
-  to {
-    transform: translateY(14px);
-  }
-}
-@keyframes phb-roll {
-  to {
-    transform: translateX(6px);
-  }
-}
-@keyframes phb-rise {
-  from {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-8px);
+    transform: translate(60%, -110%) scale(1.1);
     opacity: 0;
   }
 }
-@keyframes phb-glow {
+@keyframes phb-bubble {
+  from {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
   to {
-    opacity: 0.3;
+    transform: translateY(var(--climb));
+    opacity: 0;
+  }
+}
+@keyframes phb-gleam {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 1;
   }
 }
 .phb[data-type='mine-metallic'] {
@@ -721,4 +733,14 @@
 }
 .phb[data-type='power-solar'] {
   --tone: var(--color-energy);
+}
+/* The calm ground under the text of a card. It is dark by night and by day, and so are its colours. */
+.building-calm {
+  --calm: 88%;
+  color-scheme: dark;
+  padding-top: 0.5rem;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--color-panel) var(--calm), transparent) 0.5rem
+  );
 }

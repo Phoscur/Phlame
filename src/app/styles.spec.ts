@@ -53,6 +53,18 @@ describe('styles.css', () => {
     expect(missing).toEqual([]);
   });
 
+  it('moves the scenes only by what the compositor does alone', async () => {
+    const css = await readFile(path.join(app, 'styles.css'), 'utf8');
+    const movements = [...css.matchAll(/@keyframes (phb-\w+) \{(.*?)\n\}/gs)];
+    expect(movements.length).toBeGreaterThan(3);
+    const costly = movements.flatMap(([, name, frames]) =>
+      [...frames.matchAll(/^\s+([\w-]+):/gm)]
+        .map(([, property]) => `${name}: ${property}`)
+        .filter((use) => !/: (transform|opacity)$/.test(use)),
+    );
+    expect(costly).toEqual([]);
+  });
+
   it('keeps the text readable whatever colour scheme the system prefers', async () => {
     const sources = await markup();
     expect(sources.flatMap((source) => classesIn(source).match(/dark:\S+/g) ?? [])).toEqual([]);

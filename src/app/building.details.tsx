@@ -200,18 +200,18 @@ export const Details = (props: DetailsProps) => {
   const full = isQueueFull(planet);
   return (
     <>
-      <div class="grid items-start gap-4 sm:grid-cols-2">
-        <span class="mx-auto block w-56 sm:w-full">
-          {isDrawn(type) && (
-            <BuildingPicture
-              t={t}
-              type={type}
-              level={level}
-              state={buildingState(planet, type)}
-              downTo={downTo(planet, type)}
-            />
-          )}
-        </span>
+      {isDrawn(type) && (
+        <div class="overflow-hidden rounded-lg">
+          <BuildingPicture
+            t={t}
+            type={type}
+            level={level}
+            state={buildingState(planet, type)}
+            downTo={downTo(planet, type)}
+          />
+        </div>
+      )}
+      <div class="mt-4 grid items-start gap-x-8 sm:grid-cols-2">
         <div>
           <p class="building-details-level font-mono text-sm text-muted">
             {t('building.level')} {level}
@@ -226,6 +226,8 @@ export const Details = (props: DetailsProps) => {
             </p>
           )}
           <Rates {...props} />
+        </div>
+        <div>
           <Price {...props} />
         </div>
       </div>

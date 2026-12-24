@@ -6,20 +6,34 @@ const rowOf = (page: Page, name: string) =>
   rows(page).filter({ has: page.getByRole('heading', { name }) });
 const picture = (page: Page, title: string) => page.getByRole('img', { name: title, exact: true });
 
-const pictureWidths = (page: Page) =>
-  page
-    .locator('.building-picture svg')
-    .evaluateAll((all) => all.map((svg) => Math.round(svg.getBoundingClientRect().width)));
+const boxes = (page: Page) =>
+  rows(page).evaluateAll((all) =>
+    all.map((card) => {
+      const { x, y, width, height } = card.getBoundingClientRect();
+      const picture = card.querySelector('.building-picture')!.getBoundingClientRect();
+      const fills = picture.x === x && picture.y === y && picture.width === width;
+      return { x, y, width, height, fills };
+    }),
+  );
+
+const moving = (page: Page) =>
+  rows(page).evaluateAll((all) =>
+    all.map(
+      (card) =>
+        document
+          .getAnimations()
+          .filter(({ playState }) => playState === 'running')
+          .filter((a) => card.contains((a.effect as KeyframeEffect).target)).length > 0,
+    ),
+  );
 
 /** marks the pictures on the page, and counts later which of them are still the same nodes */
 const mark = (page: Page) =>
   page
-    .locator('.building-picture svg')
-    .evaluateAll((all) => all.forEach((svg) => svg.setAttribute('data-marked', '')));
+    .locator('.phb')
+    .evaluateAll((all) => all.forEach((scene) => scene.setAttribute('data-marked', '')));
 const marked = (page: Page) =>
-  page
-    .locator('.building-picture svg')
-    .evaluateAll((all) => all.map((svg) => svg.hasAttribute('data-marked')));
+  page.locator('.phb').evaluateAll((all) => all.map((scene) => scene.hasAttribute('data-marked')));
 
 const spilling = (page: Page) =>
   rows(page).evaluateAll((all) =>
@@ -73,12 +87,32 @@ test('a wait shows only while the stock is too small', async ({ page }) => {
   await expect(wait.first()).toHaveText(/^\s*Could start in\s+(\d+[hms] ?)+$/);
 });
 
-test('the pictures are large, and the phone shows the build time too', async ({ page }) => {
+test('two cards stand in a row of 744 px, and one on a phone, filled by their pictures', async ({
+  page,
+}) => {
   await arrive(page, 1280);
-  expect(await pictureWidths(page)).toEqual([144, 144, 144, 144]);
+  const wide = await boxes(page);
+  expect(wide.map(({ width, height, fills }) => [width, height, fills])).toEqual(
+    Array(4).fill([366, 196, true]),
+  );
+  expect(wide.map(({ x }) => x === wide[0].x)).toEqual([true, false, true, false]);
+  expect([wide[1].y, wide[3].y]).toEqual([wide[0].y, wide[2].y]);
+
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await pictureWidths(page)).toEqual([104, 104, 104, 104]);
+  const phone = await boxes(page);
+  expect(phone.map(({ x, width, fills }) => [x, width, fills])).toEqual(
+    Array(4).fill([12, 366, true]),
+  );
   await expect(rows(page).locator('.building-time:visible')).toHaveCount(4);
+});
+
+test('the text of a card is light on dark ground by day too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('appearance', 'day'));
+  await arrive(page, 390);
+  const metal = rowOf(page, 'Metal Mine');
+  const light = 'rgb(241, 241, 229)';
+  await expect(metal.locator('.building-name')).toHaveCSS('color', light);
+  await expect(page.getByRole('heading', { name: 'Buildings' })).not.toHaveCSS('color', light);
 });
 
 for (const width of [390, 320]) {
@@ -93,18 +127,43 @@ for (const width of [390, 320]) {
   });
 }
 
-test('the pictures stand still for those who ask for less motion', async ({ page }) => {
-  const moving = () =>
-    page.evaluate(
-      () =>
-        document
-          .getAnimations()
-          .filter((a) => ((a.effect as KeyframeEffect).target as Element | null)?.closest('.phb'))
-          .length,
-    );
+test('only a running building in view moves, and none for those who ask for less motion', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await arrive(page, 1280);
-  expect(await moving()).toBeGreaterThan(0);
+  await expect.poll(() => moving(page)).toEqual([true, true, false, true]);
+  const firstAndLast = async () => (await moving(page)).filter((_, i) => i % 3 === 0);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await expect.poll(firstAndLast).toEqual([true, false]);
+  await rows(page).last().scrollIntoViewIfNeeded();
+  await expect.poll(firstAndLast).toEqual([false, true]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await moving()).toBe(0);
+  expect(await moving(page)).toEqual([false, false, false, false]);
+});
+
+test('what moves is a layer above the still picture, and a tick does not restart it', async ({
+  page,
+}) => {
+  await arrive(page, 1280);
+  const movements = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .map(({ effect, startTime }) => ({ effect: effect as KeyframeEffect, startTime }))
+        .filter(({ effect }) => effect.target?.closest('.phb'))
+        .map(({ effect, startTime }) => ({
+          partOf: effect.target!.parentElement!.className,
+          startTime,
+        })),
+    );
+  await expect.poll(async () => (await movements()).every((m) => m.startTime !== null)).toBe(true);
+  const before = await movements();
+  expect(before.length).toBeGreaterThan(0);
+  expect(new Set(before.map(({ partOf }) => partOf))).toEqual(new Set(['phb']));
+  const metal = page.locator('.resource-amount').first();
+  const stock = await metal.textContent();
+  await page.clock.fastForward(tick);
+  await expect(metal).not.toHaveText(stock!);
+  expect(await movements()).toEqual(before);
 });
