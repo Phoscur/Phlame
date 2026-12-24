@@ -47,3 +47,15 @@ test('the catalog shows every registry entry at every preview width, offline fro
   expect(gameRequests).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test('a specimen keeps its language to itself', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const [first, second] = [page.locator('app-root').nth(0), page.locator('app-root').nth(1)];
+
+  for (const specimen of [first, second]) {
+    await expect(specimen.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await specimen.getByRole('button', { name: 'English' }).click();
+    await specimen.getByRole('button', { name: 'Deutsch' }).click();
+    await expect(specimen.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
+  }
+});
