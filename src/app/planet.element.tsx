@@ -73,13 +73,23 @@ export class PlanetElement extends HTMLElement {
     this.dispatchEvent(new CustomEvent('phlame:details', { bubbles: true, detail }));
   }
 
+  /** not every browser scrolls to a control that is partly covered */
+  #showWhole = ({ target }: Event) => {
+    const control = target as Element;
+    // moving the page between the press and the release of a pointer would lose its click
+    if (control.matches(':focus-visible'))
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
   disconnectedCallback() {
     this.#seen.disconnect();
+    this.removeEventListener('focusin', this.#showWhole);
   }
 
   connectedCallback() {
     for (const scene of this.querySelectorAll('.buildingList > li, .building-details'))
       this.#seen.observe(scene);
+    this.addEventListener('focusin', this.#showWhole);
     // it does not bubble
     this.addEventListener('close', () => this.#tellDetails(), true);
     this.addEventListener('click', (e: Event) => {

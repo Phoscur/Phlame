@@ -133,7 +133,5 @@ export class PlanetsElement extends HTMLElement {
     // moving the page between the press and the release of a pointer would lose its click
     if (!target.matches(':focus-visible')) return;
     this.#show(column);
-    const movesWithTheColumn = target !== column && !target.closest('header');
-    if (movesWithTheColumn) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 }
