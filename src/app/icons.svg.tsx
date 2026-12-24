@@ -38,6 +38,32 @@ export const ResourceIcon = ({ type, className }: Icon & { type: ResourceIdentif
   );
 };
 
+const line = {
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '1.6',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+} as const;
+
+export const ClockIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M10 6v4l3 2" />
+  </svg>
+);
+
+export const HourglassIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M5 2.5h10M5 17.5h10M6 2.5c0 4 3 5 4 7.5c1-2.5 4-3.5 4-7.5M6 17.5c0-4 3-5 4-7.5c1 2.5 4 3.5 4 7.5" />
+  </svg>
+);
+
+export const PlusIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M10 4v12M4 10h12" />
+  </svg>
+);
+
 /** a store filled up to its brim */
 export const FullStoreIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true">

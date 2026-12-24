@@ -23,7 +23,7 @@ test('queue build action in the past using timewarp slider', async ({ page }) =>
   // it only takes 4 ticks: the client rebuilds from the log and shows it built already
   await page.getByRole('button', { name: 'Upgrade' }).first().click();
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
   ).toBeVisible();
   await expect(page.locator('.buildingQueue li')).toHaveCount(0);
 
@@ -32,7 +32,7 @@ test('queue build action in the past using timewarp slider', async ({ page }) =>
   await page.clock.install();
   await expect(page.locator('.buildingQueue li')).toHaveCount(0);
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
   ).toBeVisible();
 });
 

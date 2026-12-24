@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ActionTypes } from '@phlame/engine';
 import { useTranslations } from './i18n';
-import { planetToJSX } from './planet.element';
+import { queueToJSX } from './planet.element';
 import type { PhlameEntity } from './engine';
 
-describe('planetToJSX queue countdown', () => {
+describe('queueToJSX queue countdown', () => {
   function makeMockPlanet(
     lastTick: number,
     completeAts: number[],
@@ -35,7 +35,7 @@ describe('planetToJSX queue countdown', () => {
   it('renders countdown for 1 tick, several ticks, 0 (completing), and Infinity (waiting)', () => {
     const t = useTranslations('en');
     const planet = makeMockPlanet(100, [101, 105, 100, 98, Infinity]);
-    const html = planetToJSX(t, planet).toString();
+    const html = queueToJSX(t, planet).toString();
 
     expect(html).toContain('(in 1 tick)');
     expect(html).toContain('(in 5 ticks)');
@@ -46,7 +46,7 @@ describe('planetToJSX queue countdown', () => {
   it('renders countdown in German', () => {
     const t = useTranslations('de');
     const planet = makeMockPlanet(100, [101, 105, 100, Infinity]);
-    const html = planetToJSX(t, planet).toString();
+    const html = queueToJSX(t, planet).toString();
 
     expect(html).toContain('(in 1 Tick)');
     expect(html).toContain('(in 5 Ticks)');
@@ -56,7 +56,7 @@ describe('planetToJSX queue countdown', () => {
 
   it('offers Cancel for a waiting build and none for a started one', () => {
     const planet = makeMockPlanet(100, [103, 108], ['action-0:started']);
-    const html = planetToJSX(useTranslations('en'), planet).toString();
+    const html = queueToJSX(useTranslations('en'), planet).toString();
 
     expect(html).not.toContain('data-action-id="action-0"');
     expect(html).toContain('data-action-id="action-1"');

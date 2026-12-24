@@ -1,3 +1,4 @@
+import { BuildingRow, hasStarted, nameOfBuilding } from './building.element';
 import { I18n } from './i18n';
 import {
   BubblesIcon,
@@ -57,164 +58,89 @@ function getIconFor(type: string) {
   return <MineIcon className={iconSize} />;
 }
 
-const phelopmentNames = {
-  'mine-metallic': 'building.mine-metallic',
-  'mine-crystalline': 'building.mine-crystalline',
-  'mine-liquid': 'building.mine-liquid',
-  'power-solar': 'building.power-solar',
-  'power-fusion': 'building.power-fusion',
-} as const;
-
-function getNameFor(t: I18n, type: string) {
-  const key = phelopmentNames[type as keyof typeof phelopmentNames];
-  return key ? t(key) : t('building.missing');
-}
-
-/** the engine refuses to cancel a build whose cost is already paid */
-const hasStarted = (planet: PhlameEntity, actionId: string) =>
-  planet.echoes.some((echo) => echo.id === `${actionId}:started`);
-
-export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
+export const queueToJSX = (t: I18n, planet: PhlameEntity) => {
   const phelopments = planet.toJSON().phelopments;
   // queued update phelopment commands with their FIFO start/completion estimates
   const queue = planet.queue.filter((e) => e.action.type === ActionTypes.UPDATE);
 
   return (
-    <>
-      <div
-        id="planet"
-        class="scroll-mt-20 bg-panel p-4 rounded-lg bg-cover bg-[url('/dall-e-planet.png')]"
-      >
-        <div class="flex justify-between">
-          <div class="min-w-0">
-            <h2 class="font-display text-2xl font-bold uppercase leading-7 text-on-picture sm:truncate sm:text-3xl sm:tracking-tight">
-              Planet
-            </h2>
-            <div>
-              <div class="mt-2 flex items-center text-sm text-on-picture-muted">
-                <svg
-                  class="mr-1.5 h-5 w-5 flex-shrink-0"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill-rule="evenodd"
-                    d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
-                    clip-rule="evenodd"
-                  />
-                </svg>
-                Galaxy
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="h-48" aria-hidden="true"></div>
-        <ul class="buildingQueue space-y-2">
-          {queue.map(({ action, completeAt }, index) => {
-            const payload = action.consequence.payload as {
-              id: string;
-              phelopmentID: string;
-              grade: Grade;
-            };
-            let currentLevel = phelopments.find((p) => p.type === payload.phelopmentID)?.level ?? 0;
+    <ul class="buildingQueue space-y-2">
+      {queue.map(({ action, completeAt }, index) => {
+        const payload = action.consequence.payload as {
+          id: string;
+          phelopmentID: string;
+          grade: Grade;
+        };
+        let currentLevel = phelopments.find((p) => p.type === payload.phelopmentID)?.level ?? 0;
 
-            for (let i = 0; i < index; i++) {
-              const prev = queue[i].action.consequence.payload as typeof payload;
-              if (prev.phelopmentID === payload.phelopmentID) {
-                currentLevel += prev.grade === 'up' ? 1 : -1;
-              }
-            }
+        for (let i = 0; i < index; i++) {
+          const prev = queue[i].action.consequence.payload as typeof payload;
+          if (prev.phelopmentID === payload.phelopmentID) {
+            currentLevel += prev.grade === 'up' ? 1 : -1;
+          }
+        }
 
-            const level = payload.grade === 'up' ? currentLevel + 1 : currentLevel - 1;
-            const remaining = completeAt === Infinity ? Infinity : completeAt - planet.lastTick;
-            const etaText =
-              remaining === Infinity
-                ? t('building.queue.waiting')
-                : remaining <= 0
-                  ? t('building.queue.completing')
-                  : t('building.queue.remaining', remaining);
-            const started = hasStarted(planet, payload.id);
-            return (
-              <li
-                class={`${started ? 'border-accent bg-paid' : 'border-edge bg-queue'} flex flex-wrap items-center gap-3 rounded-lg
+        const level = payload.grade === 'up' ? currentLevel + 1 : currentLevel - 1;
+        const remaining = completeAt === Infinity ? Infinity : completeAt - planet.lastTick;
+        const etaText =
+          remaining === Infinity
+            ? t('building.queue.waiting')
+            : remaining <= 0
+              ? t('building.queue.completing')
+              : t('building.queue.remaining', remaining);
+        const started = hasStarted(planet, payload.id);
+        return (
+          <li
+            class={`${started ? 'border-accent bg-paid' : 'border-edge bg-queue'} flex flex-wrap items-center gap-3 rounded-lg
                   border-2 border-dashed tabular-nums px-3 py-2`}
+          >
+            {getIconFor(payload.phelopmentID)}
+            <span class="building-name min-w-0 grow basis-40 font-medium">
+              {nameOfBuilding(t, payload.phelopmentID)} — {t('building.level')} {level} ({etaText})
+            </span>
+            {!started && (
+              <button
+                data-action-id={payload.id}
+                data-planet={planet.id}
+                class="phlame-cancel-btn ml-auto inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2
+                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
               >
-                {getIconFor(payload.phelopmentID)}
-                <span class="building-name min-w-0 grow basis-40 font-medium">
-                  {getNameFor(t, payload.phelopmentID)} — {t('building.level')} {level} ({etaText})
-                </span>
-                {!started && (
-                  <button
-                    data-action-id={payload.id}
-                    data-planet={planet.id}
-                    class="phlame-cancel-btn ml-auto inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
-                  >
-                    {t('app.cancel')}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <ul id="buildings" class="buildingList mt-2 scroll-mt-20 space-y-2">
-          {phelopments.map((p) => {
-            const queuedUpgrades = queue.filter(
-              (q) =>
-                q.action.consequence.payload.phelopmentID === p.type &&
-                q.action.consequence.payload.grade === 'up',
-            ).length;
-            const queuedDowngrades = queue.filter(
-              (q) =>
-                q.action.consequence.payload.phelopmentID === p.type &&
-                q.action.consequence.payload.grade === 'down',
-            ).length;
-            const effectiveLevel = p.level + queuedUpgrades - queuedDowngrades;
-
-            return (
-              <li class="flex flex-wrap items-center gap-3 rounded-lg bg-panel px-3 py-2">
-                {getIconFor(p.type)}
-                <span class="building-name min-w-0 grow basis-40 font-medium">
-                  {getNameFor(t, p.type)} — {t('building.level')} {p.level}
-                  {effectiveLevel !== p.level && (
-                    <span class="ml-2 text-sm text-muted">(→ {effectiveLevel})</span>
-                  )}
-                </span>
-                <span class="ml-auto flex shrink-0 gap-2">
-                  <button
-                    data-type={p.type}
-                    data-direction="up"
-                    data-planet={planet.id}
-                    class="phlame-grade-btn inline-flex items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
-                  >
-                    {effectiveLevel === 0
-                      ? t('building.action.build')
-                      : t('building.action.upgrade')}
-                  </button>
-                  {effectiveLevel > 0 && (
-                    <button
-                      data-type={p.type}
-                      data-direction="down"
-                      data-planet={planet.id}
-                      class="phlame-grade-btn inline-flex items-center whitespace-nowrap rounded-md px-3 py-2
-                      text-sm font-semibold shadow-sm ring-1 ring-inset ring-edge text-action hover:bg-hover"
-                    >
-                      {effectiveLevel === 1
-                        ? t('building.action.destroy')
-                        : t('building.action.downgrade')}
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </>
+                {t('app.cancel')}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 };
+
+export const planetToJSX = (t: I18n, planet: PhlameEntity) => (
+  <>
+    <div
+      id="planet"
+      class="flex h-28 scroll-mt-20 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
+    >
+      <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture lg:text-6xl">
+        {t('nav.planet')}
+      </h2>
+    </div>
+    <section class={planet.queue.length > 0 ? 'mt-5' : 'hidden'}>
+      <h2 class="mb-2 font-display text-xl font-bold lg:text-2xl">{t('building.queue')}</h2>
+      {queueToJSX(t, planet)}
+    </section>
+    <section id="buildings" class="mt-5 scroll-mt-20">
+      <h2 class="border-b border-ink pb-2 font-display text-xl font-bold lg:text-2xl">
+        {t('nav.buildings')}
+      </h2>
+      <ul class="buildingList">
+        {planet.phelopments.map(({ type, level }) => (
+          <BuildingRow t={t} planet={planet} type={type} level={level} />
+        ))}
+      </ul>
+    </section>
+  </>
+);
 
 export class PlanetElement extends HTMLElement {
   public static observedAttributes = [];

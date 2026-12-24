@@ -1,6 +1,13 @@
 import type { Child } from 'hono/jsx';
 import { ActionTypes, Economy, Empire, Phlame, ResourceCollection, Stock } from '@phlame/engine';
 import { App } from './app.element';
+import {
+  buildingStates,
+  drawnBuildings,
+  type BuildingState,
+  type DrawnBuilding,
+} from './building.drawings';
+import { BuildingPicture } from './building.element';
 import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
 import {
@@ -165,6 +172,23 @@ const Swatch = ({ mode, value }: { mode: 'night' | 'day'; value: string }) => (
   </div>
 );
 
+const PictureSpecimen = ({
+  type,
+  level,
+  state,
+  words,
+}: {
+  type: DrawnBuilding;
+  level: number;
+  state: BuildingState;
+  words: string;
+}) => (
+  <div class="w-36 text-sm text-muted">
+    <BuildingPicture t={t} type={type} level={level} state={state} />
+    {words}
+  </div>
+);
+
 const gamePage = (sessionLost: boolean) => (
   <app-root lang="en" class="relative block min-h-screen overflow-hidden transform-gpu">
     {App({
@@ -204,6 +228,31 @@ export const catalog: readonly CatalogEntry[] = [
       name,
       draw: () => <ph-resources>{stockToJSX(t, planet().productionTable)}</ph-resources>,
     })),
+  },
+  {
+    title: 'Building pictures',
+    states: drawnBuildings.flatMap((type) => [
+      {
+        name: `${type}, by level`,
+        draw: () => (
+          <div class="flex flex-wrap gap-3">
+            {[0, 1, 5, 10, 20, 30, 40].map((level) => (
+              <PictureSpecimen type={type} level={level} state="running" words={`${level}`} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        name: `${type}, by state`,
+        draw: () => (
+          <div class="flex flex-wrap gap-3">
+            {buildingStates.map((state) => (
+              <PictureSpecimen type={type} level={19} state={state} words={state} />
+            ))}
+          </div>
+        ),
+      },
+    ]),
   },
   {
     title: 'Icons',

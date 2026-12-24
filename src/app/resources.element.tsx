@@ -65,8 +65,12 @@ const Cell = ({ t, type, amount, amountClass, detail, full = false }: CellProps)
   </li>
 );
 
+/** whether a store has reached the limit the engine gives it, if it gives one */
+export const isFull = ([, , amount, max]: ProductionTable[number]) =>
+  max !== undefined && Number.isFinite(max) && amount >= max;
+
 function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
-  const [type, rate, amount, max] = row;
+  const [type, rate, amount] = row;
   if (type === EnergyTypes.Electricity) {
     return (
       <Cell
@@ -82,7 +86,7 @@ function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
     <Cell
       t={t}
       type={type}
-      full={max !== undefined && Number.isFinite(max) && amount >= max}
+      full={isFull(row)}
       amount={written(t, amount)}
       amountClass="resource-amount"
       detail={

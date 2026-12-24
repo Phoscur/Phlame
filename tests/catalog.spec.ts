@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { speak } from './menu';
 
 const previewWidths = [390, 1280, 2560] as const;
-const gameRoutes = /^\/(empires|sum)(\/|$)/;
+const gameRoutes = /^\/(empires|ready)(\/|$)/;
 
 test('the catalog shows every registry entry at every preview width, offline from the game', async ({
   page,
@@ -42,6 +42,7 @@ test('the catalog shows every registry entry at every preview width, offline fro
     await page.screenshot({
       path: `screenshots/catalog-${testInfo.project.name}-${width}.png`,
       fullPage: true,
+      scale: 'css',
     });
   }
 

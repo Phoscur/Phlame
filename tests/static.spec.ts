@@ -100,7 +100,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.clock.fastForward(3 * tick);
   await page.goto(game);
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
   ).toBeVisible();
   await expect(queue(page)).toHaveCount(0);
   const built = await metal(page);

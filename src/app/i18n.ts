@@ -83,7 +83,17 @@ const basic = {
     ...resources,
     ...resourcesSingular,
     ...buildings,
+    'building.queue': 'Build queue',
+    'building.time': 'Build time',
+    'building.wait': 'Time until the stock is enough',
+    'building.wait.never': 'no income',
+    'building.state.site': 'empty site',
+    'building.state.running': 'running',
+    'building.state.idle': 'idle',
+    'building.state.building': 'under construction',
+    'building.state.halted': 'halted',
     'building.level': 'Level',
+    'building.level.short': 'Lv.',
     'building.action.build': 'Build',
     'building.action.upgrade': 'Upgrade',
     'building.action.downgrade': 'Downgrade',
@@ -144,7 +154,17 @@ const basic = {
     'building.mine-liquid': 'Gas-Synthetisierer',
     'building.power-solar': 'Solarkraftwerk',
     'building.power-fusion': 'Fusionskraftwerk',
+    'building.queue': 'Bauliste',
+    'building.time': 'Bauzeit',
+    'building.wait': 'Zeit, bis der Vorrat reicht',
+    'building.wait.never': 'kein Zufluss',
+    'building.state.site': 'leerer Bauplatz',
+    'building.state.running': 'läuft',
+    'building.state.idle': 'ruht',
+    'building.state.building': 'im Bau',
+    'building.state.halted': 'angehalten',
     'building.level': 'Stufe',
+    'building.level.short': 'St.',
     'building.action.build': 'Bauen',
     'building.action.upgrade': 'Ausbauen',
     'building.action.downgrade': 'Rückbauen',
@@ -164,6 +184,11 @@ const composite = {
         ? `1 ${t[(resource + '.singular') as ResourceSingularEntry]}`
         : `${amount} ${t[resource]}`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') => `${used} of ${supply} used`,
+    'building.picture': (_t: BasicIndex, name = '', level = 0, state = '') =>
+      `${name}, level ${level}, ${state}`,
+    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `Build ${name}, level ${level}`,
+    'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
+      `Upgrade ${name} to level ${level}`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
       `Research ${t[building]}`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
@@ -178,6 +203,11 @@ const composite = {
       `clock on this device. Check the clock, or import it again later.`,
   },
   de: {
+    'building.picture': (_t: BasicIndex, name = '', level = 0, state = '') =>
+      `${name}, Stufe ${level}, ${state}`,
+    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Stufe ${level}`,
+    'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
+      `${name} auf Stufe ${level} ausbauen`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>

@@ -25,11 +25,11 @@ test('queue build action', async ({ page }) => {
   // expect the queue to be empty (unqueued)
   await expect(page.locator('.buildingQueue li')).toHaveCount(0);
 
-  // then fast-forward past completion and expect 'Metal Mine — Level 2' in .buildingList after another reload
+  // then fast-forward past completion and expect 'Metal Mine Level 2' in .buildingList after another reload
   await page.reload();
   await page.clock.install();
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine — Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
   ).toBeVisible();
 });
 
