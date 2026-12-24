@@ -127,8 +127,10 @@ function oneTickLater(planet: PhlameEntity) {
 
 const freshEmpire = () => emptyEmpire('catalog', 'catalog-planet', fixtureTick);
 
+const freshPlanet = () => freshEmpire().entities[0];
+
 const planets = {
-  fresh: () => freshEmpire().entities[0],
+  fresh: () => freshPlanet(),
   'queue building': () =>
     oneTickLater(
       withQueue(planetFixture('catalog-building', [10000, 10000, 10000], startLevels), [
@@ -347,7 +349,7 @@ export const catalog: readonly CatalogEntry[] = [
   {
     title: 'Building details',
     states: [
-      { name: 'affordable', type: 'mine-metallic', planet: planets.fresh },
+      { name: 'affordable', type: 'mine-metallic', planet: freshPlanet },
       { name: 'stock too small', type: 'mine-crystalline', planet: stocks.zero },
       { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
