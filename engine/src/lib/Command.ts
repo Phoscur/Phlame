@@ -23,6 +23,12 @@ export class QueueFull extends CommandRefused {
   }
 }
 
+export class NothingToDowngrade extends CommandRefused {
+  constructor(type: PhelopmentIdentifier) {
+    super(`Cannot downgrade [${type}]: its ordered level is 0`);
+  }
+}
+
 /** ADR 0020: what an empire has observed is immutable */
 export class TickObserved extends CommandRefused {
   constructor(tick: TimeUnit, frontier: TimeUnit) {

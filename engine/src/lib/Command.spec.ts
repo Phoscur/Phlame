@@ -1,6 +1,13 @@
 import { ActionTypes } from './Action';
 import { defaultPhelopments, phormulae, stock, type Resources } from './examples';
-import { NotCancellable, type Command, CommandRefused, QueueFull, TickObserved } from './Command';
+import {
+  NotCancellable,
+  NothingToDowngrade,
+  type Command,
+  CommandRefused,
+  QueueFull,
+  TickObserved,
+} from './Command';
 import type { PhelopmentIdentifier } from './Phelopment';
 import { Universe } from './Universe';
 
@@ -82,6 +89,57 @@ describe('commanding an empire', () => {
     expect(refusal).toBeInstanceOf(QueueFull);
     expect(refusal.message).toBe('Queue is full (5/5)');
     expect(empire.log).toHaveLength(5);
+  });
+
+  const downgrade = (id: string): Command => ({
+    type: 'update',
+    payload: { id, phelopmentID: 2, grade: 'down' },
+  });
+  const levelOf = (empire: ReturnType<typeof newborn>) =>
+    empire.entity('P1').phelopments.find(({ type }) => type === 2)!.level;
+
+  it('refuses a downgrade below level 0, counted from the orders that wait', () => {
+    const empire = newborn();
+    const start = levelOf(empire);
+    for (let level = start; level > 0; level--) {
+      empire.command('P1', downgrade(`down-${level}`), BIRTH);
+    }
+    expect(empire.entity('P1').orderedLevel(2)).toBe(0);
+    const refusal = refusalOf(() => empire.command('P1', downgrade('below'), BIRTH));
+    expect(refusal).toBeInstanceOf(NothingToDowngrade);
+    expect(refusal).toBeInstanceOf(CommandRefused);
+    expect(empire.log).toHaveLength(start);
+
+    empire.command('P1', upgrade('up'), BIRTH);
+    expect(empire.command('P1', downgrade('back'), BIRTH).payload).toMatchObject({ id: 'back' });
+  });
+
+  it('refuses to cancel an upgrade whose level a later downgrade takes back', () => {
+    const empire = newborn();
+    for (let level = levelOf(empire); level > 0; level--) {
+      empire.command('P1', downgrade(`down-${level}`), BIRTH);
+    }
+    empire.command('P1', upgrade('up'), BIRTH);
+    expect(empire.entity('P1').isNeeded('up')).toBe(false);
+    empire.command('P1', downgrade('back'), BIRTH);
+    expect(empire.entity('P1').isNeeded('up')).toBe(true);
+    expect(refusalOf(() => empire.command('P1', cancel('up'), BIRTH))).toBeInstanceOf(
+      NotCancellable,
+    );
+    empire.command('P1', cancel('back'), BIRTH);
+    expect(empire.command('P1', cancel('up'), BIRTH).type).toBe(ActionTypes.CANCEL);
+  });
+
+  it('still replays a log that went below level 0 before that was refused', () => {
+    const played = newborn();
+    const levels = levelOf(played) + 1;
+    for (let i = 0; i < levels; i++) {
+      const payload = { id: `down-${i}`, phelopmentID: 2, grade: 'down' };
+      played.enqueue(ActionTypes.UPDATE, payload, [played.entity('P1')], BIRTH);
+    }
+    const replayed = newborn().applyLog(played.log, BIRTH);
+    expect(replayed.toJSON()).toEqual(played.toJSON());
+    expect(replayed.entity('P1').orderedLevel(2)).toBe(-1);
   });
 
   it('refuses to cancel what is not queued', () => {

@@ -71,14 +71,16 @@ Game layer (`src/lib/`):
   consequence echo log. `update(tick)` fast-forwards the economy while working the FIFO
   build queue (Wartefunktion: wait until affordable, fetch the cost, build, apply) —
   state transitions are appended as echoes (`${actionId}:started/:completed`, ADR 0018),
-  the commands themselves are never touched.
+  the commands themselves are never touched. `queue` simulates the open commands ahead, and
+  `forecast(type, grade)` does it with one more behind them.
 - **Empire** — the aggregate root (ADR 0012): owns the trusted command log
   (`enqueue` appends a `LogEntryJSON` in `(tick, seq)` order and projects Actions into
   the concerned entities), `update(tick)` drives the shared timeline, and
   `applyLog(entries, tick)` replays — `replay(genesis, log)` ≡ incremental play is the
   standing invariant (see `EmpireLog.ts` for the save schema).
   `command(planetId, command, now)` is the way in for players: it clamps to `now` and builds or
-  cancels; a refusal is a `CommandRefused` (`Command.ts`). `replayedWith(entry, earlier)` answers
+  cancels; a refusal is a `CommandRefused` (`Command.ts`). It takes no level below 0: neither by
+  a downgrade nor by cancelling the upgrade that a later downgrade needs. `replayedWith(entry, earlier)` answers
   the present empire had the entry been known at its tick, played again from an earlier state.
 - **Universe** — the Phormulae plus what a newborn planet starts with (ADR 0021): writes a
   `genesis`, gives `birth` from one, assembles a `save`, tells whether a save or genesis is its own
