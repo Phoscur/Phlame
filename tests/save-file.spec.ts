@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { openMenu, speak } from './menu';
 
 /* A save leaves the static build as a file and comes back: playwright.config.ts builds and
  * serves it under a sub-path. */
@@ -23,9 +24,6 @@ async function picture(page: Page, testInfo: TestInfo, name: string) {
   const body = await page.screenshot();
   await testInfo.attach(name, { body, contentType: 'image/png' });
 }
-
-const openSession = (page: Page) =>
-  page.getByRole('button', { name: 'Session', exact: true }).click();
 
 async function exportSave(page: Page) {
   const leaving = page.waitForEvent('download');
@@ -60,7 +58,7 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await expect(queue(page).filter({ hasText: 'Level 2 (in 2 ticks)' })).toBeVisible();
   const amount = (await metal(page).textContent())!;
 
-  await openSession(page);
+  await openMenu(page);
   const file = await exportSave(page);
   expect(file.name).toMatch(new RegExp(`^phlame-${id}-\\d+\\.json$`));
   await logout(page);
@@ -68,7 +66,7 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await expect(queue(page)).toHaveCount(0);
   const other = (await empire(page).getAttribute('id'))!;
 
-  await openSession(page);
+  await openMenu(page);
   await importSave(page, file.text);
   await expect(question(page)).toContainText(other);
   await expect(question(page)).toContainText(`${id} (1 order`);
@@ -89,7 +87,7 @@ test('a refused or cancelled import leaves the stored save as it was', async ({
 }, testInfo) => {
   await page.goto(game);
   await expect(empire(page)).toHaveAttribute('id', /^E-/);
-  await openSession(page);
+  await openMenu(page);
   const { text } = await exportSave(page);
   const before = await stored(page);
   expect(before).toEqual([text]);
@@ -126,7 +124,7 @@ test('an import asks again when another tab went on playing', async ({ page, con
   );
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
-  await openSession(page);
+  await openMenu(page);
   const { text } = await exportSave(page);
   await importSave(page, text);
   await expect(question(page)).not.toContainText('1 order');
@@ -151,7 +149,7 @@ test('an import asks again when another tab went on playing', async ({ page, con
 test('a good file is a way out of a broken save, in German too', async ({ page }) => {
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
-  await openSession(page);
+  await openMenu(page);
   const { text } = await exportSave(page);
   // under the lock: after the look the page takes at the save once it has started
   const spoil = () => {
@@ -161,16 +159,15 @@ test('a good file is a way out of a broken save, in German too', async ({ page }
   await page.evaluate(spoil);
   await page.reload();
   await expect(page.getByText(/could not be loaded/)).toBeVisible();
-  await openSession(page);
+  await openMenu(page);
   expect(await exportSave(page)).toEqual({
     name: 'phlame-broken-save.json',
     text: '{"version":1}',
   });
 
-  await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
   await page.reload();
-  await openSession(page);
+  await openMenu(page);
   await importSave(page, '{}', 'Spielstand importieren');
   await expect(refusal(page)).toHaveText(/kein Phlame-Spielstand/);
   await importSave(page, text, 'Spielstand importieren');
@@ -183,7 +180,7 @@ test('a good file is a way out of a broken save, in German too', async ({ page }
 
 test('the served game keeps its save on the server and offers no file', async ({ page }) => {
   await page.goto('/');
-  await openSession(page);
+  await openMenu(page);
   await expect(session(page).getByRole('button', { name: 'Logout' })).toBeVisible();
   await expect(session(page).getByRole('button', { name: /save/ })).toHaveCount(0);
 });

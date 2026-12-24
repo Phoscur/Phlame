@@ -50,14 +50,18 @@ const basic = {
     'app.logout': 'Logout',
     'app.logout.description':
       'Logging out will disconnect the session. Currently there is no way to reconnect it!',
+    'app.menu': 'Menu',
+    'app.language': 'Language',
+    'app.tick': 'Tick',
     'app.appearance': 'Appearance',
     'app.appearance.night': 'Night',
     'app.appearance.day': 'Day',
     'app.appearance.system': 'System',
     'nav.home': 'Home',
     'nav.planet': 'Planet',
+    'nav.buildings': 'Buildings',
     'session.lost.hint':
-      'Your session could not be loaded. Use Session → Logout to start a fresh one.',
+      'Your session could not be loaded. Use Menu → Logout to start a fresh one.',
     'save.logout.description':
       'Logging out deletes the save in this browser. Export it first if you want to keep it.',
     'save.export': 'Export save',
@@ -90,13 +94,18 @@ const basic = {
     'app.logout': 'Ausloggen',
     'app.logout.description':
       'Session verlassen. Derzeit gibt es keinen Weg sich wieder zu verbinden!',
+    'app.menu': 'Menü',
+    'app.language': 'Sprache',
+    'app.tick': 'Tick',
     'app.appearance': 'Darstellung',
     'app.appearance.night': 'Nacht',
     'app.appearance.day': 'Tag',
     'app.appearance.system': 'System',
     'nav.home': 'Übersicht',
+    'nav.planet': 'Planet',
+    'nav.buildings': 'Gebäude',
     'session.lost.hint':
-      'Deine Session konnte nicht geladen werden. Über Session → Logout kannst du eine neue starten.',
+      'Deine Session konnte nicht geladen werden. Über Menü → Ausloggen kannst du eine neue starten.',
     'save.logout.description':
       'Ausloggen löscht den Spielstand in diesem Browser. Exportiere ihn vorher, wenn du ihn behalten willst.',
     'save.export': 'Spielstand exportieren',

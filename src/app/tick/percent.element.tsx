@@ -3,7 +3,7 @@ import './percent.element.css';
 
 export const Percent = () => (
   <>
-    <span class="percent grid tabular-nums p-2 lg:p-4" style="transition: --percent 250ms"></span>
+    <span class="percent tabular-nums" style="transition: --percent 250ms"></span>
   </>
 );
 

@@ -18,7 +18,7 @@ test('capture home screen', async ({ page }) => {
   await page.goto(game);
   await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
   // the tick only counts once the elements run
-  await expect(page.locator('ph-tick .tick')).toHaveText(/^\[\d+\]$/);
+  await expect(page.locator('ph-tick .tick')).toHaveText(/^[\d,]+$/);
   await page.screenshot({ path: 'screenshots/home.png', fullPage: true });
 });
 

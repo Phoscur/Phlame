@@ -5,6 +5,7 @@ import { TranslationProvider } from './app.element';
 export class ModalElement extends HTMLElement {
   public static observedAttributes = ['open'];
   #i18n = inject(TranslationProvider);
+  #opener: Element | null = null;
 
   get modal(): HTMLElement {
     return this.querySelector('.modal')!;
@@ -16,7 +17,7 @@ export class ModalElement extends HTMLElement {
   connectedCallback() {
     this.render();
 
-    this.querySelector('.open-modal')!.addEventListener('click', (e) => this.open(e as MouseEvent));
+    this.querySelector('.open-modal')!.addEventListener('click', () => this.open());
 
     this.backdrop.addEventListener('click', (e) => {
       if (e.target === e.currentTarget) this._fire('cancel', { reason: 'backdrop' });
@@ -28,6 +29,13 @@ export class ModalElement extends HTMLElement {
 
     this.querySelector('.cancel')!.addEventListener('click', () => {
       this._fire('cancel', { reason: 'button' });
+    });
+
+    this.modal.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      // the menu around it stays open
+      e.preventDefault();
+      this._fire('cancel', { reason: 'escape' });
     });
 
     this.updateVisibility();
@@ -43,14 +51,14 @@ export class ModalElement extends HTMLElement {
     const description = this.getAttribute('description');
 
     this.innerHTML = `
-      <button class="open-modal w-full h-full">${text}</button>
+      <button type="button" class="open-modal min-h-11 w-full rounded px-3 text-left hover:bg-hover">${text}</button>
       <div class="backdrop hidden fixed top-0 left-0 w-full h-full bg-veil justify-center items-center">
         <div class="modal bg-panel text-ink p-5 rounded shadow-md w-auto max-w-sm">
           <h3 class="font-display">${text}</h3>
           <p>${description}</p>
-          <div class="actions flex justify-end mt-5">
-            <button class="submit ml-2">${t('app.confirm')}</button>
-            <button class="cancel ml-2">${t('app.cancel')}</button>
+          <div class="actions flex justify-end gap-2 mt-5">
+            <button type="button" class="submit min-h-11 rounded px-4 text-action ring-1 ring-inset ring-edge hover:bg-hover">${t('app.confirm')}</button>
+            <button type="button" class="cancel min-h-11 rounded px-4 text-action ring-1 ring-inset ring-edge hover:bg-hover">${t('app.cancel')}</button>
           </div>
         </div>
       </div>
@@ -67,32 +75,15 @@ export class ModalElement extends HTMLElement {
     renderedBackdrop?.classList.toggle('hidden', !this.hasAttribute('open'));
   }
 
-  open(event?: MouseEvent) {
+  open() {
+    this.#opener = document.activeElement;
     this.setAttribute('open', '');
-
-    if (!event) return;
-    const { backdrop, modal } = this;
-
-    backdrop.classList.remove('justify-center', 'items-center');
-    modal.style.position = 'absolute';
-
-    // Position modal below the trigger element
-    const rect = this.getBoundingClientRect();
-    modal.style.top = `${rect.bottom + window.scrollY + 5}px`;
-
-    // Center the modal horizontally relative to the trigger
-    modal.style.left = `${rect.left + rect.width / 2 + window.scrollX}px`;
-    modal.style.transform = 'translateX(-50%)';
+    this.querySelector<HTMLElement>('.cancel')!.focus();
   }
+
   close() {
     this.removeAttribute('open');
-
-    // Reset styles for next open
-    const { backdrop, modal } = this;
-    backdrop.classList.add('justify-center', 'items-center');
-    modal.style.position = '';
-    modal.style.top = '';
-    modal.style.left = '';
-    modal.style.transform = '';
+    if (this.#opener instanceof HTMLElement) this.#opener.focus();
+    this.#opener = null;
   }
 }

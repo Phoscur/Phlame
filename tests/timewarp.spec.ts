@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 // the observed frontier (ADR 0020): the slider's floor, enforced by the server as well
 const frontier = async (page: Page) => Number(await page.locator('.tickRange').getAttribute('min'));
@@ -14,6 +15,7 @@ test('queue build action in the past using timewarp slider', async ({ page }) =>
 
   // timewarp back to the frontier: the empire has not observed anything since its birth
   const slider = page.locator('.tickRange');
+  await openMenu(page);
   await slider.fill(`${born}`);
   await expect(page.locator('ph-tick-slider .tick')).toHaveText(`[${born}]`);
 

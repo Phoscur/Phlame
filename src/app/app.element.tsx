@@ -4,6 +4,7 @@ import { Debug } from './debug.element';
 import { Zeitgeber } from './signals/zeitgeber';
 import { EmpireEntity, EmpireService } from './engine';
 import { gameToJSX } from './game.element';
+import { Menu } from './menu.element';
 import { render } from 'hono/jsx/dom';
 
 export interface AppProps {
@@ -34,29 +35,25 @@ export function App({
     <>
       <div class="wrapper">
         <zeit-ctx time={timeMS} tick={tick}>
-          <div class="flex flex-wrap items-start justify-center lg:items-stretch lg:flex-nowrap lg:flex-row-reverse lg:justify-start">
-            <ph-tick />
-            <app-clock />
-            <app-i18n-select class="grid" language={language} />
-            <app-session class="grid" />
-            {timeSlider && <ph-tick-slider class="w-full lg:w-64" />}
-          </div>
-          {sessionLost && (
-            <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-paid px-4 py-3 text-sm ring-1 ring-accent">
-              {t('session.lost.hint')}
+          <app-menu>
+            <Menu t={t} language={language} timeSlider={timeSlider} />
+          </app-menu>
+          <main class="lg:menu-open:pl-60">
+            <header class="sticky top-0 z-30 h-14 border-b border-rule bg-panel"></header>
+            <h1 class="sr-only" environment={environment}>
+              {t('nav.home')}
+            </h1>
+            {sessionLost && (
+              <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-paid px-4 py-3 text-sm ring-1 ring-accent">
+                {t('session.lost.hint')}
+              </div>
+            )}
+            <div class="mx-auto max-w-6xl p-3 lg:px-8 lg:py-5">
+              <debug-ctx>
+                <game-ctx>{gameToJSX(t, empire)}</game-ctx>
+              </debug-ctx>
             </div>
-          )}
-          <div class="container mx-auto py-4 lg:py-8">
-            <div class="text-center">
-              <h1 class="font-display text-lg font-semibold" environment={environment}>
-                {t('nav.home')}
-              </h1>
-            </div>
-          </div>
-
-          <debug-ctx>
-            <game-ctx>{gameToJSX(t, empire)}</game-ctx>
-          </debug-ctx>
+          </main>
         </zeit-ctx>
       </div>
     </>

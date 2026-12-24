@@ -13,6 +13,7 @@ import {
   PowerPlantSolarIcon,
   SiloIcon,
 } from './icons.svg';
+import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
 import { resourceRenderMap, resourcesToJSX } from './resources.element';
 import { emptyEmpire } from './engine/universe';
@@ -163,7 +164,7 @@ const Swatch = ({ mode, value }: { mode: 'night' | 'day'; value: string }) => (
 );
 
 const gamePage = (sessionLost: boolean) => (
-  <app-root lang="en">
+  <app-root lang="en" class="relative block min-h-screen overflow-hidden transform-gpu">
     {App({
       t,
       title: 'Phlame [catalog]',
@@ -260,17 +261,31 @@ export const catalog: readonly CatalogEntry[] = [
     ],
   },
   {
-    tag: 'app-i18n-select',
-    title: 'Language dropdown',
+    tag: 'app-menu',
+    title: 'Side menu',
     states: [
-      { name: 'English', draw: () => <app-i18n-select class="grid" language="en" /> },
-      { name: 'Deutsch', draw: () => <app-i18n-select class="grid" language="de" /> },
+      {
+        name: 'closed, or open once the button is pressed',
+        draw: () => (
+          <div class="relative h-screen w-96 max-w-full overflow-hidden transform-gpu">
+            <app-menu>{Menu({ t, language: 'en', timeSlider: true })}</app-menu>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    tag: 'app-i18n-select',
+    title: 'Language and appearance',
+    states: [
+      { name: 'English', draw: () => <app-i18n-select class="block w-52" language="en" /> },
+      { name: 'Deutsch', draw: () => <app-i18n-select class="block w-52" language="de" /> },
     ],
   },
   {
     tag: 'app-session',
-    title: 'Session dropdown',
-    states: [{ name: 'closed', draw: () => <app-session class="grid" /> }],
+    title: 'Session entries',
+    states: [{ name: 'served', draw: () => <app-session class="block w-52" /> }],
   },
   {
     tag: 'app-clock',

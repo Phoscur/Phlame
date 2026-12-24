@@ -1,0 +1,115 @@
+import type { I18n, Language } from './i18n';
+import { LanguageSelect } from './language.dropdown.element';
+import { menuFillsTheScreen, menuIsOpen, setMenu, watchMenu } from './menu';
+
+interface MenuProps {
+  t: I18n;
+  language: Language;
+  /** whether this deployment shows the time slider (time-slider.ts) */
+  timeSlider?: boolean;
+}
+
+const link = 'flex min-h-11 items-center rounded px-3 hover:bg-hover';
+
+export const Menu = ({ t, language, timeSlider }: MenuProps) => (
+  <>
+    <button
+      type="button"
+      class="menu-toggle fixed left-1 top-1.5 z-50 grid size-11 place-items-center rounded hover:bg-hover"
+      aria-label={t('app.menu')}
+      aria-controls="menu"
+    >
+      <svg
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path class="menu-open:hidden" d="M4 6h16M4 12h16M4 18h16" />
+        <path class="hidden menu-open:block" d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+    <nav
+      id="menu"
+      aria-label={t('app.menu')}
+      class="fixed inset-y-0 left-0 z-40 hidden w-full flex-col gap-4 overflow-y-auto border-rule bg-panel px-4 pb-4 has-[app-modal[open]]:z-60 menu-open:flex lg:w-60 lg:border-r"
+    >
+      <p class="flex h-14 shrink-0 items-center pl-10 font-display text-xl" aria-hidden="true">
+        Phlame
+      </p>
+      <ul>
+        <li>
+          <a href="#planet" class={link}>
+            {t('nav.planet')}
+          </a>
+        </li>
+        <li>
+          <a href="#buildings" class={link}>
+            {t('nav.buildings')}
+          </a>
+        </li>
+      </ul>
+      <app-i18n-select language={language} class="block border-t border-rule pt-4">
+        <LanguageSelect currentLanguage={language} />
+      </app-i18n-select>
+      <app-session class="block border-t border-rule pt-4" />
+      <div class="mt-auto space-y-1 border-t border-rule pt-3 text-sm text-muted">
+        {timeSlider && <ph-tick-slider class="block" />}
+        <app-clock class="block" />
+        <ph-tick class="block" />
+      </div>
+    </nav>
+  </>
+);
+
+export class MenuElement extends HTMLElement {
+  #stopWatching = () => {};
+
+  get #toggle() {
+    return this.querySelector<HTMLElement>('.menu-toggle')!;
+  }
+
+  get #page() {
+    return this.parentElement?.querySelector<HTMLElement>('main');
+  }
+
+  connectedCallback() {
+    this.addEventListener('click', this.#clicked);
+    document.addEventListener('keydown', this.#keyPressed);
+    this.#stopWatching = watchMenu(this.#show);
+    this.#show();
+  }
+
+  disconnectedCallback() {
+    this.removeEventListener('click', this.#clicked);
+    document.removeEventListener('keydown', this.#keyPressed);
+    this.#stopWatching();
+  }
+
+  #show = () => {
+    this.#toggle.setAttribute('aria-expanded', `${menuIsOpen()}`);
+    this.#page?.toggleAttribute('inert', menuIsOpen() && menuFillsTheScreen());
+  };
+
+  #clicked = (event: Event) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('.menu-toggle')) {
+      setMenu(!menuIsOpen());
+      // not every browser focuses a button that is clicked
+      this.#toggle.focus();
+    } else if (target.closest('a') && menuFillsTheScreen()) {
+      setMenu(false);
+      this.#show();
+    }
+  };
+
+  #keyPressed = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !menuIsOpen()) return;
+    if (!menuFillsTheScreen() && !this.contains(document.activeElement)) return;
+    setMenu(false);
+    this.#toggle.focus();
+  };
+}

@@ -1,16 +1,17 @@
 import { raw } from 'hono/html';
 import { inject, injectable } from '@joist/di';
 import { Zeitgeber } from '../signals/zeitgeber';
+import type { I18n } from '../i18n';
+import { TranslationProvider } from '../app.element';
 import { Debug } from '../debug.element';
 import type { PercentElement } from './percent.element';
 
-export const Tick = () => (
+export const Tick = ({ t }: { t: I18n }) => (
   <>
-    <div class="flex flex-row">
-      <span class="tick grid tabular-nums p-2 lg:p-4" style="transition: --tick 1s">
-        [-1]
-      </span>
-      <app-percent value="0.99" speedms="250"></app-percent>
+    <div class="flex gap-1.5 tabular-nums">
+      <span>{t('app.tick')}</span>
+      <span class="tick"></span>
+      <app-percent class="ml-auto" value="0.99" speedms="250"></app-percent>
     </div>
   </>
 );
@@ -20,18 +21,20 @@ export class TickElement extends HTMLElement {
   static observedAttributes = [];
   #logger = inject(Debug);
   #zeit = inject(Zeitgeber);
+  #i18n = inject(TranslationProvider);
   #cleanup = () => {};
 
   connectedCallback() {
     const zeit = this.#zeit();
 
-    const html = Tick();
+    const t = this.#i18n().translate;
+
+    const html = Tick({ t });
     this.innerHTML = raw(html);
 
     const content = this.getElementsByClassName('tick')[0] as HTMLElement;
     const percent = this.getElementsByTagName('app-percent')[0] as PercentElement;
     percent.setAttribute('speedms', `${zeit.msPerIteration}`);
-    content.style.setProperty('transition', `--tick ${zeit.msPerIteration}ms`);
 
     const destroyPassed = zeit.effect(() => {
       const passed = zeit.passed;
@@ -39,8 +42,7 @@ export class TickElement extends HTMLElement {
       percent.setAttribute('value', `${passed}`);
     });
     const destroyTick = zeit.effect(() => {
-      content.style.setProperty('--tick', `${zeit.tick}`);
-      content.innerHTML = `[${zeit.tick}]`;
+      content.textContent = zeit.tick.toLocaleString(t('number.locale'));
     });
     this.#cleanup = () => {
       destroyPassed();

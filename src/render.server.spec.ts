@@ -18,7 +18,7 @@ describe('GameRenderer', () => {
 
   it('sends the time slider only where the deployment turns it on', () => {
     vi.stubEnv('VITE_TIME_SLIDER', undefined);
-    expect(page()).toContain('<ph-tick>');
+    expect(page()).toMatch(/<ph-tick[ >]/);
     expect(page()).not.toContain('ph-tick-slider');
 
     vi.stubEnv('VITE_TIME_SLIDER', 'on');
