@@ -206,6 +206,16 @@ test('a click in a planet makes it the one the menu leads to', async ({ page }) 
   await expect(page.locator('#buildings')).toHaveCount(1);
 });
 
+function isFocusInTheClear() {
+  const control = document.activeElement!;
+  const column = control.closest('.planet-column')!;
+  const isTheScrollerItself = control === column;
+  if (isTheScrollerItself || control.closest('header')) return true;
+  const box = control.getBoundingClientRect();
+  const stock = column.querySelector('header')!.getBoundingClientRect();
+  return box.top >= stock.bottom - 1 && box.left >= 0 && box.right <= innerWidth;
+}
+
 test('the keyboard walks back through every planet, and no stock covers its control', async ({
   page,
 }) => {
@@ -216,22 +226,12 @@ test('the keyboard walks back through every planet, and no stock covers its cont
   const seen = new Set<string>();
   for (let steps = 0; steps < 60; steps++) {
     await page.keyboard.press('Shift+Tab');
-    const focused = await page.evaluate(() => {
-      const control = document.activeElement!;
-      const column = control.closest('.planet-column');
-      if (!column) return null;
-      const isTheScrollerItself = control === column;
-      if (isTheScrollerItself || control.closest('header')) return { id: column.id, clear: true };
-      const box = control.getBoundingClientRect();
-      const stock = column.querySelector('header')!.getBoundingClientRect();
-      return {
-        id: column.id,
-        clear: box.top >= stock.bottom - 1 && box.left >= 0 && box.right <= innerWidth,
-      };
-    });
-    if (!focused) break;
-    expect(focused.clear, `step ${steps} in ${focused.id}`).toBe(true);
-    seen.add(focused.id);
+    const planet = await page.evaluate(() => document.activeElement!.closest('.planet-column')?.id);
+    if (!planet) break;
+    await expect
+      .poll(() => page.evaluate(isFocusInTheClear), { message: `step ${steps} in ${planet}` })
+      .toBe(true);
+    seen.add(planet);
   }
   expect([...seen]).toEqual(['catalog-deficit', 'catalog-resting', 'catalog-running']);
 });
