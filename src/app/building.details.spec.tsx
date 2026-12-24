@@ -152,7 +152,7 @@ it('no id stands twice in a page with several planets', () => {
   expect(ids).toContain('planet');
   expect(ids).toContain('buildings');
   const headers = [...page.querySelectorAll('header')].map((h) => h.classList.contains('sticky'));
-  expect(headers).toEqual([true, false]);
+  expect(headers).toEqual([true, true]);
   expect(ids).toContain('details-P-two');
   expect(ids.length).toBeGreaterThan(10);
   expect(new Set(ids).size).toBe(ids.length);

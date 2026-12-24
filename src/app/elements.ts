@@ -10,6 +10,7 @@ import {
   ZeitContextElement,
 } from './tick';
 import { PlanetElement } from './planet.element';
+import { PlanetsElement } from './planets.element';
 import { QueueElement } from './queue.element';
 import { ResourcesElement } from './resources.element';
 import { LanguageSelectDropdownElement } from './language.dropdown.element';
@@ -34,6 +35,7 @@ export const elements: readonly ElementDefinition[] = [
   ['app-modal', ModalElement],
   ['ph-tick', TickElement],
   ['ph-tick-slider', TickSliderElement],
+  ['ph-planets', PlanetsElement],
   ['ph-planet', PlanetElement],
   ['ph-queue', QueueElement],
   ['ph-resources', ResourcesElement],

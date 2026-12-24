@@ -69,8 +69,7 @@ Text on the picture cannot be computed. It stays in the dark sky at the top left
 
 ## Layout and menu
 
-One line stands at the top and stays there while the page scrolls. The button at its left end opens
-the side menu, which holds what is not the game itself: the way to a part of the page, language,
+The button at the top left stays there while the page scrolls. It opens the side menu, which holds what is not the game itself: the way to a part of the page, language,
 appearance, session, clock and tick. The time slider is a development tool and stands there too.
 
 - **From 1024 px on** the menu stands beside the page and pushes it aside. The browser keeps whether
@@ -80,14 +79,33 @@ appearance, session, clock and tick. The time slider is a development tool and s
   the state. Escape closes the menu and gives the focus back to the button. A question that is open
   in the menu closes first.
 - A closed menu is not displayed, so Tab does not reach it.
+- The links to the planet and to its buildings lead to the planet in view.
 
 The state is `data-menu` on `<html>` ([`menu.ts`](../src/app/menu.ts)). The variant `menu-open:`
 styles whatever depends on it.
 
-## The stock in the header
+## Several planets
 
-The header line belongs to the stock: metal, crystal, liquid and energy, centred, and nothing beside
-them but the button of the menu. Each cell shows a silhouette, the name and the full amount, never
+One planet has the whole page. Several stand side by side, each in a column that holds its stock, its
+picture, its queue and its buildings, as a phone shows them.
+
+- A column is at least 384 px wide, and the columns share the room that is left. Three fit beside the
+  open menu at 1440 px, four at 1920 px. More planets scroll sideways.
+- Where fewer than two columns fit, one planet fills the screen. A sideways move always stops on a
+  planet.
+- Each column scrolls up and down by itself, so its stock stays at its top.
+- While not all columns fit, a row at the top names the planets, marks the one in view and leads to
+  each. Planets have no names yet, so they are numbered.
+- When several are in view, the marked one is the last that was chosen or used.
+- Sizes follow the width of the column, not the window's.
+
+The game has one planet so far. The [catalog](./styleguide.md#the-catalog) shows three, at
+`catalog.html?page=several-planets`.
+
+## The stock of a planet
+
+The stock belongs to its planet and stays at the top of it: metal, crystal, liquid and energy. No
+stock lies under the button of the menu. Each cell shows a silhouette, the name and the full amount, never
 "1.2M". Energy is not stored, so its cell shows the balance with its sign.
 
 - Selecting a cell opens what stands behind the amount: the rate per tick, or how much of the energy
@@ -98,8 +116,7 @@ them but the button of the menu. Each cell shows a silhouette, the name and the 
   reader. It follows the limit that the engine gives the stock. The present universe sets no limit,
   so today only the [catalog](./styleguide.md#the-catalog) shows it.
 
-The page keeps clear of the header: whatever a link or the keyboard scrolls to ends below it, however
-high the stock makes it. With several planets only the first header stays at the top.
+Whatever a link or the keyboard scrolls to ends below the stock of its planet, however high that is.
 
 A tick redraws only what is different, so it takes away neither the focus nor an open detail.
 
@@ -144,17 +161,18 @@ time, what is missing and how long that takes at the present rates.
 
 ## The build queue
 
-The queue stands where there is room for it: a column beside the buildings when the page has at
-least 896 px for both, a rail above them when it has less. The width of the page decides, not the
-window's, so an open side menu counts. It is one list; only the CSS differs.
+The queue stands where there is room for it: beside the buildings when the planet has at least 896 px
+for both, above them when it has less. The width of the planet decides, not the window's, so an open
+side menu and other planets count. It is one list; only the CSS differs.
 
 - Each order shows its position, the building and the level it leads to, and what happens next: the
   progress and the time left, or when it starts. An order whose turn comes before the stock is
   enough says so, in `short` and with the hourglass.
 - The times are the engine's forecast for the orders as they stand.
 - A started order is paid for, stands on `paid` and has no cancel.
-- The rail keeps its height however many orders wait. A finger, the arrow keys and two buttons move
-  it; a tick does not.
+- In a narrow place it shows the running order, or the first one, and "+3 waiting". That button
+  unfolds the others downwards; folded, the queue keeps its height however many wait. It never moves
+  sideways, because sideways is the next planet. A tick neither folds it nor takes the focus.
 - "3 / 5" counts the orders against the limit the engine gives.
 - An empty queue takes no room in a narrow place. In a wide one its heading stays, "0 / 5", and the
   buildings keep their width beside it, so the first order moves no button away from under the pointer.

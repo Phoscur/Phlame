@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
+import { arrive, visitPlanets } from './game';
+import { openMenu } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
  * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads exactly these files as the
@@ -33,6 +35,40 @@ for (const appearance of ['night', 'day']) {
       await page.screenshot({ path: `screenshots/${appearance}-${width}.png`, fullPage: true });
     });
   }
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1920, 1080],
+]) {
+  test(`capture three planets beside the open menu at ${width} px`, async ({ page }) => {
+    await visitPlanets(page, width, height);
+    await openMenu(page);
+    await expect(page.locator('.planet-column').last()).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `screenshots/planets-${width}.png` });
+  });
+}
+
+test('capture two planets and an unfolded queue on a phone', async ({ page }) => {
+  await visitPlanets(page, 390);
+  await page.screenshot({ path: 'screenshots/planets-390-first.png' });
+  await page.getByRole('button', { name: '+3 waiting' }).click();
+  await expect(page.locator('.buildingQueue li').nth(3)).toBeVisible();
+  await page.screenshot({ path: 'screenshots/planets-390-unfolded.png' });
+  await page.getByRole('button', { name: 'Planet 2' }).click();
+  await expect(page.locator('.planet-column').nth(1)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'screenshots/planets-390-second.png' });
+});
+
+for (const width of [390, 1440]) {
+  test(`capture one planet with a queue at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    for (const building of ['Metal Mine', 'Solar Plant', 'Crystal Mine']) {
+      await page.getByRole('button', { name: `Upgrade ${building}` }).click();
+    }
+    await expect(page.locator('.buildingQueue li')).toHaveCount(3);
+    await page.screenshot({ path: `screenshots/one-planet-${width}.png` });
+  });
 }
 
 test('capture the catalog and its open modal', async ({ page }) => {

@@ -168,4 +168,22 @@ describe('the build queue', () => {
     const planet = planetWith(10_000, [['mine-metallic', 'up']]);
     expect(texts(shown(planet), '.queue-count')).toEqual([`1 / ${planet.queueSlots}`]);
   });
+
+  it('says how many orders wait behind the first, in both languages', () => {
+    const waiting = (count: number, lang: 'en' | 'de') =>
+      texts(
+        shown(
+          planetWith(
+            10_000,
+            Array.from({ length: count }, () => ['mine-metallic', 'up']),
+          ),
+          lang,
+        ),
+        '.queue-more',
+      );
+    expect([waiting(0, 'en'), waiting(1, 'en')]).toEqual([[], []]);
+    expect(waiting(4, 'en')).toEqual(['+3 waiting']);
+    expect(waiting(4, 'de')).toEqual(['+3 warten']);
+    expect(waiting(2, 'de')).toEqual(['+1 wartet']);
+  });
 });

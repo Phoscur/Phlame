@@ -12,6 +12,7 @@ const words = {
     cancel: 'Cancel',
     upgrade: 'Upgrade',
     level: 'Level',
+    waiting: '+1 waiting',
     language: 'English',
     other: 'Deutsch',
     mines: ['Metal Mine', 'Crystal Mine', 'Liquid Synthesizer', 'Solar Plant'],
@@ -24,6 +25,7 @@ const words = {
     cancel: 'Abbrechen',
     upgrade: 'ausbauen',
     level: 'Stufe',
+    waiting: '+1 wartet',
     language: 'Deutsch',
     other: 'English',
     mines: ['Metallmine', 'Kristallmine', 'Gas-Synthetisierer', 'Solarkraftwerk'],
@@ -164,6 +166,7 @@ for (const lang of ['en', 'de'] as const) {
 
     const cancel = (row: number) => queue.nth(row).getByRole('button', { name: word.cancel });
     await expect(cancel(0)).toHaveCount(0);
+    await page.getByRole('button', { name: word.waiting }).click();
     await cancel(1).scrollIntoViewIfNeeded();
     await expectWithinTheScreen(cancel(1));
     await expectNoSidewaysScrolling(page);

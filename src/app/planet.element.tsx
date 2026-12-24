@@ -10,23 +10,26 @@ interface PlanetOptions {
   opened?: PhelopmentIdentifier;
   /** whether the links in the menu lead to this planet: an id may stand only once in the page */
   linked?: boolean;
+  /** its place among several planets, which have no names yet */
+  number?: number;
 }
 
 export const planetToJSX = (
   t: I18n,
   planet: PhlameEntity,
-  { opened, linked = false }: PlanetOptions = {},
+  { opened, linked = false, number }: PlanetOptions = {},
 ) => (
   <>
     <div
       id={linked ? 'planet' : undefined}
-      class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
+      data-link-target="planet"
+      class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
     >
-      <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture lg:text-6xl">
-        {t('nav.planet')}
+      <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture @4xl:text-6xl">
+        {number === undefined ? t('nav.planet') : t('nav.planet.number', number)}
       </h2>
     </div>
-    <div class="@container mt-3 lg:mt-5">
+    <div class="@container/planet mt-3 @4xl:mt-5">
       <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
         <ph-queue
           class={`${planet.upcoming.length > 0 ? 'block' : 'hidden @4xl:block'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
@@ -35,9 +38,10 @@ export const planetToJSX = (
         </ph-queue>
         <section
           id={linked ? 'buildings' : undefined}
+          data-link-target="buildings"
           class="@container min-w-0 @4xl:col-start-1 @4xl:row-start-1"
         >
-          <h2 class="border-b border-ink pb-2 font-display text-xl font-bold lg:text-2xl">
+          <h2 class="border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl">
             {t('nav.buildings')}
           </h2>
           <ul class="buildingList">
