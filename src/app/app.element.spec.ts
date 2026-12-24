@@ -53,16 +53,6 @@ describe('AppElement', () => {
     expect(app.querySelector('zeit-ctx ph-tick-slider')).not.toBeNull();
   });
 
-  it('leaves the icon row and the /sum button to the catalog', () => {
-    document.body.append(app);
-    app.setAttribute('lang', 'en');
-    app.setAttribute('lang', 'de');
-
-    expect(app.querySelector('h1')).not.toBeNull();
-    expect(app.querySelector('.app-htmx-playground')).toBeNull();
-    expect(app.querySelector('[hx-get="/sum"]')).toBeNull();
-  });
-
   it('gives an early language to the page once, and later ones as they come', () => {
     app.setAttribute('lang', 'de');
     document.body.append(app);

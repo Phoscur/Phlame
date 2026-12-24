@@ -10,17 +10,12 @@ import { EngineService, startup } from './engine.server';
 import type { EmpireEntity } from './app/engine';
 import { empireMiddleware } from './empire.middleware';
 import { createActionsRoute } from './actions';
-import { StatusCode } from 'hono/utils/http-status';
 
 const environment = process.env.NODE_ENV ?? 'dev';
 const isProd = environment.startsWith('prod');
 const distFolder = process.env.BUILD_DIR ?? 'dist/phlame';
 const html = async () =>
   await readFile(isProd ? `${distFolder}/index.html` : 'src/app/index.html', 'utf8');
-
-// TODO
-// - persist sessions
-// - connect htmx-ws
 
 // start Zeitgeber: Game Tick Loop
 const engineInjector = await startup(environment);
@@ -66,22 +61,7 @@ const app = new Hono()
     '/:publicFile{[^/]+\\.(ico|png)}',
     serveStatic({ root: isProd ? `${distFolder}/` : 'public/' }),
   )
-  .get('/sum', async (c) => {
-    const engine = engineInjector.inject(EngineService);
-    // const lang = (getCookie(c, 'lang') as Language) || defaultLang;
-    const sid = getCookie(c, 'sid');
-    if (sid) {
-      const code = await engine.load(sid);
-      // TODO engine.save
-      if (0 !== code) {
-        c.status((code >= 200 ? code : 500) as StatusCode);
-        return c.html(`<h1>Ouch, Error: ${code}</h1>`);
-      }
-      // TODO engine.update&save()
-      // but it's actually not worth updating the snapshot as long as nothing changed besides the tick
-    }
-    return c.html(`<h1>Sum sum ${engine.time.tick}</h1>`);
-  });
+  .get('/ready', (c) => c.text('ready'));
 
 const { createRoutes } = await import('./routes');
 createRoutes(app);

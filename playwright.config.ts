@@ -79,7 +79,7 @@ export default defineConfig({
 
   /* Run the dev server before starting the tests (replaces start-server-and-test).
    * NODE_ENV=test is passed here directly (replaces cross-env), prefixing e2e session
-   * files as data/session/test-*.json. Readiness probes /sum because / would create a
+   * files as data/session/test-*.json. Readiness probes /ready because / would create a
    * session file per poll. Locally a running dev server is reused; CI starts its own.
    * Skipped when BASE_URL is set — the compose stack runs the app service.
    * The second server is a plain file server for tests/static.spec.ts: the static build
@@ -90,7 +90,7 @@ export default defineConfig({
       : [
           {
             command: 'npm start',
-            url: 'http://localhost:4200/sum',
+            url: 'http://localhost:4200/ready',
             reuseExistingServer: !process.env.CI,
             env: { NODE_ENV: 'test' },
             timeout: 60_000,

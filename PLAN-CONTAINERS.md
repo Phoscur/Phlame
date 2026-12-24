@@ -26,7 +26,7 @@ verbs, bounded output) from day one instead of retrofitting them.
   deliberate Alpine exception (Playwright browsers need glibc), tag pinned in lockstep
   with `@playwright/test` in package-lock.json — **bump both together**.
 - **`compose.test.yml`**: ephemeral `run --rm` only, never `up -d`. Services:
-  `runner` (no network), `phlame` (the app; healthcheck on `/sum`, `NODE_ENV=test`),
+  `runner` (no network), `phlame` (the app; healthcheck on `/ready`, `NODE_ENV=test`),
   `playwright` (`BASE_URL=http://phlame:4200`, waits for the app healthy). Kept separate
   from any future deployment compose so `up` never starts test containers. The app
   service is deliberately NOT named `app` (or `dev`): those are HSTS-preloaded TLDs,

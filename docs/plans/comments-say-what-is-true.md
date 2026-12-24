@@ -19,8 +19,6 @@ writable:
 
 A read of the comments on 2026-12-23 found notes that the code has overtaken:
 
-- `src/server.ts` still plans to "persist sessions" (they are saved since the save store), and
-  `/sum` has two TODOs to save, followed by the reason not to.
 - `Economy.ts` asks whether to remove `name` as unused. It is used three times in the same file.
   `recalculationStrategy` carries a commented-out early return that changes nothing: when nothing is
   missing, no phelopment is halted anyway.
@@ -41,7 +39,7 @@ comments.
 
 ## Acceptance
 
-- [ ] The five points above are settled, and each item of the phelopment list is in PLAN.md or
+- [ ] The four points above are settled, and each item of the phelopment list is in PLAN.md or
       named in the Outcome as dropped.
 - [ ] The engine's tests print no production table.
 - [ ] No spec changes its expectations, except the one about `recent`.

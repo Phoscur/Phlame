@@ -113,20 +113,6 @@ export class EngineService {
     return empire;
   }
 
-  /**
-   * @param sid SessionID
-   * @returns error code
-   */
-  async load(sid: string): Promise<number> {
-    try {
-      await this.loadEmpire(sid);
-      return 0;
-    } catch (e: any) {
-      this.#logger().log('Error loading session', sid, e?.code, e);
-      return e?.code ?? 1;
-    }
-  }
-
   async generateSession() {
     const zeit = this.#zeit();
     const sid = generateID();
