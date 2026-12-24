@@ -6,6 +6,7 @@ import { EmpireEntity, EmpireService } from './engine';
 import { gameToJSX } from './game.element';
 import { Menu } from './menu.element';
 import { render } from 'hono/jsx/dom';
+import { createRoot, type Root } from 'hono/jsx/dom/client';
 
 export interface AppProps {
   t: I18n;
@@ -38,21 +39,18 @@ export function App({
           <app-menu>
             <Menu t={t} language={language} timeSlider={timeSlider} />
           </app-menu>
-          <main class="lg:menu-open:pl-60">
-            <header class="sticky top-0 z-30 h-14 border-b border-rule bg-panel"></header>
+          <main class="flex flex-col lg:menu-open:pl-60">
             <h1 class="sr-only" environment={environment}>
               {t('nav.home')}
             </h1>
             {sessionLost && (
-              <div class="session-lost mx-auto mt-4 max-w-xl rounded-lg bg-paid px-4 py-3 text-sm ring-1 ring-accent">
+              <div class="session-lost mx-3 mt-4 self-center max-w-xl rounded-lg bg-paid px-4 py-3 text-sm ring-1 ring-accent">
                 {t('session.lost.hint')}
               </div>
             )}
-            <div class="mx-auto max-w-6xl p-3 lg:px-8 lg:py-5">
-              <debug-ctx>
-                <game-ctx>{gameToJSX(t, empire)}</game-ctx>
-              </debug-ctx>
-            </div>
+            <debug-ctx class="contents">
+              <game-ctx class="contents">{gameToJSX(t, empire)}</game-ctx>
+            </debug-ctx>
           </main>
         </zeit-ctx>
       </div>
@@ -82,6 +80,7 @@ export class AppElement extends HTMLElement {
   #empire = inject(EmpireService);
   #zeit = inject(Zeitgeber);
   #cleanup = () => {};
+  #drawn?: { game: HTMLElement; root: Root };
   #early: (() => void)[] | null = [];
 
   get environment() {
@@ -91,6 +90,13 @@ export class AppElement extends HTMLElement {
 
   get game() {
     return this.getElementsByTagName('game-ctx')[0] as HTMLElement;
+  }
+
+  /** changes only what is different, so a tick takes neither focus nor an open detail away */
+  #drawGame(empire: EmpireEntity) {
+    const { game } = this;
+    if (this.#drawn?.game !== game) this.#drawn = { game, root: createRoot(game) };
+    this.#drawn.root.render(gameToJSX(this.#i18n().translate, empire));
   }
 
   #handleGrade = async (e: Event) => {
@@ -123,33 +129,30 @@ export class AppElement extends HTMLElement {
     const destroyTick = zeit.effect(() => {
       const tick = zeit.tick;
       if (!tick) return;
-      const i18n = this.#i18n();
       const empire = this.#empire().current;
 
       for (const entity of empire.entities) {
         entity.update(tick);
       }
 
-      render(gameToJSX(i18n.translate, empire), this.game);
+      this.#drawGame(empire);
     });
 
     // Slider hold effect
     const destroyHold = zeit.effect(() => {
       if (!zeit.holdingTick) return;
       logger.log('TICK hold', zeit.holdingTick);
-      const i18n = this.#i18n();
-
       const empire = this.#empire().current;
       for (const entity of empire.entities) {
         entity.update(zeit.holdingTick);
       }
-      render(gameToJSX(i18n.translate, empire), this.game);
+      this.#drawGame(empire);
     });
 
     // a command was given, here or in another tab
     const destroyCommands = zeit.effect(() => {
       if (!this.#empire().revision) return;
-      render(gameToJSX(this.#i18n().translate, this.#empire().current), this.game);
+      this.#drawGame(this.#empire().current);
     });
     this.#cleanup = () => {
       destroyTick();

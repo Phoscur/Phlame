@@ -1,240 +1,145 @@
-import { inject, injectable } from '@joist/di';
-import type { FC } from 'hono/jsx';
-import { I18n } from './i18n';
-import { TranslationProvider } from './app.element';
-import { Debug } from './debug.element';
-import { BubblesIcon, CrystallineIcon, EnergyIcon, MetallicIcon } from './icons.svg';
-import { EconomyService, ProductionTable, ResourceIdentifier } from './engine';
-import { Zeitgeber } from './signals/zeitgeber';
+import type { Child } from 'hono/jsx';
+import type { I18n } from './i18n';
+import { FullStoreIcon, ResourceIcon } from './icons.svg';
+import type { ProductionTable } from './engine';
+import { EnergyTypes, ResourceTypes, type ResourceIdentifier } from './engine/resources';
 
-/**
- * Meaningfully shorten the display of big resource amounts
- * thank you Gemini
- */
-function abbreviateAmount(t: I18n, amount: number, rate: number): string {
-  const floor = (num: number, digits = 0) => {
-    const factor = Math.pow(10, digits);
-    return Math.floor(num * factor) / factor;
-  };
+const order: ResourceIdentifier[] = [
+  ResourceTypes.Metallic,
+  ResourceTypes.Crystalline,
+  ResourceTypes.Liquid,
+  EnergyTypes.Electricity,
+];
 
-  const written = (num: number, digits = 0) =>
-    num.toLocaleString(t('number.locale'), {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-
-  if (amount < 1000000) {
-    return written(floor(amount));
-  }
-
-  const absAmount = Math.abs(amount);
-  const absRate = Math.abs(rate);
-
-  let decimals = 1;
-  if (absRate > 0) {
-    // Calculate how many decimal places are needed to see the rate change
-    const divisor = absAmount >= 1e9 ? 1e9 : 1e6;
-    const scaledRate = absRate / divisor;
-    if (scaledRate > 0) {
-      // Add 1 to the result of log10 to ensure visibility of the change
-      decimals = Math.max(decimals, Math.ceil(-Math.log10(scaledRate)) + 1);
-    }
-  }
-  // Cap decimals to a reasonable number
-  decimals = Math.min(decimals, 5);
-
-  if (amount < 1000000000) {
-    const value = floor(amount / 1000000, decimals);
-    return written(value, decimals) + 'M';
-  }
-
-  const value = floor(amount / 1000000000, decimals);
-  return written(value, decimals) + 'G';
-}
-
-interface ResourceProps {
-  t: I18n;
-  amount: number;
-  rate: number;
-}
-
-export const resourceMetallicToJSX: FC<ResourceProps> = ({ t, amount, rate }) => (
-  <>
-    <span
-      class="min-w-16 bg-panel inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold
-              shadow-sm ring-1 ring-inset ring-rule tracking-tight"
-    >
-      <MetallicIcon className="-ml-0.5 mr-1.5 h-5 w-5 text-metallic" />
-      <span class="resource-amount font-mono">{abbreviateAmount(t, amount, rate)}</span>
-      <span class="resource-rate hidden">{rate}</span>
-    </span>
-  </>
-);
-export const resourceCrystallineToJSX: FC<ResourceProps> = ({ t, amount, rate }) => (
-  <>
-    <span
-      class="min-w-16 bg-panel inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold
-              shadow-sm ring-1 ring-inset ring-rule tracking-wide"
-    >
-      <CrystallineIcon className="-ml-0.5 mr-1.5 h-5 w-5 text-crystalline" />
-      <span class="resource-amount font-mono">{abbreviateAmount(t, amount, rate)}</span>
-      <span class="resource-rate hidden">{rate}</span>
-    </span>
-  </>
-);
-export const resourceBubblesToJSX: FC<ResourceProps> = ({ t, amount, rate }) => (
-  <>
-    <span
-      class="min-w-16 bg-panel inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold
-      shadow-sm ring-1 ring-inset ring-rule"
-    >
-      <BubblesIcon className="-ml-0.5 mr-1.5 h-5 w-5 text-liquid" />
-      <span class="resource-amount font-mono">{abbreviateAmount(t, amount, rate)}</span>
-      <span class="resource-rate hidden">{rate}</span>
-    </span>
-  </>
-);
-
-export const resourceEnergyToJSX: FC<ResourceProps> = ({ amount, rate }) => {
-  const limit = amount;
-  return (
-    <>
-      <span
-        class="bg-panel inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold
-              shadow-sm ring-1 ring-inset ring-rule"
-      >
-        <EnergyIcon className="-ml-0.5 mr-1.5 h-5 w-5 text-energy" />
-        <span class="tabular-nums energy-rate">{rate}</span>/
-        <span class="tabular-nums energy-limit">{limit}</span>
-      </span>
-    </>
-  );
-};
-
-export const resourceRenderMap: Record<ResourceIdentifier, FC<ResourceProps>> = {
-  metallic: resourceMetallicToJSX,
-  crystalline: resourceCrystallineToJSX,
-  liquid: resourceBubblesToJSX,
-  energy: resourceEnergyToJSX,
-  null: () => <>Null</>,
+const names = {
+  null: 'resource.unknown',
+  metallic: 'resource.metallic.singular',
+  crystalline: 'resource.crystalline.singular',
+  liquid: 'resource.liquid.singular',
+  energy: 'resource.energy',
 } as const;
 
-export const resourcesToJSX: FC<{ t: I18n; productionTable: ProductionTable }> = (
-  { t, productionTable }, // TODO! more or less width per screensize? w-*
-) => (
-  <>
-    <div class="w-64 flex flex-wrap justify-end">
-      {productionTable.map(([type, rate, amount, max, min]) => (
-        <>
-          <span class="ml-2 mb-2">
-            <ph-resource
-              type={type}
-              amount={amount}
-              rate={rate}
-              max={max}
-              min={min}
-              class="min-w-32"
-            >
-              {resourceRenderMap[type]({ t, amount, rate })}
-            </ph-resource>
-          </span>
-        </>
-      ))}
-    </div>
-  </>
-);
+export const nameOfResource = (t: I18n, type: ResourceIdentifier) => t(names[type]);
 
-@injectable()
-export class ResourceElement extends HTMLElement {
-  public static observedAttributes = ['type', 'amount', 'rate', 'min', 'max'];
-  #i18n = inject(TranslationProvider);
-  #connected = false;
+export const written = (t: I18n, amount: number) => amount.toLocaleString(t('number.locale'));
 
-  connectedCallback() {
-    this.#connected = true;
-  }
+const signed = (t: I18n, amount: number) =>
+  amount.toLocaleString(t('number.locale'), { signDisplay: 'exceptZero' });
 
-  get amountElement(): Element | null {
-    return (
-      this.getElementsByClassName('resource-amount').item(0) ??
-      this.getElementsByClassName('energy-limit').item(0)
-    );
-  }
-
-  get rateElement(): Element | null {
-    return (
-      this.getElementsByClassName('resource-rate').item(0) ??
-      this.getElementsByClassName('energy-rate').item(0)
-    );
-  }
-
-  attributeChangedCallback(name: string, _oldValue: string, newValue: string) {
-    // asked before it is connected, the injector hands out a translator of its own, in English
-    if (!this.#connected) return;
-    if ('amount' === name && this.amountElement) {
-      const rate = Number(this.getAttribute('rate') ?? '0');
-      this.amountElement.innerHTML = abbreviateAmount(
-        this.#i18n().translate,
-        Number(newValue),
-        rate,
-      );
-    }
-    if ('rate' === name && this.rateElement) {
-      this.rateElement.innerHTML = Number(newValue).toLocaleString();
-    }
-  }
+interface CellProps {
+  t: I18n;
+  type: ResourceIdentifier;
+  amount: string;
+  amountClass: string;
+  detail: Child;
+  full?: boolean;
 }
 
-@injectable()
-export class ResourcesElement extends HTMLElement {
-  public static observedAttributes = [];
-  #logger = inject(Debug);
-  //#i18n = inject(TranslationProvider);
-  #zeit = inject(Zeitgeber);
-  #economy = inject(EconomyService);
-  #cleanup = () => {};
+const Cell = ({ t, type, amount, amountClass, detail, full = false }: CellProps) => (
+  <li class="relative min-w-max grow basis-20 bg-panel max-narrow:basis-2/5 lg:basis-36">
+    <button
+      type="button"
+      class={`stock block min-h-14 w-full border-b-4 px-0.5 pt-1.5 pb-0.5 text-center hover:bg-hover lg:px-4 lg:pt-2 lg:pb-1 ${full ? 'border-short' : 'border-panel'}`}
+      aria-expanded="false"
+      aria-controls={`stock-${type}`}
+    >
+      <span class="flex items-center justify-center gap-1 text-sm leading-tight text-muted">
+        <ResourceIcon type={type} className="size-4 shrink-0" />
+        {nameOfResource(t, type)}
+        {full && <FullStoreIcon className="size-4 shrink-0 text-short" />}
+        {full && <span class="sr-only">{t('resource.full')}</span>}
+      </span>
+      <span
+        class={`${amountClass} block font-mono text-sm font-semibold tracking-tight lg:text-xl`}
+      >
+        {amount}
+      </span>
+    </button>
+    <p
+      id={`stock-${type}`}
+      class="stock-detail absolute inset-x-0 top-full mx-auto hidden w-max max-w-full rounded-b bg-panel px-3 py-2 text-center text-sm tabular-nums ring-1 ring-edge"
+    >
+      {full && <strong class="block font-semibold text-short">{t('resource.full')}</strong>}
+      {detail}
+    </p>
+  </li>
+);
 
-  get resourcesElements(): HTMLCollection {
-    return this.getElementsByTagName('ph-resource');
+function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
+  const [type, rate, amount, max] = row;
+  if (type === EnergyTypes.Electricity) {
+    return (
+      <Cell
+        t={t}
+        type={type}
+        amount={signed(t, rate)}
+        amountClass={rate < 0 ? 'energy-balance text-short' : 'energy-balance'}
+        detail={t('resource.energy.use', written(t, amount - rate), written(t, amount))}
+      />
+    );
   }
+  return (
+    <Cell
+      t={t}
+      type={type}
+      full={max !== undefined && Number.isFinite(max) && amount >= max}
+      amount={written(t, amount)}
+      amountClass="resource-amount"
+      detail={
+        <>
+          <span class="resource-rate">{signed(t, rate)}</span> {t('resource.perTick')}
+        </>
+      }
+    />
+  );
+}
 
+export const stockToJSX = (t: I18n, productionTable: ProductionTable) => (
+  <ul
+    aria-label={t('resource.stock')}
+    class="mx-auto flex max-w-4xl flex-wrap gap-px border-x border-rule bg-rule"
+  >
+    {order.map((type) => {
+      const row = productionTable.find(([listed]) => listed === type);
+      return row && <StockCell t={t} row={row} />;
+    })}
+  </ul>
+);
+
+/** opens what stands behind an amount, one at a time */
+export class ResourcesElement extends HTMLElement {
   connectedCallback() {
-    const zeit = this.#zeit();
-    const eco = this.#economy();
-
-    const c = new zeit.Computed(() => {
-      //if (zeit.holdingTick) return eco.production;
-      const _tick = zeit.tick;
-      return eco.current.productionTable;
-    });
-
-    this.#cleanup = zeit.effect(() => {
-      //if (zeit.holdingTick) return;
-      const production = c.get();
-      this.#logger().trace('Resources update:', production);
-      this.update(production);
-    });
+    this.addEventListener('click', this.#clicked);
+    this.addEventListener('keydown', this.#keyPressed);
+    this.addEventListener('focusout', this.#left);
   }
 
   disconnectedCallback() {
-    this.#cleanup();
-    this.#logger().log('ResourcesElement disconnected!');
+    this.removeEventListener('click', this.#clicked);
+    this.removeEventListener('keydown', this.#keyPressed);
+    this.removeEventListener('focusout', this.#left);
   }
 
-  update(table: ProductionTable) {
-    for (let i = 0; i < table.length; i++) {
-      const [_t, _rate, amount, _max, _min] = table[i];
-      this.setResourceAmount(i, amount);
+  #showOnly(opened: Element | null) {
+    for (const button of this.querySelectorAll('.stock')) {
+      button.setAttribute('aria-expanded', `${button === opened}`);
     }
-    // TODO (re-)render the other attributes or everything:
-    // this.innerHTML = raw(resourcesToJSX(this.#i18n().translate, table));
   }
 
-  setResourceAmount(index: number, amount: number) {
-    const el = this.resourcesElements[index];
-    const attr = el.attributes.getNamedItem('amount');
-    if (!attr) return;
-    attr.value = `${amount}`;
-    el.attributes.setNamedItem(attr);
-  }
+  #clicked = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLElement>('.stock');
+    if (!button) return;
+    const wasOpen = button.getAttribute('aria-expanded') === 'true';
+    // not every browser focuses a button that is clicked, and leaving it closes the detail
+    button.focus();
+    this.#showOnly(wasOpen ? null : button);
+  };
+
+  #keyPressed = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !this.querySelector('.stock[aria-expanded=true]')) return;
+    event.preventDefault();
+    this.#showOnly(null);
+  };
+
+  #left = () => this.#showOnly(null);
 }

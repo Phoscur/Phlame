@@ -75,6 +75,9 @@ const basic = {
     'save.import.refused.replay':
       'Not imported: replaying the orders in this save does not lead to the planet it shows.',
     'save.import.failed': 'Not imported: this browser could not store the save.',
+    'resource.stock': 'Stock',
+    'resource.full': 'Store full',
+    'resource.perTick': 'per tick',
     'building.queue.waiting': 'waiting for resources',
     'building.queue.completing': 'completing',
     ...resources,
@@ -122,6 +125,9 @@ const basic = {
     'save.import.refused.replay':
       'Nicht importiert: Die Befehle in diesem Spielstand führen nicht zu dem Planeten, den er zeigt.',
     'save.import.failed': 'Nicht importiert: Dieser Browser konnte den Spielstand nicht speichern.',
+    'resource.stock': 'Vorrat',
+    'resource.full': 'Lager voll',
+    'resource.perTick': 'je Tick',
     'building.queue.waiting': 'wartet auf Rohstoffe',
     'building.queue.completing': 'wird fertig',
     'resource.unknown': 'Unbekannt',
@@ -157,6 +163,7 @@ const composite = {
       amount === 1
         ? `1 ${t[(resource + '.singular') as ResourceSingularEntry]}`
         : `${amount} ${t[resource]}`,
+    'resource.energy.use': (_t: BasicIndex, used = '', supply = '') => `${used} of ${supply} used`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
       `Research ${t[building]}`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
@@ -171,6 +178,8 @@ const composite = {
       `clock on this device. Check the clock, or import it again later.`,
   },
   de: {
+    'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
+      `${used} von ${supply} verbraucht`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
       ticks === 1 ? 'in 1 Tick' : `in ${ticks} Ticks`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>

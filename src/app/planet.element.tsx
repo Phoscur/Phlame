@@ -9,7 +9,6 @@ import {
   PowerPlantSolarIcon,
   SiloIcon,
 } from './icons.svg';
-import { resourcesToJSX } from './resources.element';
 import { PhlameEntity } from './engine';
 import { ActionTypes, type Grade } from '@phlame/engine';
 
@@ -108,11 +107,6 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => {
                 Galaxy
               </div>
             </div>
-          </div>
-          <div class="mt-0">
-            <ph-resources>
-              {resourcesToJSX({ t, productionTable: planet.productionTable })}
-            </ph-resources>
           </div>
         </div>
         <div class="h-48" aria-hidden="true"></div>

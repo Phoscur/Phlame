@@ -15,15 +15,13 @@ import {
 } from './icons.svg';
 import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
-import { resourceRenderMap, resourcesToJSX } from './resources.element';
+import { stockToJSX } from './resources.element';
 import { emptyEmpire } from './engine/universe';
 import { phelopments, phormulae, type PhelopmentIdentifier } from './engine/phelopments';
 import {
   CrystallineResource,
   LiquidResource,
   MetallicResource,
-  EnergyTypes,
-  ResourceTypes,
   type ResourceIdentifier,
 } from './engine/resources';
 import type { PhlameEntity } from './engine';
@@ -76,14 +74,15 @@ const levelZero: Levels = {
   'power-solar': 0,
 };
 
-function planetFixture(id: string, [metallic, crystalline, liquid]: Amounts, levels: Levels) {
-  const stock = new Stock<ResourceIdentifier>(
-    ResourceCollection.fromArray([
-      new MetallicResource(metallic),
-      new CrystallineResource(crystalline),
-      new LiquidResource(liquid),
-    ]),
-  );
+const collected = ([metallic, crystalline, liquid]: Amounts) =>
+  ResourceCollection.fromArray<ResourceIdentifier>([
+    new MetallicResource(metallic),
+    new CrystallineResource(crystalline),
+    new LiquidResource(liquid),
+  ]);
+
+function planetFixture(id: string, amounts: Amounts, levels: Levels, limits?: Amounts) {
+  const stock = new Stock<ResourceIdentifier>(collected(amounts), limits && collected(limits));
   const built = Object.entries(levels).map(([type, level]) =>
     phelopments[type as PhelopmentIdentifier](level),
   );
@@ -137,11 +136,14 @@ const planets = {
     }),
 } satisfies Record<string, () => PhlameEntity>;
 
-const pills = {
-  zero: [0, 0, 0],
-  thousands: [12345, 4321, 2500],
-  billions: [2000000000, 1500000000, 1000000000],
-} satisfies Record<string, Amounts>;
+const stocks = {
+  zero: () => planetFixture('catalog-zero', [0, 0, 0], startLevels),
+  thousands: () => planetFixture('catalog-thousands', [12345, 4321, 2500], startLevels),
+  'as wide as it gets': () => planetFixture('catalog-billions', [2e9, 1.5e9, 1e9], startLevels),
+  'energy deficit': planets['energy deficit'],
+  'full stores': () =>
+    planetFixture('catalog-full', [5000, 2500, 5000], startLevels, [5000, 5000, 5000]),
+} satisfies Record<string, () => PhlameEntity>;
 
 const icons = {
   metallic: () => <MetallicIcon className="h-10 w-10 text-metallic" />,
@@ -178,12 +180,6 @@ const gamePage = (sessionLost: boolean) => (
   </app-root>
 );
 
-const singlePill = (type: ResourceIdentifier, amount: number, rate: number) => (
-  <ph-resource type={type} amount={amount} rate={rate} class="min-w-32">
-    {resourceRenderMap[type]({ t, amount, rate })}
-  </ph-resource>
-);
-
 export const catalog: readonly CatalogEntry[] = [
   {
     tag: 'app-root',
@@ -203,28 +199,11 @@ export const catalog: readonly CatalogEntry[] = [
   },
   {
     tag: 'ph-resources',
-    title: 'Resource pills',
-    states: Object.entries(pills).map(([name, amounts]) => ({
+    title: 'Stock',
+    states: Object.entries(stocks).map(([name, planet]) => ({
       name,
-      draw: () => (
-        <ph-resources>
-          {resourcesToJSX({
-            t,
-            productionTable: planetFixture(`catalog-${name}`, amounts, startLevels).productionTable,
-          })}
-        </ph-resources>
-      ),
+      draw: () => <ph-resources>{stockToJSX(t, planet().productionTable)}</ph-resources>,
     })),
-  },
-  {
-    tag: 'ph-resource',
-    title: 'Resource pill',
-    states: [
-      { name: 'metallic', draw: () => singlePill(ResourceTypes.Metallic, 12345, 30) },
-      { name: 'crystalline', draw: () => singlePill(ResourceTypes.Crystalline, 4321, 20) },
-      { name: 'liquid', draw: () => singlePill(ResourceTypes.Liquid, 2500, 10) },
-      { name: 'energy', draw: () => singlePill(EnergyTypes.Electricity, 20, -10) },
-    ],
   },
   {
     title: 'Icons',

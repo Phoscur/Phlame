@@ -84,6 +84,22 @@ appearance, session, clock and tick. The time slider is a development tool and s
 The state is `data-menu` on `<html>` ([`menu.ts`](../src/app/menu.ts)). The variant `menu-open:`
 styles whatever depends on it.
 
+## The stock in the header
+
+The header line belongs to the stock: metal, crystal, liquid and energy, centred, and nothing beside
+them but the button of the menu. Each cell shows a silhouette, the name and the full amount, never
+"1.2M". Energy is not stored, so its cell shows the balance with its sign.
+
+- Selecting a cell opens what stands behind the amount: the rate per tick, or how much of the energy
+  is used. One is open at a time; selecting it again, Escape or leaving it closes it.
+- `1.284.000` of everything fits one line at 390 px. Cells wrap when an amount needs more room, and
+  below 360 px they stand two by two.
+- A full store carries a sign, a line under the amount and the words "Store full" for a screen
+  reader. It follows the limit that the engine gives the stock. The present universe sets no limit,
+  so today only the [catalog](./styleguide.md#the-catalog) shows it.
+
+A tick redraws only what is different, so it takes away neither the focus nor an open detail.
+
 ## Type
 
 - Headlines are set in Archivo Black (`font-display`), a broad, heavy face like the lettering on
@@ -105,7 +121,6 @@ styles whatever depends on it.
 
 ## Still open
 
-- **The rest of the layout.** The resources go into the header line, descriptions open on a click,
-  and the queue may run across or down.
+- **The rest of the layout.** Descriptions open on a click, and the queue may run across or down.
 - **The third resource** is "Liquid" in English and "Gas" in German.
 - **Pictures** of the planet and the buildings, by night and by day.

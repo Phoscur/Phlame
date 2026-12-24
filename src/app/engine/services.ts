@@ -149,11 +149,12 @@ export type ProductionTable = ResourceTable<ResourceIdentifier>;
 export class EconomyService {
   #empire = inject(EmpireService);
 
-  #phlame = universe.planet('presetPhlame');
-  #setup = false;
+  #preset = universe.planet('presetPhlame');
+  #id?: ID;
 
+  /** a backdated order rebuilds the empire, so the planet is looked up each time */
   get current() {
-    return this.#phlame;
+    return this.#id === undefined ? this.#preset : this.#empire().getEntity(this.#id);
   }
 
   get production(): ProductionTable {
@@ -161,12 +162,11 @@ export class EconomyService {
   }
 
   setup(id: ID) {
-    if (this.#setup) {
+    if (this.#id !== undefined) {
       throw new Error(`EconomyService can only be setup once, ${id} needs a new one`);
       // use e.g. @injectable({ providers: [[EconomyService, { use: EconomyService }]] })
     }
-    const service = this.#empire();
-    this.#phlame = service.getEntity(id);
-    this.#setup = true;
+    this.#empire().getEntity(id);
+    this.#id = id;
   }
 }
