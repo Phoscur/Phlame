@@ -38,6 +38,10 @@ async function open(page: Page, lang: keyof typeof words) {
   await page.clock.install({ time: start });
   await page.clock.pauseAt(new Date(start.getTime() + tick / 10));
   await page.goto(game);
+  await speak(page, lang);
+}
+
+async function speak(page: Page, lang: keyof typeof words) {
   if (lang === 'de') {
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
@@ -107,8 +111,11 @@ for (const lang of ['en', 'de'] as const) {
   });
 
   test(`the slider goes back in time on a phone (${lang})`, async ({ page }) => {
-    await open(page, lang);
-    await page.clock.fastForward(3 * tick);
+    // the dev server shows the slider, the static game does not (src/app/time-slider.ts)
+    await page.clock.install();
+    await page.goto('/');
+    await speak(page, lang);
+    await page.clock.pauseAt(new Date(Date.now() + 4 * tick));
     const slider = page.getByRole('slider');
     await expectWithinTheScreen(slider);
     await expectWithinTheScreen(page.locator('ph-tick-slider .playPause'));

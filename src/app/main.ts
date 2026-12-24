@@ -6,6 +6,7 @@ import { defineElements } from './elements';
 import { COMMAND_PORT } from './engine/services';
 import { defaultLang, type Language, languages, useTranslations } from './i18n';
 import { LOGOUT, SAVE_FILES } from './session.element';
+import { timeSliderIsOn } from './time-slider';
 
 function languageFromCookie(): Language {
   const lang = /(?:^|; )lang=([^;]*)/.exec(document.cookie)?.[1];
@@ -36,6 +37,7 @@ async function serveFromBrowser(app: DOMInjector) {
     title: document.title,
     language,
     environment: 'static',
+    timeSlider: timeSliderIsOn(),
     ...(await session.start()),
   })}`;
   document.body.prepend(root);
