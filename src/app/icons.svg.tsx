@@ -64,6 +64,12 @@ export const PlusIcon = ({ className }: Icon) => (
   </svg>
 );
 
+export const CrossIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M5 5l10 10M15 5L5 15" />
+  </svg>
+);
+
 /** a store filled up to its brim */
 export const FullStoreIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true">

@@ -115,11 +115,27 @@ enough. No sentence describes the building in the row.
   only helps, and the title says it in words.
 - The level, the price and the button count the orders that already wait: "Level 1 → 2" offers
   level 3.
-- "Downgrade" and "Destroy" stand below the button, without a frame and in the quiet colour.
+- The name and the picture open the [details](#the-details-of-a-building).
 - Only a new level or a new state draws a picture again, so a tick never interrupts its motion.
   Whoever asks for less motion gets a still picture.
 
 The [catalog](./styleguide.md#the-catalog) shows every building by level and by state.
+
+## The details of a building
+
+Everything a row leaves out stands in one dialog: a larger picture, one or two short sentences, what
+the building gives and takes at its level and at the level the button orders, the cost, the build
+time, what is missing and how long that takes at the present rates.
+
+- The figures are the engine's, for full energy. While energy is short, a line says at how many
+  percent the mines work.
+- The dialog stays open and current while ticks pass, and takes orders without closing.
+- It is a `<dialog>` that the browser makes modal: the page behind is inert, Escape, the cross and
+  the backdrop close it, and the focus goes back to the building's name. `veil` dims the page in a
+  neutral dark. A short question with two answers stays an `app-modal`.
+- "Downgrade" and "Destroy" stand only here. "Destroy" would take the last level away, so it opens a
+  question first, with the focus on "Keep it".
+- A full build queue disables the orders and says so.
 
 ## Type
 
@@ -142,6 +158,6 @@ The [catalog](./styleguide.md#the-catalog) shows every building by level and by 
 
 ## Still open
 
-- **The rest of the layout.** Descriptions open on a click, and the queue may run across or down.
+- **The rest of the layout.** The queue may run across or down.
 - **The third resource** is "Liquid" in English and "Gas" in German.
 - **Pictures** of the planet, by night and by day.

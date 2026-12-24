@@ -91,6 +91,30 @@ export function duration(seconds: number) {
 }
 
 const secondsPerTick = 10;
+export const inSeconds = (ticks: number) => ticks * secondsPerTick;
+
+/** the lower level a building is on its way to, while an order to downgrade it runs */
+export function downTo(planet: PhlameEntity, type: PhelopmentIdentifier) {
+  const runs = buildingOrders(planet).some(
+    (order) => order.type === type && order.grade === 'down' && hasStarted(planet, order.id),
+  );
+  const level = planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0;
+  return runs ? level - 1 : undefined;
+}
+
+type Price = ReturnType<typeof nextLevel>['cost'];
+
+export const Cost = ({ t, cost }: { t: I18n; cost: Price }) => (
+  <span class="flex flex-wrap gap-x-3">
+    {cost.asArray.map((resource) => (
+      <span class="inline-flex items-center gap-1">
+        <ResourceIcon type={resource.type} className="size-4 shrink-0" />
+        <span class="sr-only">{nameOfResource(t, resource.type)}</span>{' '}
+        {written(t, resource.amount)}
+      </span>
+    ))}
+  </span>
+);
 
 interface RowProps {
   t: I18n;
@@ -99,29 +123,23 @@ interface RowProps {
   level: number;
 }
 
-const Price = ({ t, planet, type }: RowProps) => {
+const NextPrice = ({ t, planet, type }: RowProps) => {
   const { cost, duration: build, wait } = nextLevel(planet, type);
   return (
     <div class="font-mono text-sm tabular-nums">
-      <p class="building-cost flex flex-wrap gap-x-3">
-        {cost.asArray.map((resource) => (
-          <span class="inline-flex items-center gap-1">
-            <ResourceIcon type={resource.type} className="size-4 shrink-0" />
-            <span class="sr-only">{nameOfResource(t, resource.type)}</span>{' '}
-            {written(t, resource.amount)}
-          </span>
-        ))}
+      <p class="building-cost">
+        <Cost t={t} cost={cost} />
       </p>
       <p class="mt-1 flex flex-wrap gap-x-3 text-muted">
         <span class="building-time inline-flex items-center gap-1">
           <ClockIcon className="size-4 shrink-0" />
-          <span class="sr-only">{t('building.time')}</span> {duration(build * secondsPerTick)}
+          <span class="sr-only">{t('building.time')}</span> {duration(inSeconds(build))}
         </span>
         {wait > 0 && (
           <span class="building-wait inline-flex items-center gap-1 text-short">
             <HourglassIcon className="size-4 shrink-0" />
             <span class="sr-only">{t('building.wait')}</span>{' '}
-            {wait === Infinity ? t('building.wait.never') : duration(wait * secondsPerTick)}
+            {wait === Infinity ? t('building.wait.never') : duration(inSeconds(wait))}
           </span>
         )}
       </p>
@@ -129,75 +147,63 @@ const Price = ({ t, planet, type }: RowProps) => {
   );
 };
 
-const Commands = ({ t, planet, type }: RowProps) => {
+const NextLevelButton = ({ t, planet, type }: RowProps) => {
   const ordered = orderedLevel(planet, type);
   const name = nameOfBuilding(t, type);
   const full = planet.upcoming.length >= planet.queueSlots;
-  const down = t(ordered === 1 ? 'building.action.destroy' : 'building.action.downgrade');
   return (
-    <div class="grid min-w-24 text-sm">
-      <button
-        type="button"
-        data-type={type}
-        data-direction="up"
-        data-planet={planet.id}
-        disabled={full}
-        aria-label={t(
-          ordered === 0 ? 'building.build.to' : 'building.upgrade.to',
-          name,
-          ordered + 1,
-        )}
-        class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded px-3 font-semibold ring-1 ring-inset`}
-      >
-        <PlusIcon className="size-4 shrink-0" />
-        {t('building.level.short')} {ordered + 1}
-      </button>
-      {ordered > 0 && (
-        <button
-          type="button"
-          data-type={type}
-          data-direction="down"
-          data-planet={planet.id}
-          disabled={full}
-          aria-label={`${down}: ${name}`}
-          class="phlame-grade-btn min-h-11 rounded px-2 text-muted hover:bg-hover hover:underline"
-        >
-          {down}
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      data-type={type}
+      data-direction="up"
+      data-planet={planet.id}
+      disabled={full}
+      aria-label={t(ordered === 0 ? 'building.build.to' : 'building.upgrade.to', name, ordered + 1)}
+      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 min-w-24 items-center text-sm justify-center gap-1 whitespace-nowrap rounded px-3 font-semibold ring-1 ring-inset`}
+    >
+      <PlusIcon className="size-4 shrink-0" />
+      {t('building.level.short')} {ordered + 1}
+    </button>
   );
 };
 
 export function BuildingRow(props: RowProps) {
   const { t, planet, type, level } = props;
-  const state = buildingState(planet, type);
-  const goesDown = buildingOrders(planet).some(
-    (order) => order.type === type && order.grade === 'down' && hasStarted(planet, order.id),
-  );
   const ordered = orderedLevel(planet, type);
   return (
     <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-2 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-x-5">
-      <span class="row-span-2 block w-26 self-start lg:row-span-1 lg:w-36">
+      <span
+        data-type={type}
+        class="building-open row-span-2 block w-26 cursor-pointer self-start lg:row-span-1 lg:w-36"
+      >
         {isDrawn(type) && (
           <BuildingPicture
             t={t}
             type={type}
             level={level}
-            state={state}
-            downTo={goesDown ? level - 1 : undefined}
+            state={buildingState(planet, type)}
+            downTo={downTo(planet, type)}
           />
         )}
       </span>
       <div class="col-span-2 lg:col-span-1">
-        <h3 class="building-name text-base font-semibold lg:text-lg">{nameOfBuilding(t, type)}</h3>{' '}
+        <h3 class="building-name text-base font-semibold lg:text-lg">
+          <button
+            type="button"
+            data-type={type}
+            aria-haspopup="dialog"
+            class="building-open max-w-full rounded text-left hover:underline"
+          >
+            {nameOfBuilding(t, type)}
+          </button>
+        </h3>{' '}
         <p class="building-level font-mono text-sm text-muted">
           {t('building.level')} {level}
           {ordered !== level && ` → ${ordered}`}
         </p>
       </div>
-      <Price {...props} />
-      <Commands {...props} />
+      <NextPrice {...props} />
+      <NextLevelButton {...props} />
     </li>
   );
 }

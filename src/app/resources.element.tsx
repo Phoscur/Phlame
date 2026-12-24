@@ -28,6 +28,7 @@ const signed = (t: I18n, amount: number) =>
 
 interface CellProps {
   t: I18n;
+  id: string;
   type: ResourceIdentifier;
   amount: string;
   amountClass: string;
@@ -35,13 +36,13 @@ interface CellProps {
   full?: boolean;
 }
 
-const Cell = ({ t, type, amount, amountClass, detail, full = false }: CellProps) => (
+const Cell = ({ t, id, type, amount, amountClass, detail, full = false }: CellProps) => (
   <li class="relative min-w-max grow basis-20 bg-panel max-narrow:basis-2/5 lg:basis-36">
     <button
       type="button"
       class={`stock block min-h-14 w-full border-b-4 px-0.5 pt-1.5 pb-0.5 text-center hover:bg-hover lg:px-4 lg:pt-2 lg:pb-1 ${full ? 'border-short' : 'border-panel'}`}
       aria-expanded="false"
-      aria-controls={`stock-${type}`}
+      aria-controls={id}
     >
       <span class="flex items-center justify-center gap-1 text-sm leading-tight text-muted">
         <ResourceIcon type={type} className="size-4 shrink-0" />
@@ -56,7 +57,7 @@ const Cell = ({ t, type, amount, amountClass, detail, full = false }: CellProps)
       </span>
     </button>
     <p
-      id={`stock-${type}`}
+      id={id}
       class="stock-detail absolute inset-x-0 top-full mx-auto hidden w-max max-w-full rounded-b bg-panel px-3 py-2 text-center text-sm tabular-nums ring-1 ring-edge"
     >
       {full && <strong class="block font-semibold text-short">{t('resource.full')}</strong>}
@@ -69,12 +70,13 @@ const Cell = ({ t, type, amount, amountClass, detail, full = false }: CellProps)
 export const isFull = ([, , amount, max]: ProductionTable[number]) =>
   max !== undefined && Number.isFinite(max) && amount >= max;
 
-function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
+function StockCell({ t, id, row }: { t: I18n; id: string; row: ProductionTable[number] }) {
   const [type, rate, amount] = row;
   if (type === EnergyTypes.Electricity) {
     return (
       <Cell
         t={t}
+        id={id}
         type={type}
         amount={signed(t, rate)}
         amountClass={rate < 0 ? 'energy-balance text-short' : 'energy-balance'}
@@ -85,6 +87,7 @@ function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
   return (
     <Cell
       t={t}
+      id={id}
       type={type}
       full={isFull(row)}
       amount={written(t, amount)}
@@ -98,14 +101,14 @@ function StockCell({ t, row }: { t: I18n; row: ProductionTable[number] }) {
   );
 }
 
-export const stockToJSX = (t: I18n, productionTable: ProductionTable) => (
+export const stockToJSX = (t: I18n, productionTable: ProductionTable, id = 'stock') => (
   <ul
     aria-label={t('resource.stock')}
     class="mx-auto flex max-w-4xl flex-wrap gap-px border-x border-rule bg-rule"
   >
     {order.map((type) => {
       const row = productionTable.find(([listed]) => listed === type);
-      return row && <StockCell t={t} row={row} />;
+      return row && <StockCell t={t} id={`${id}-${type}`} row={row} />;
     })}
   </ul>
 );
