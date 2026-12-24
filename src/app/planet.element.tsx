@@ -20,7 +20,7 @@ export const planetToJSX = (
   <>
     <div
       id={linked ? 'planet' : undefined}
-      class="flex h-28 scroll-mt-20 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
+      class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
     >
       <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture lg:text-6xl">
         {t('nav.planet')}
@@ -35,7 +35,7 @@ export const planetToJSX = (
         </ph-queue>
         <section
           id={linked ? 'buildings' : undefined}
-          class="@container min-w-0 scroll-mt-20 @4xl:col-start-1 @4xl:row-start-1"
+          class="@container min-w-0 @4xl:col-start-1 @4xl:row-start-1"
         >
           <h2 class="border-b border-ink pb-2 font-display text-xl font-bold lg:text-2xl">
             {t('nav.buildings')}

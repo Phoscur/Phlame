@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { arrive, own, tick, wider } from './game';
+import { openMenu } from './menu';
 
 const header = (page: Page) => page.locator('ph-resources');
 const cells = (page: Page) => header(page).getByRole('listitem');
@@ -85,3 +86,40 @@ test('energy is a balance with its sign', async ({ page }) => {
   await page.clock.fastForward(5 * tick);
   await expect(balance).toHaveText(/^-\d+$/);
 });
+
+const headerEnd = (page: Page) =>
+  page.locator('header').evaluate((bar) => bar.getBoundingClientRect().bottom);
+
+test('the header covers no control that the keyboard goes back to', async ({ page }) => {
+  await arrive(page, 390);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.locator('#buildings button').last().focus();
+  const steps = (await page.locator('#buildings button').count()) - 1;
+  expect(steps).toBeGreaterThan(5);
+  for (let i = 0; i < steps; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const focused = page.locator('#buildings button:focus');
+    await expect(focused).toHaveCount(1);
+    expect((await focused.boundingBox())!.y).toBeGreaterThanOrEqual(await headerEnd(page));
+  }
+});
+
+for (const [width, amount] of [
+  [320, 1_284_000],
+  [390, 2_000_000_000],
+]) {
+  test(`the link to the buildings ends below the header at ${width} px with ${amount}`, async ({
+    page,
+  }) => {
+    await arrive(page, width);
+    await page.setViewportSize({ width, height: 500 });
+    await own(page, amount);
+    expect(await headerEnd(page)).toBeGreaterThan(100);
+    await openMenu(page);
+    await page.getByRole('link', { name: 'Buildings' }).click();
+    const below = async () =>
+      (await page.locator('#buildings').boundingBox())!.y - (await headerEnd(page));
+    await expect.poll(below).toBeLessThan(40);
+    expect(await below()).toBeGreaterThanOrEqual(0);
+  });
+}
