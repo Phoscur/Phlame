@@ -10,7 +10,7 @@ import { buildingOrders, nextLevel, orderedLevel } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 import { ResourceTypes } from './engine/resources';
 import type { I18n } from './i18n';
-import { ClockIcon, HourglassIcon, PlusIcon, ResourceIcon } from './icons.svg';
+import { ChevronIcon, ClockIcon, HourglassIcon, PlusIcon, ResourceIcon } from './icons.svg';
 import { isFull, nameOfResource, written } from './resources.element';
 
 const names = {
@@ -116,6 +116,9 @@ export const Cost = ({ t, cost }: { t: I18n; cost: Price }) => (
   </span>
 );
 
+/** a button stays focusable then, so it says `aria-disabled` and the click is ignored */
+export const isQueueFull = (planet: PhlameEntity) => planet.upcoming.length >= planet.queueSlots;
+
 interface RowProps {
   t: I18n;
   planet: PhlameEntity;
@@ -124,7 +127,7 @@ interface RowProps {
 }
 
 const NextPrice = ({ t, planet, type }: RowProps) => {
-  const { cost, duration: build, wait } = nextLevel(planet, type);
+  const { cost, duration: build, startsIn, lacksStock } = nextLevel(planet, type);
   return (
     <div class="font-mono text-sm tabular-nums">
       <p class="building-cost">
@@ -135,11 +138,17 @@ const NextPrice = ({ t, planet, type }: RowProps) => {
           <ClockIcon className="size-4 shrink-0" />
           <span class="sr-only">{t('building.time')}</span> {duration(inSeconds(build))}
         </span>
-        {wait > 0 && (
-          <span class="building-wait inline-flex items-center gap-1 text-short">
-            <HourglassIcon className="size-4 shrink-0" />
+        {startsIn > 0 && (
+          <span
+            class={`${lacksStock ? 'text-short' : ''} building-wait inline-flex items-center gap-1`}
+          >
+            {lacksStock ? (
+              <HourglassIcon className="size-4 shrink-0" />
+            ) : (
+              <ChevronIcon className="size-4 shrink-0" />
+            )}
             <span class="sr-only">{t('building.wait')}</span>{' '}
-            {wait === Infinity ? t('building.wait.never') : duration(inSeconds(wait))}
+            {startsIn === Infinity ? t('building.wait.never') : duration(inSeconds(startsIn))}
           </span>
         )}
       </p>
@@ -149,20 +158,30 @@ const NextPrice = ({ t, planet, type }: RowProps) => {
 
 const NextLevelButton = ({ t, planet, type }: RowProps) => {
   const ordered = orderedLevel(planet, type);
-  const name = nameOfBuilding(t, type);
-  const full = planet.upcoming.length >= planet.queueSlots;
+  const full = isQueueFull(planet);
+  const order = t(
+    ordered === 0 ? 'building.build.to' : 'building.upgrade.to',
+    nameOfBuilding(t, type),
+    ordered + 1,
+  );
   return (
     <button
       type="button"
       data-type={type}
       data-direction="up"
       data-planet={planet.id}
-      disabled={full}
-      aria-label={t(ordered === 0 ? 'building.build.to' : 'building.upgrade.to', name, ordered + 1)}
-      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 min-w-24 items-center text-sm justify-center gap-1 whitespace-nowrap rounded px-3 font-semibold ring-1 ring-inset`}
+      aria-disabled={full ? 'true' : 'false'}
+      aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
+      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn inline-flex min-h-11 min-w-24 items-center justify-center gap-1 whitespace-nowrap rounded px-3 text-sm font-semibold ring-1 ring-inset`}
     >
-      <PlusIcon className="size-4 shrink-0" />
-      {t('building.level.short')} {ordered + 1}
+      {full ? (
+        t('building.queue.full.short')
+      ) : (
+        <>
+          <PlusIcon className="size-4 shrink-0" />
+          {t('building.level.short')} {ordered + 1}
+        </>
+      )}
     </button>
   );
 };

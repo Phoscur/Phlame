@@ -29,7 +29,7 @@ export const planetToJSX = (
     <div class="@container mt-3 lg:mt-5">
       <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
         <ph-queue
-          class={`${planet.upcoming.length > 0 ? 'block' : 'hidden'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
+          class={`${planet.upcoming.length > 0 ? 'block' : 'hidden @4xl:block'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
         >
           {queueToJSX(t, planet)}
         </ph-queue>
@@ -74,6 +74,7 @@ export class PlanetElement extends HTMLElement {
         openDetails(this, opener.closest('li')!.querySelector('button')!);
         return;
       }
+      if (target.closest('[aria-disabled=true]')) return;
       clickedInDetails(this, target);
       const gradeBtn = target.closest('.phlame-grade-btn') as HTMLElement;
       if (gradeBtn) {

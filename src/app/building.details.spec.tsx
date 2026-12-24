@@ -97,7 +97,7 @@ describe('the details of a building', () => {
     const poor = details(planetWith(10), 'mine-metallic');
     expect(text(poor, '.building-details-cost')).toBe('Metal 135Crystal 33');
     expect(text(poor, '.building-missing')).toBe(
-      'Missing: 125 metal, 23 crystalAt the present rates: 50s',
+      'Missing: 125 metal, 23 crystalCould start in 50s',
     );
     const never = details(planetWith(10, [phelopments['mine-metallic'](0)]), 'mine-metallic');
     expect(text(never, '.building-missing')).toContain('it never gets there');
@@ -137,7 +137,8 @@ describe('the details of a building', () => {
     const full = details(order(planet, 'power-solar', planet.queueSlots), 'mine-metallic');
     expect(text(full, '.building-full')).toBe('The build queue is full.');
     const orders = [...full.querySelectorAll<HTMLButtonElement>('.phlame-grade-btn')];
-    expect(orders.map((button) => button.disabled)).toEqual([true, true]);
+    expect(orders.map((button) => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+    expect(orders.some((button) => button.disabled)).toBe(false);
   });
 });
 
@@ -150,6 +151,8 @@ it('no id stands twice in a page with several planets', () => {
   const ids = [...page.querySelectorAll('[id]')].map(({ id }) => id);
   expect(ids).toContain('planet');
   expect(ids).toContain('buildings');
+  const headers = [...page.querySelectorAll('header')].map((h) => h.classList.contains('sticky'));
+  expect(headers).toEqual([true, false]);
   expect(ids).toContain('details-P-two');
   expect(ids.length).toBeGreaterThan(10);
   expect(new Set(ids).size).toBe(ids.length);

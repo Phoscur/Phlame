@@ -6,6 +6,7 @@ import {
   downTo,
   duration,
   inSeconds,
+  isQueueFull,
   nameOfBuilding,
 } from './building.element';
 import type { PhlameEntity } from './engine';
@@ -30,7 +31,7 @@ interface DetailsProps {
 }
 
 const quiet =
-  'min-h-11 rounded px-4 text-action ring-1 ring-inset ring-edge hover:bg-hover disabled:opacity-60';
+  'min-h-11 rounded px-4 text-action ring-1 ring-inset ring-edge hover:bg-hover aria-disabled:opacity-60';
 
 function nameOfRate(t: I18n, type: ResourceIdentifier, rate: number) {
   if (type !== EnergyTypes.Electricity) return t('building.production', nameOfResource(t, type));
@@ -81,7 +82,7 @@ const Rates = ({ t, planet, type }: DetailsProps) => {
 };
 
 const Price = ({ t, planet, type }: DetailsProps) => {
-  const { level, cost, duration: build, missing, wait } = nextLevel(planet, type);
+  const { level, cost, duration: build, missing, startsIn, lacksStock } = nextLevel(planet, type);
   const ordered = orderedLevel(planet, type);
   const down = downgrade(planet, type);
   const line = 'flex flex-wrap items-center justify-between gap-x-3 border-t border-rule py-2';
@@ -109,20 +110,24 @@ const Price = ({ t, planet, type }: DetailsProps) => {
           </div>
         )}
       </dl>
-      {missing.length > 0 && (
-        <p class="building-missing border-t border-rule pt-2 text-sm font-semibold text-short">
-          {t(
-            'building.short',
-            missing
-              .map(({ type, amount }) =>
-                t('building.short.amount', written(t, amount), nameOfResource(t, type)),
-              )
-              .join(', '),
-          )}
+      {startsIn > 0 && (
+        <p
+          class={`${lacksStock ? 'text-short' : 'text-muted'} building-missing border-t border-rule pt-2 text-sm font-semibold`}
+        >
+          {missing.length > 0 &&
+            t(
+              'building.short',
+              missing
+                .map(({ type, amount }) =>
+                  t('building.short.amount', written(t, amount), nameOfResource(t, type)),
+                )
+                .join(', '),
+            )}
+          {missing.length === 0 && lacksStock && t('building.short.ahead')}
           <span class="block">
-            {wait === Infinity
+            {startsIn === Infinity
               ? t('building.short.never')
-              : t('building.short.until', duration(inSeconds(wait)))}
+              : `${t('building.wait')} ${duration(inSeconds(startsIn))}`}
           </span>
         </p>
       )}
@@ -131,7 +136,7 @@ const Price = ({ t, planet, type }: DetailsProps) => {
 };
 
 /** the way down; the one that takes the building away asks once more */
-const Down = ({ t, planet, type, disabled }: DetailsProps & { disabled: boolean }) => {
+const Down = ({ t, planet, type, disabled }: DetailsProps & { disabled: string }) => {
   const ordered = orderedLevel(planet, type);
   const order = { 'data-type': type, 'data-direction': 'down', 'data-planet': planet.id };
   if (ordered === 0) return null;
@@ -141,7 +146,8 @@ const Down = ({ t, planet, type, disabled }: DetailsProps & { disabled: boolean 
         key="downgrade"
         type="button"
         {...order}
-        disabled={disabled}
+        data-vanishes={ordered === 2 ? '' : undefined}
+        aria-disabled={disabled}
         class={`${quiet} phlame-grade-btn`}
       >
         {t('building.action.downgrade')}
@@ -153,7 +159,7 @@ const Down = ({ t, planet, type, disabled }: DetailsProps & { disabled: boolean 
       <button
         key="destroy"
         type="button"
-        disabled={disabled}
+        aria-disabled={disabled}
         aria-expanded="false"
         aria-controls={question}
         class={`${quiet} building-ask`}
@@ -172,8 +178,9 @@ const Down = ({ t, planet, type, disabled }: DetailsProps & { disabled: boolean 
           <button
             type="button"
             {...order}
-            disabled={disabled}
-            class={`${quiet} phlame-grade-btn building-destroy`}
+            data-vanishes=""
+            aria-disabled={disabled}
+            class={`${quiet} phlame-grade-btn`}
           >
             {t('building.destroy.confirm')}
           </button>
@@ -190,7 +197,7 @@ export const Details = (props: DetailsProps) => {
   const { t, planet, type } = props;
   const { level } = planet.phelopments.find((phelopment) => phelopment.type === type)!;
   const ordered = orderedLevel(planet, type);
-  const full = planet.upcoming.length >= planet.queueSlots;
+  const full = isQueueFull(planet);
   return (
     <>
       <div class="grid items-start gap-4 sm:grid-cols-2">
@@ -223,14 +230,14 @@ export const Details = (props: DetailsProps) => {
         </div>
       </div>
       <div class="mt-4 flex flex-wrap items-center gap-3">
-        <Down {...props} disabled={full} />
+        <Down {...props} disabled={`${full}`} />
         <button
           type="button"
           data-type={type}
           data-direction="up"
           data-planet={planet.id}
-          disabled={full}
-          class="phlame-grade-btn ml-auto min-h-11 rounded bg-action px-4 font-semibold text-on-action hover:underline disabled:opacity-60"
+          aria-disabled={`${full}`}
+          class="phlame-grade-btn ml-auto min-h-11 rounded bg-action px-4 font-semibold text-on-action hover:underline aria-disabled:opacity-60"
         >
           {t('building.order', ordered + 1)}
         </button>
@@ -293,8 +300,8 @@ export function clickedInDetails(planet: Element, target: Element) {
   } else if (target.closest('.building-keep')) {
     askToDestroy(dialog, false);
     dialog.querySelector<HTMLElement>('.building-ask')!.focus();
-  } else if (target.closest('.building-destroy')) {
-    // this button goes with the building, so the focus moves on first
+  } else if (target.closest('[data-vanishes]')) {
+    // this button goes with the order, so the focus moves on first
     askToDestroy(dialog, false);
     dialog.querySelector<HTMLElement>('.building-close')!.focus();
   }

@@ -27,7 +27,9 @@ const places = async (page: Page) => ({
 test('on a wide screen the queue is a column beside the buildings', async ({ page }) => {
   await arrive(page, 1280);
   const alone = (await list(page).boundingBox())!;
-  await expect(queue(page)).toBeHidden();
+  await expect(queue(page)).toBeVisible();
+  await expect(queue(page)).toHaveText(/^\s*Build queue\s*0 \/ 5\s*$/);
+  await expect(queue(page).getByRole('button')).toHaveCount(0);
   await build(page, 0, 3, 2);
 
   const beside = await places(page);
@@ -58,6 +60,7 @@ test('on a phone it is a rail whose height does not grow, and an empty one takes
   page,
 }) => {
   await arrive(page, 390);
+  await expect(queue(page)).toBeHidden();
   const without = (await list(page).boundingBox())!.y;
   await build(page, 0);
   const one = await places(page);
@@ -193,4 +196,50 @@ test('every order fits its card at 320 px, in German', async ({ page }) => {
   const heights = await orders(page).evaluateAll((all) => all.map((e) => e.clientHeight));
   expect(Math.max(...heights)).toBeLessThan(100);
   expect(await wider(page)).toBe(0);
+});
+
+test('a focused cancel stays with its order when the one before is done', async ({ page }) => {
+  await arrive(page, 1280);
+  await build(page, 0, 3, 2);
+  const cancel = queue(page).getByRole('button', { name: 'Cancel Liquid Synthesizer, level 1' });
+  await cancel.focus();
+  await page.clock.fastForward(5 * tick);
+  await expect(orders(page)).toHaveCount(2);
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(orders(page)).toHaveCount(1);
+  await expect(orders(page)).toContainText('Solar Plant');
+});
+
+test('the order that fills the queue leaves the focus where it is, and says why no more go', async ({
+  page,
+}) => {
+  await arrive(page, 1280);
+  await build(page, 0, 0, 0, 0);
+  const next = upgrades(page).first();
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(orders(page)).toHaveCount(5);
+  await expect(next).toBeFocused();
+  await expect(next).toHaveText('Queue full');
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+  await page.clock.fastForward(tick);
+  await expect(orders(page).first()).toContainText('Building');
+  await expect(orders(page)).toHaveCount(5);
+});
+
+test('a second click while an order is on its way orders nothing', async ({ page }) => {
+  await arrive(page, 1280);
+  await upgrades(page)
+    .first()
+    .evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(orders(page)).toHaveCount(1);
+  await page.clock.fastForward(tick);
+  await expect(orders(page).first()).toContainText('Building');
+  await expect(orders(page)).toHaveCount(1);
+  await build(page, 3);
 });

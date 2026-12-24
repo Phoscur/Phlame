@@ -60,6 +60,8 @@ const basic = {
     'building.destroy.confirm': 'Destroy now',
     'building.destroy.keep': 'Keep it',
     'building.queue.full': 'The build queue is full.',
+    'building.queue.full.short': 'Queue full',
+    'building.short.ahead': 'The orders before it leave too little stock.',
     'app.cancel': 'Cancel',
     'app.session': 'Session',
     'app.logout': 'Logout',
@@ -106,7 +108,7 @@ const basic = {
     'building.queue.back': 'Previous order',
     'building.queue.forward': 'Next order',
     'building.time': 'Build time',
-    'building.wait': 'Time until the stock is enough',
+    'building.wait': 'Could start in',
     'building.wait.never': 'no income',
     'building.state.site': 'empty site',
     'building.state.running': 'running',
@@ -135,6 +137,8 @@ const basic = {
     'building.destroy.confirm': 'Jetzt abreißen',
     'building.destroy.keep': 'Behalten',
     'building.queue.full': 'Die Bauliste ist voll.',
+    'building.queue.full.short': 'Liste voll',
+    'building.short.ahead': 'Die Aufträge davor lassen zu wenig Vorrat übrig.',
     'app.cancel': 'Abbrechen',
     'app.session': 'Session',
     'app.logout': 'Ausloggen',
@@ -195,7 +199,7 @@ const basic = {
     'building.queue.back': 'Voriger Bau',
     'building.queue.forward': 'Nächster Bau',
     'building.time': 'Bauzeit',
-    'building.wait': 'Zeit, bis der Vorrat reicht',
+    'building.wait': 'Könnte beginnen in',
     'building.wait.never': 'kein Zufluss',
     'building.state.site': 'leerer Bauplatz',
     'building.state.running': 'läuft',
@@ -234,7 +238,6 @@ const composite = {
     'building.short': (_t: BasicIndex, list = '') => `Missing: ${list}`,
     'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
       `${amount} ${resource.toLowerCase()}`,
-    'building.short.until': (_t: BasicIndex, time = '') => `At the present rates: ${time}`,
     'building.order': (_t: BasicIndex, level = 0) => `Queue level ${level}`,
     'building.destroy.ask': (_t: BasicIndex, name = '') =>
       `Destroy ${name}? It goes back to level 0.`,
@@ -263,7 +266,6 @@ const composite = {
     'building.short': (_t: BasicIndex, list = '') => `Es fehlen: ${list}`,
     'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
       `${amount} ${resource}`,
-    'building.short.until': (_t: BasicIndex, time = '') => `Bei gleicher Produktion: ${time}`,
     'building.order': (_t: BasicIndex, level = 0) => `Stufe ${level} einreihen`,
     'building.destroy.ask': (_t: BasicIndex, name = '') =>
       `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
