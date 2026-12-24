@@ -5,7 +5,7 @@ Status: accepted (2026-12; implemented the same day)
 ## Context
 
 A save is `genesis + log + snapshot` under a Phingerprint (ADR 0011/0012), and three programs
-handle saves: the server, the static game in the browser, and the kit behind the console and the
+handle saves: the server, the static game in the browser, and the sandbox behind the console and the
 MCP server. The engine only had the types. So each program wrote down for itself how a genesis is
 made, which fields a save has, when a save belongs to the current rules, and how a snapshot is
 compared with the replay of its log. The Phingerprint comparison stood in five files, the save
@@ -26,7 +26,7 @@ phelopments, and those are Phlame's concrete types.
   give every stored save a foreign universe. Whoever changes the starting stock breaks the replay of
   every existing save without the Phingerprint saying so.
 - The engine answers, the caller judges: `owns` and `prove` return what they found. Which error
-  follows, and whether production proves at all, stays with the server, the browser and the kit.
+  follows, and whether production proves at all, stays with the server, the browser and the sandbox.
 - Reviving entities from JSON stays the app's job (`EngineFactory`), as do clocks, stores and
   schemas.
 

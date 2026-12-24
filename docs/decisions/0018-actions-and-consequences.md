@@ -2,7 +2,7 @@
 
 Status: accepted (2026-07; **implemented** with the empire log the same month —
 `Phlame.update` appends idempotent echoes, payload mutation is gone, and the replay
-self-test runs as kit `replayCheck` / console `verify` / MCP `replay_check`)
+self-test runs as sandbox `replayCheck` / console `verify` / MCP `replay_check`)
 
 ## Context
 

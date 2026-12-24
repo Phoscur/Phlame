@@ -2,12 +2,12 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { parseArgs } from 'node:util';
 import type { Grade } from '@phlame/engine';
-import { GameSession } from '../kit/session';
+import { Sandbox } from '../sandbox/sandbox';
 import { Zeitgeber } from '../../src/app/signals/zeitgeber';
 
 /**
  * Phlame console (PLAN-MCP: "engine-ui reborn", the human half) - a REPL over the same
- * GameSession kit the MCP server uses. Deterministic by default (`tick n`); with
+ * Sandbox the MCP server uses. Deterministic by default (`tick n`); with
  * --realtime a real Zeitgeber runs and time passes while you think (lazy catch-up,
  * exactly like the game - ADR 0002).
  */
@@ -45,14 +45,12 @@ if (flags.help) {
   process.exit(0);
 }
 
-let session = flags.load
-  ? await GameSession.load(flags.load)
-  : GameSession.create(flags.name ?? 'Sandbox');
+let sandbox = flags.load ? await Sandbox.load(flags.load) : Sandbox.create(flags.name ?? 'Sandbox');
 
 const msPerTick = Number(flags.tickms) || 1000;
 const zeit = flags.realtime
   ? new Zeitgeber(
-      session.tick,
+      sandbox.tick,
       msPerTick,
       Math.min(msPerTick, 334),
       () => Date.now(),
@@ -64,19 +62,19 @@ const zeit = flags.realtime
 zeit?.start();
 
 function catchUp() {
-  if (zeit) session.advanceTo(zeit.tick);
+  if (zeit) sandbox.advanceTo(zeit.tick);
 }
 
 console.log(
-  `Phlame [universe ${session.phingerprint}]${zeit ? ` - realtime, ${msPerTick}ms/tick` : ' - manual ticks'}`,
+  `Phlame [universe ${sandbox.phingerprint}]${zeit ? ` - realtime, ${msPerTick}ms/tick` : ' - manual ticks'}`,
 );
 console.log(`type "help" for commands\n`);
-console.log(session.state());
+console.log(sandbox.state());
 
 const rl = readline.createInterface({ input, output });
 const prompt = () => {
   catchUp();
-  rl.setPrompt(`\nphlame:${session.tick}> `);
+  rl.setPrompt(`\nphlame:${sandbox.tick}> `);
   rl.prompt();
 };
 prompt();
@@ -94,11 +92,11 @@ for await (const line of rl) {
         break;
       case 's':
       case 'state':
-        console.log(session.state());
+        console.log(sandbox.state());
         break;
       case 'ls':
       case 'list':
-        for (const r of session.list(args[1])) {
+        for (const r of sandbox.list(args[1])) {
           console.log(
             `${String(r.type).padEnd(18)} L${r.level}${r.speed < 100 ? ` @${r.speed}%` : ''}  upgrade: ${r.upgradeCost} in ${r.upgradeTime} ticks`,
           );
@@ -111,10 +109,10 @@ for await (const line of rl) {
           throw new Error(`tick needs a positive integer, got: ${args[0]}`);
         if (zeit) {
           // timewarp ahead of realtime: hold the Zeitgeber's view, keep counting from there
-          zeit.start(zeit.now, session.tick + n);
+          zeit.start(zeit.now, sandbox.tick + n);
         }
-        session.advance(n);
-        console.log(session.state());
+        sandbox.advance(n);
+        console.log(sandbox.state());
         break;
       }
       case 'up':
@@ -123,8 +121,8 @@ for await (const line of rl) {
         if (!type) throw new Error(`usage: ${command} <type> [planet] [at]`);
         const planetID = args[1];
         const at = args[2] ? Number(args[2]) : undefined;
-        if (at !== undefined && (!Number.isInteger(at) || at < 0 || at > session.tick)) {
-          throw new Error(`[at] must be a positive integer <= current tick (${session.tick})`);
+        if (at !== undefined && (!Number.isInteger(at) || at < 0 || at > sandbox.tick)) {
+          throw new Error(`[at] must be a positive integer <= current tick (${sandbox.tick})`);
         }
 
         const {
@@ -133,7 +131,7 @@ for await (const line of rl) {
           duration,
           wait,
           cost,
-        } = session.grade(type, command as Grade, planetID, at);
+        } = sandbox.grade(type, command as Grade, planetID, at);
         const waiting =
           wait === Infinity ? 'waiting for production, ' : wait > 0 ? `wait ~${wait} + ` : '';
         console.log(
@@ -145,30 +143,30 @@ for await (const line of rl) {
         if (!args[0])
           throw new Error('usage: cancel <actionId> [planet] (ids show in state/queued)');
         console.log(
-          session.cancel(args[0], args[1])
+          sandbox.cancel(args[0], args[1])
             ? `cancelled [${args[0]}]`
             : `nothing queued under [${args[0]}]`,
         );
         break;
       }
       case 'save': {
-        const file = await session.save(args[0]);
+        const file = await sandbox.save(args[0]);
         console.log(`saved: ${file}`);
         break;
       }
       case 'load': {
         if (!args[0]) throw new Error('usage: load <name>');
-        session = await GameSession.load(args[0]);
-        zeit?.start(Date.now(), session.tick);
-        console.log(session.state());
+        sandbox = await Sandbox.load(args[0]);
+        zeit?.start(Date.now(), sandbox.tick);
+        console.log(sandbox.state());
         break;
       }
       case 'id':
       case 'phingerprint':
-        console.log(`universe ${session.phingerprint}`);
+        console.log(`universe ${sandbox.phingerprint}`);
         break;
       case 'verify': {
-        const { ok } = session.replayCheck();
+        const { ok } = sandbox.replayCheck();
         console.log(
           ok
             ? 'ok: replay(genesis, log) ≡ live state'

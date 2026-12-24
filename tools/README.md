@@ -1,7 +1,7 @@
 # tools — play the engine without a browser
 
 The old console `engine-ui` reborn ([PLAN-MCP.md](../PLAN-MCP.md)): a shared, MCP-agnostic
-[`kit/session.ts`](kit/session.ts) (`GameSession`) with two thin entries on top. Both play
+[`sandbox/sandbox.ts`](sandbox/sandbox.ts) (`Sandbox`) with two thin entries on top. Both play
 through the real action path (`ActionFactory` → `Phlame.add` → `Phlame.update`) and carry
 the universe [Phingerprint](../docs/decisions/0011-universe-rules-hash.md) in every save.
 

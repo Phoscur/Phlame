@@ -4,7 +4,7 @@ import type { ActionType, EventType, ID } from './Action';
 import type { EmpireJSON } from './Empire';
 
 /**
- * The save/log schema (ADR 0012 + 0018) - defined here so persistence, the kit and the
+ * The save/log schema (ADR 0012 + 0018) - defined here so persistence, the sandbox and the
  * app carry one shape instead of inventing three.
  *
  * A save is `genesis + empire` under a universe Phingerprint (ADR 0011): the empire's

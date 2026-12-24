@@ -56,7 +56,7 @@ API smell worth fixing instead (the review already surfaced one: ADR 0014).
   `EmpireJSON` + tick already round-trip — `dump_session`/`restore_session` are nearly
   free insurance for long runs. The agent owns its saves.
 - **Timewarp lab.** The sandbox deliberately accepts actions in the past
-  (`GameSession.rebase`, ADR 0020): the command is slotted into the log at its tick and
+  (`Sandbox.rebase`, ADR 0020): the command is slotted into the log at its tick and
   the state re-derived from genesis. That's the whole point — a laboratory for
   retroactive collisions (later echoes may move, cancelled commands resurrect) that
   production refuses: `Empire.enqueue` guards the observed frontier, the app only
@@ -74,7 +74,7 @@ API smell worth fixing instead (the review already surfaced one: ADR 0014).
   is lossless _and_ fits agent context windows. 10k-tick dumps are a bug, not a feature.
 - **Not part of the rules hash** (ADR 0011): this is tooling, not game rules. Tool
   additions never invalidate saves.
-- **Console-UI seed**: the session wrapper (create/load, advance, act, render tables)
+- **Console-UI seed**: the sandbox (create/load, advance, act, render tables)
   stays MCP-agnostic, so a chalk TUI can later reuse it 1:1 — that's the actual
   "engine-ui reborn" payoff.
 
@@ -82,7 +82,7 @@ API smell worth fixing instead (the review already surfaced one: ADR 0014).
 
 ### MCP-0 — Scaffold (smallest playable thing)
 
-- [ ] `tools/mcp/server.ts` (stdio) + MCP-agnostic session wrapper around
+- [ ] `tools/mcp/server.ts` (stdio) + MCP-agnostic sandbox around
       `EngineFactory`/`emptyEmpire` (post barrel-split imports).
 - [ ] Tools: `new_session(seed?)`, `state(session)` (EmpireJSON + pretty production
       table), `advance_ticks(session, n)` (provisional entity loop, see design),
@@ -119,7 +119,7 @@ API smell worth fixing instead (the review already surfaced one: ADR 0014).
    traversal via raw sid, flagged 2026-07 as its own task) and the file-ownership/
    locking answer (ADR 0008 revisit). Until then: sandbox only.
 2. **Expose as HTTP** (`@hono/mcp`) for remote/cloud agents — any need before 2.0?
-3. **TUI timing**: build the chalk console UI on the session wrapper right after MCP-1,
+3. **TUI timing**: build the chalk console UI on the sandbox right after MCP-1,
    or park until an actual human wants it?
-4. **Test strategy**: the session wrapper gets unit tests; do the MCP tool handlers need
+4. **Test strategy**: the sandbox gets unit tests; do the MCP tool handlers need
    their own spec, or is wrapper coverage + manual inspector enough for a dev tool?
