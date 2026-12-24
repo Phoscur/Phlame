@@ -8,6 +8,8 @@ export interface NextLevel {
   cost: ResourceCollection<ResourceIdentifier>;
   /** ticks the build takes once it has started */
   duration: number;
+  /** what the present stock lacks for the cost */
+  missing: { type: ResourceIdentifier; amount: number }[];
   /** ticks until the stock covers the cost at the present rates, Infinity when it never does */
   wait: number;
 }
@@ -51,6 +53,29 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
 export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): NextLevel {
   const ordered = orderedLevel(planet, type);
   const { cost, duration } = economyOf(planet, [phelopments[type](ordered)]).estimate(type, 'up')!;
-  const wait = economyOf(planet, planet.phelopments).ticksUntilAffordable(cost);
-  return { level: ordered + 1, cost, duration, wait };
+  const present = economyOf(planet, planet.phelopments);
+  const missing = present.stock.getUnfetchable(cost).asArray.map(({ type, amount }) => ({
+    type,
+    amount: amount - (present.stock.getByType(type)?.amount ?? 0),
+  }));
+  const wait = present.ticksUntilAffordable(cost);
+  return { level: ordered + 1, cost, duration, missing, wait };
 }
+
+/** what one level down takes, counted from the orders that already wait */
+export function downgrade(planet: PhlameEntity, type: PhelopmentIdentifier) {
+  const { cost, duration } = economyOf(planet, [
+    phelopments[type](orderedLevel(planet, type)),
+  ]).estimate(type, 'down')!;
+  return { cost, duration };
+}
+
+/** what a building gives in a tick at a level, or takes (below 0), while there is enough energy */
+export const rates = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
+  economyOf(planet, [])
+    .prosumes(phelopments[type](level))
+    .prosumes.asArray.map(({ type, rate }) => [type, rate] as const);
+
+/** the part of its full yield that every consumer of energy gives at present, 1 with enough of it */
+export const energyShare = (planet: PhlameEntity) =>
+  economyOf(planet, planet.phelopments).resources.balanceFactor;

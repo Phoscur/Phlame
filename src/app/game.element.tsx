@@ -6,10 +6,14 @@ import { PhelopmentIdentifier } from './engine/phelopments';
 import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
-import { planetToJSX } from './planet.element';
+import { planetToJSX, type OpenDetails } from './planet.element';
 import { stockToJSX } from './resources.element';
 
-export const gameToJSX = (t: I18n, empire: Empire<ResourceIdentifier, PhelopmentIdentifier>) => (
+export const gameToJSX = (
+  t: I18n,
+  empire: Empire<ResourceIdentifier, PhelopmentIdentifier>,
+  details: OpenDetails = null,
+) => (
   <>
     <empire-ctx
       class="contents"
@@ -17,13 +21,18 @@ export const gameToJSX = (t: I18n, empire: Empire<ResourceIdentifier, Phelopment
       entities={JSON.stringify(empire.toJSON().entities)}
       log={JSON.stringify(empire.toJSON().log)}
     >
-      {empire.entities.map((p) => (
+      {empire.entities.map((p, index) => (
         <ph-ctx id={p.id} class="contents">
           <header class="sticky top-0 z-30 order-first border-b border-rule bg-panel px-12 max-lg:pr-0">
-            <ph-resources>{stockToJSX(t, p.productionTable)}</ph-resources>
+            <ph-resources>{stockToJSX(t, p.productionTable, `stock-${p.id}`)}</ph-resources>
           </header>
           <div class="order-last mx-auto w-full max-w-6xl p-3 lg:px-8 lg:py-5">
-            <ph-planet>{planetToJSX(t, p)}</ph-planet>
+            <ph-planet>
+              {planetToJSX(t, p, {
+                linked: index === 0,
+                opened: details?.planetId === p.id ? details.type : undefined,
+              })}
+            </ph-planet>
           </div>
         </ph-ctx>
       ))}

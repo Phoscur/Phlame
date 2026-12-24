@@ -16,7 +16,7 @@
   --color-queue: light-dark(#dfe7dd, #1d2b36);
   --color-paid: light-dark(#e8e4cf, #352d2b);
   --color-hover: light-dark(#d3e5e0, #30484f);
-  --color-veil: light-dark(#12262d80, #00000080);
+  --color-veil: light-dark(#00000080, #000000a6);
 
   --color-ink: light-dark(#192f37, #f1f1e5);
   --color-muted: light-dark(#475b62, #b6c2c5);
@@ -44,6 +44,12 @@
   }
 }
 
+@utility building-question {
+  .building-ask[aria-expanded='true'] ~ & {
+    display: grid;
+  }
+}
+
 @custom-variant max-narrow (@media (width < 360px));
 @custom-variant menu-open (:root[data-menu='open'] &);
 
@@ -63,8 +69,9 @@
     color: var(--color-ink);
   }
   @media (width < 1024px) {
-    :root[data-menu='open'] body {
-      overflow: hidden; /* the menu fills the screen */
+    :root[data-menu='open'] body,
+    :root:has(dialog[open]) body {
+      overflow: hidden; /* the menu, or the details, fill the screen */
     }
   }
   :focus-visible {

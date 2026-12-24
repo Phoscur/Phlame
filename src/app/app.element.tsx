@@ -4,6 +4,7 @@ import { Debug } from './debug.element';
 import { Zeitgeber } from './signals/zeitgeber';
 import { EmpireEntity, EmpireService } from './engine';
 import { gameToJSX } from './game.element';
+import type { OpenDetails } from './planet.element';
 import { Menu } from './menu.element';
 import { render } from 'hono/jsx/dom';
 import { createRoot, type Root } from 'hono/jsx/dom/client';
@@ -80,6 +81,7 @@ export class AppElement extends HTMLElement {
   #empire = inject(EmpireService);
   #zeit = inject(Zeitgeber);
   #cleanup = () => {};
+  #details: OpenDetails = null;
   #drawn?: { game: HTMLElement; root: Root };
   #early: (() => void)[] | null = [];
 
@@ -96,7 +98,7 @@ export class AppElement extends HTMLElement {
   #drawGame(empire: EmpireEntity) {
     const { game } = this;
     if (this.#drawn?.game !== game) this.#drawn = { game, root: createRoot(game) };
-    this.#drawn.root.render(gameToJSX(this.#i18n().translate, empire));
+    this.#drawn.root.render(gameToJSX(this.#i18n().translate, empire, this.#details));
   }
 
   #handleGrade = async (e: Event) => {
@@ -119,7 +121,13 @@ export class AppElement extends HTMLElement {
     }
   };
 
+  #handleDetails = (e: Event) => {
+    this.#details = (e as CustomEvent<OpenDetails>).detail;
+    this.#drawGame(this.#empire().current);
+  };
+
   connectedCallback() {
+    this.addEventListener('phlame:details', this.#handleDetails);
     this.addEventListener('phlame:grade', this.#handleGrade);
     this.addEventListener('phlame:cancel', this.#handleCancel);
     const logger = this.#logger();
@@ -158,6 +166,7 @@ export class AppElement extends HTMLElement {
       destroyTick();
       destroyHold();
       destroyCommands();
+      this.removeEventListener('phlame:details', this.#handleDetails);
       this.removeEventListener('phlame:grade', this.#handleGrade);
       this.removeEventListener('phlame:cancel', this.#handleCancel);
     };

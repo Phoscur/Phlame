@@ -7,6 +7,7 @@ import {
   type BuildingState,
   type DrawnBuilding,
 } from './building.drawings';
+import { Details } from './building.details';
 import { BuildingPicture } from './building.element';
 import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
@@ -253,6 +254,22 @@ export const catalog: readonly CatalogEntry[] = [
         ),
       },
     ]),
+  },
+  {
+    title: 'Building details',
+    states: [
+      { name: 'affordable', type: 'mine-metallic', planet: planets.fresh },
+      { name: 'stock too small', type: 'mine-crystalline', planet: stocks.zero },
+      { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
+      { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
+    ].map(({ name, type, planet }) => ({
+      name,
+      draw: () => (
+        <div class="max-w-3xl">
+          <Details t={t} planet={planet()} type={type as PhelopmentIdentifier} />
+        </div>
+      ),
+    })),
   },
   {
     title: 'Icons',

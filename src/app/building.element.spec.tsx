@@ -118,28 +118,29 @@ describe('a building row', () => {
     );
     expect(metal.querySelector('.building-time')!.textContent).toMatch(/Build time\s+40s/);
     expect(metal.querySelector('.building-wait')).toBeNull();
-    const [up, down] = metal.querySelectorAll('button');
+    const [name, up, ...others] = metal.querySelectorAll('button');
+    expect(name.textContent).toBe('Metal Mine');
     expect(up.textContent!.trim()).toBe('Lv. 2');
     expect(up.getAttribute('aria-label')).toBe('Upgrade Metal Mine to level 2');
-    expect(down.textContent).toBe('Destroy');
+    expect(others).toEqual([]);
   });
 
   it('speaks German', () => {
     const liquid = row(page(fresh(), 'de'), 2);
-    const [up, ...others] = liquid.querySelectorAll('button');
+    const up = liquid.querySelector('.phlame-grade-btn')!;
     expect(up.getAttribute('aria-label')).toBe('Gas-Synthetisierer bauen, Stufe 1');
-    expect(others).toEqual([]);
   });
 
   it('offers the level after the ordered ones, and nothing once the queue is full', () => {
     const planet = order(fresh(), 'mine-metallic', 'up');
     const metal = () => row(page(planet), 0);
     expect(metal().querySelector('.building-level')!.textContent).toBe('Level 1 → 2');
-    expect(metal().querySelector('button')!.textContent!.trim()).toBe('Lv. 3');
-    expect(metal().querySelectorAll('button')[1].textContent).toBe('Downgrade');
+    const up = () => metal().querySelector<HTMLButtonElement>('.phlame-grade-btn')!;
+    expect(up().textContent!.trim()).toBe('Lv. 3');
+    expect(up().disabled).toBe(false);
 
     while (planet.upcoming.length < planet.queueSlots) order(planet, 'power-solar', 'up');
-    expect([...metal().querySelectorAll('button')].map((b) => b.disabled)).toEqual([true, true]);
+    expect(up().disabled).toBe(true);
   });
 
   it('says how long the stock needs only while it is not enough', () => {

@@ -45,6 +45,21 @@ const basic = {
   en: {
     'number.locale': 'en-US',
     'app.confirm': 'Confirm',
+    'app.close': 'Close',
+    'building.about.mine-metallic':
+      'Digs for the metal that every building is made of. The deeper it goes, the more energy it needs.',
+    'building.about.mine-crystalline':
+      'Breaks crystal out of the rock. The deeper it goes, the more energy it needs.',
+    'building.about.mine-liquid':
+      'Draws liquid out of the planet and refines it. A higher level needs more energy.',
+    'building.about.power-solar':
+      'Turns light into energy. When it is short, every mine yields less.',
+    'building.energy.demand': 'Energy demand',
+    'building.energy.supply': 'Energy supply',
+    'building.short.never': 'At the present rates it never gets there.',
+    'building.destroy.confirm': 'Destroy now',
+    'building.destroy.keep': 'Keep it',
+    'building.queue.full': 'The build queue is full.',
     'app.cancel': 'Cancel',
     'app.session': 'Session',
     'app.logout': 'Logout',
@@ -102,6 +117,20 @@ const basic = {
   de: {
     'number.locale': 'de-DE',
     'app.confirm': 'Bestätigen',
+    'app.close': 'Schließen',
+    'building.about.mine-metallic':
+      'Fördert das Metall, aus dem jedes Gebäude besteht. Je tiefer sie reicht, desto mehr Energie braucht sie.',
+    'building.about.mine-crystalline':
+      'Bricht Kristall aus dem Fels. Je tiefer sie reicht, desto mehr Energie braucht sie.',
+    'building.about.mine-liquid':
+      'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
+    'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
+    'building.energy.demand': 'Energiebedarf',
+    'building.energy.supply': 'Energieertrag',
+    'building.short.never': 'Bei gleicher Produktion reicht es nie.',
+    'building.destroy.confirm': 'Jetzt abreißen',
+    'building.destroy.keep': 'Behalten',
+    'building.queue.full': 'Die Bauliste ist voll.',
     'app.cancel': 'Abbrechen',
     'app.session': 'Session',
     'app.logout': 'Ausloggen',
@@ -189,6 +218,16 @@ const composite = {
     'building.build.to': (_t: BasicIndex, name = '', level = 0) => `Build ${name}, level ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `Upgrade ${name} to level ${level}`,
+    'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
+    'building.energy.short': (_t: BasicIndex, percent = 0) =>
+      `Energy is short: the mines work at ${percent}%.`,
+    'building.short': (_t: BasicIndex, list = '') => `Missing: ${list}`,
+    'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
+      `${amount} ${resource.toLowerCase()}`,
+    'building.short.until': (_t: BasicIndex, time = '') => `At the present rates: ${time}`,
+    'building.order': (_t: BasicIndex, level = 0) => `Queue level ${level}`,
+    'building.destroy.ask': (_t: BasicIndex, name = '') =>
+      `Destroy ${name}? It goes back to level 0.`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
       `Research ${t[building]}`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
@@ -208,6 +247,16 @@ const composite = {
     'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Stufe ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `${name} auf Stufe ${level} ausbauen`,
+    'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
+    'building.energy.short': (_t: BasicIndex, percent = 0) =>
+      `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
+    'building.short': (_t: BasicIndex, list = '') => `Es fehlen: ${list}`,
+    'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
+      `${amount} ${resource}`,
+    'building.short.until': (_t: BasicIndex, time = '') => `Bei gleicher Produktion: ${time}`,
+    'building.order': (_t: BasicIndex, level = 0) => `Stufe ${level} einreihen`,
+    'building.destroy.ask': (_t: BasicIndex, name = '') =>
+      `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
     'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>

@@ -1,3 +1,4 @@
+import { BuildingDialog, clickedInDetails, openDetails } from './building.details';
 import { BuildingRow, hasStarted, nameOfBuilding } from './building.element';
 import { I18n } from './i18n';
 import {
@@ -11,6 +12,7 @@ import {
   SiloIcon,
 } from './icons.svg';
 import { PhlameEntity } from './engine';
+import type { PhelopmentIdentifier } from './engine/phelopments';
 import { ActionTypes, type Grade } from '@phlame/engine';
 
 // constrain the fixed 90x90 SVGs to row height (class beats the width/height attributes)
@@ -115,10 +117,21 @@ export const queueToJSX = (t: I18n, planet: PhlameEntity) => {
   );
 };
 
-export const planetToJSX = (t: I18n, planet: PhlameEntity) => (
+interface PlanetOptions {
+  /** the building whose details are open */
+  opened?: PhelopmentIdentifier;
+  /** whether the links in the menu lead to this planet: an id may stand only once in the page */
+  linked?: boolean;
+}
+
+export const planetToJSX = (
+  t: I18n,
+  planet: PhlameEntity,
+  { opened, linked = false }: PlanetOptions = {},
+) => (
   <>
     <div
-      id="planet"
+      id={linked ? 'planet' : undefined}
       class="flex h-28 scroll-mt-20 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 lg:h-40 lg:px-8"
     >
       <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture lg:text-6xl">
@@ -129,7 +142,7 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => (
       <h2 class="mb-2 font-display text-xl font-bold lg:text-2xl">{t('building.queue')}</h2>
       {queueToJSX(t, planet)}
     </section>
-    <section id="buildings" class="mt-5 scroll-mt-20">
+    <section id={linked ? 'buildings' : undefined} class="mt-5 scroll-mt-20">
       <h2 class="border-b border-ink pb-2 font-display text-xl font-bold lg:text-2xl">
         {t('nav.buildings')}
       </h2>
@@ -139,15 +152,33 @@ export const planetToJSX = (t: I18n, planet: PhlameEntity) => (
         ))}
       </ul>
     </section>
+    <BuildingDialog t={t} planet={planet} type={opened} />
   </>
 );
+
+/** the details that are open, null once they are closed */
+export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | null;
 
 export class PlanetElement extends HTMLElement {
   public static observedAttributes = [];
 
+  #tellDetails(type?: string) {
+    const detail = type ? { planetId: this.closest('ph-ctx')!.id, type } : null;
+    this.dispatchEvent(new CustomEvent('phlame:details', { bubbles: true, detail }));
+  }
+
   connectedCallback() {
+    // it does not bubble
+    this.addEventListener('close', () => this.#tellDetails(), true);
     this.addEventListener('click', (e: Event) => {
       const target = e.target as HTMLElement;
+      const opener = target.closest<HTMLElement>('.building-open');
+      if (opener) {
+        this.#tellDetails(opener.dataset.type);
+        openDetails(this, opener.closest('li')!.querySelector('button')!);
+        return;
+      }
+      clickedInDetails(this, target);
       const gradeBtn = target.closest('.phlame-grade-btn') as HTMLElement;
       if (gradeBtn) {
         const type = gradeBtn.dataset.type;

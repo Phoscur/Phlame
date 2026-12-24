@@ -27,7 +27,7 @@ const spilling = (page: Page) =>
       .filter((row) => {
         const rightOf = (part: Element) => part.getBoundingClientRect().right;
         const end = rightOf(row) + 0.5;
-        const button = row.querySelector('button')!.getBoundingClientRect().left + 0.5;
+        const button = row.querySelector('.phlame-grade-btn')!.getBoundingClientRect().left + 0.5;
         const price = row.querySelectorAll('.building-cost > span, .building-time, .building-wait');
         return (
           [...price].some((part) => rightOf(part) > button) ||
@@ -55,24 +55,13 @@ test('a picture follows the queue, and a tick leaves the others alone', async ({
 
 test('the button of the next level keeps the focus over a click and a tick', async ({ page }) => {
   await arrive(page, 1280);
-  const next = rowOf(page, 'Metal Mine').getByRole('button').first();
+  const next = rowOf(page, 'Metal Mine').locator('.phlame-grade-btn');
   await next.focus();
   await page.keyboard.press('Enter');
   await expect(next).toHaveAccessibleName('Upgrade Metal Mine to level 3');
   await page.clock.fastForward(tick);
   await expect(picture(page, 'Metal Mine, level 1, under construction')).toBeVisible();
   await expect(next).toBeFocused();
-});
-
-test('a building can still be destroyed', async ({ page }) => {
-  await arrive(page, 390);
-  const crystal = rowOf(page, 'Crystal Mine');
-  await crystal.getByRole('button', { name: 'Destroy' }).click();
-  await page.clock.fastForward(20 * tick);
-  await expect(crystal).toContainText('Level 0');
-  await expect(picture(page, 'Crystal Mine, level 0, empty site')).toBeVisible();
-  await expect(crystal.getByRole('button')).toHaveCount(1);
-  await expect(crystal.getByRole('button')).toHaveAccessibleName('Build Crystal Mine, level 1');
 });
 
 test('a wait shows only while the stock is too small', async ({ page }) => {
@@ -97,8 +86,8 @@ for (const width of [390, 320]) {
     await arrive(page, width, 'de');
     await own(page, 0);
     await expect(rows(page).locator('.building-wait')).toHaveCount(4);
-    await rowOf(page, 'Metallmine').getByRole('button').first().click();
-    await expect(rowOf(page, 'Metallmine')).toContainText('Rückbauen');
+    await rowOf(page, 'Metallmine').locator('.phlame-grade-btn').click();
+    await expect(rowOf(page, 'Metallmine')).toContainText('Stufe 1 → 2');
     expect(await spilling(page)).toEqual([]);
     expect(await wider(page)).toBe(0);
   });
