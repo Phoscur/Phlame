@@ -237,9 +237,18 @@ const scaffold = ([x, y, w, h, place]: Spot) => {
 };
 
 type Draw = (level: number, state: BuildingState) => Drawing;
+/** the middle and the upper edge of a small picture in the scene, and its scale */
+export interface Focus {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 interface Scene {
   frame: Frame;
   land: string;
+  /** where a small picture looks at a level */
+  focus: (level: number) => Focus;
   draw: Draw;
 }
 
@@ -1491,16 +1500,42 @@ const solarPlant: Draw = (level, state) => {
   return { riches, site, parts, mast: [4, 172], moving: shimmer + rays };
 };
 
+const near = (x: number): Focus => ({ x, y: 36, zoom: 0.44 });
+const whole = (x: number): Focus => ({ x, y: 16, zoom: 0.35 });
+const low = (x: number): Focus => ({ x, y: 58, zoom: 0.52 });
+
 const drawings = {
-  'mine-metallic': { frame: metalFrame, land: metalLand, draw: metalMine },
-  'mine-crystalline': { frame: crystalFrame, land: crystalLand, draw: crystalMine },
-  'mine-liquid': { frame: liquidFrame, land: liquidLand, draw: liquidSynthesizer },
-  'power-solar': { frame: solarFrame, land: solarLand, draw: solarPlant },
+  'mine-metallic': {
+    frame: metalFrame,
+    land: metalLand,
+    focus: (level) => (level < 10 ? near(331) : whole(437)),
+    draw: metalMine,
+  },
+  'mine-crystalline': {
+    frame: crystalFrame,
+    land: crystalLand,
+    focus: () => near(384),
+    draw: crystalMine,
+  },
+  'mine-liquid': {
+    frame: liquidFrame,
+    land: liquidLand,
+    focus: (level) => near(level < 10 ? 292 : level < 20 ? 340 : 410),
+    draw: liquidSynthesizer,
+  },
+  'power-solar': {
+    frame: solarFrame,
+    land: solarLand,
+    focus: (level) => (level < 10 ? low(352) : near(level < 20 ? 362 : 460)),
+    draw: solarPlant,
+  },
 } satisfies Record<string, Scene>;
 
 export type DrawnBuilding = keyof typeof drawings;
 export const drawnBuildings = Object.keys(drawings) as DrawnBuilding[];
 export const isDrawn = (type: string): type is DrawnBuilding => Object.hasOwn(drawings, type);
+
+export const focusOf = (type: DrawnBuilding, level: number) => drawings[type].focus(level);
 
 /** above it, every level looks like this one */
 export const highestDrawnLevel = 40;

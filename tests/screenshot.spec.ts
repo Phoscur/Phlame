@@ -50,12 +50,12 @@ for (const [width, height] of [
   });
 }
 
-test('capture two planets and an unfolded queue on a phone', async ({ page }) => {
+test('capture two planets and an opened order on a phone', async ({ page }) => {
   await visitPlanets(page, 390);
   await page.screenshot({ path: 'screenshots/planets-390-first.png' });
-  await page.getByRole('button', { name: '+3 waiting' }).click();
-  await expect(page.locator('.buildingQueue li').nth(3)).toBeVisible();
-  await page.screenshot({ path: 'screenshots/planets-390-unfolded.png' });
+  await page.locator('.queue-slot').nth(2).click();
+  await expect(page.locator('.queue-detail').nth(2)).toBeVisible();
+  await page.screenshot({ path: 'screenshots/planets-390-order.png' });
   await page.getByRole('button', { name: 'Planet 2' }).click();
   await expect(page.locator('.planet-column').nth(1)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'screenshots/planets-390-second.png' });

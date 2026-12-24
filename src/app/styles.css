@@ -51,7 +51,6 @@
 }
 
 @custom-variant max-narrow (@container (width < 22.5rem));
-@custom-variant queue-folded (ph-queue:has(.queue-more[aria-expanded='false']) &);
 @custom-variant menu-open (:root[data-menu='open'] &);
 
 :root {
@@ -722,22 +721,64 @@
     opacity: 1;
   }
 }
-.phb[data-type='mine-metallic'] {
+:is(.phb, .queue-slot)[data-type='mine-metallic'] {
   --tone: var(--color-metallic);
 }
-.phb[data-type='mine-crystalline'] {
+:is(.phb, .queue-slot)[data-type='mine-crystalline'] {
   --tone: var(--color-crystalline);
 }
-.phb[data-type='mine-liquid'] {
+:is(.phb, .queue-slot)[data-type='mine-liquid'] {
   --tone: var(--color-liquid);
 }
-.phb[data-type='power-solar'] {
+:is(.phb, .queue-slot)[data-type='power-solar'] {
   --tone: var(--color-energy);
 }
-/* The calm ground under the text of a card. It is dark by night and by day, and so are its colours. */
-.building-calm {
+/* The queue in a narrow place: a slot shows the same scene as the card, cropped to the building. */
+.queue-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
+  gap: 0.25rem;
+}
+.queue-slot {
+  --tone: var(--color-edge);
+  --focus-x: 372;
+  --focus-y: 36;
+  --zoom: 0.44;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 1px solid var(--tone);
+  border-radius: var(--radius-md);
+}
+.queue-slot[data-running] {
+  box-shadow: 0 0 0 1px var(--tone);
+}
+.queue-slot[aria-expanded='true'] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.queue-slot .phb {
+  margin-left: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--zoom)) translate(calc(var(--focus-x) * -1px), calc(var(--focus-y) * -1px));
+}
+.queue-progress {
+  background: var(--tone);
+}
+/* The calm ground under the text of a card or a slot. It is dark by night and by day, and so are its colours. */
+.building-calm,
+.queue-calm {
   --calm: 88%;
   color-scheme: dark;
+}
+.queue-calm {
+  position: absolute;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-panel) var(--calm), transparent);
+}
+.building-calm {
   padding-top: 0.5rem;
   background: linear-gradient(
     transparent,

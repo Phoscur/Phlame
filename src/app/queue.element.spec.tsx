@@ -22,7 +22,7 @@ import {
   type ResourceIdentifier,
 } from './engine/resources';
 import { useTranslations } from './i18n';
-import { queueToJSX } from './queue.element';
+import { queueToJSX, shortTime } from './queue.element';
 
 const born = 7;
 
@@ -122,7 +122,7 @@ describe('the build queue', () => {
     expect(texts(page, '.building-order')).toEqual(['Im Bau10s', 'Beginnt in10s']);
     const bars = [...page.querySelectorAll<HTMLElement>('.building-progress')];
     expect(bars.map((bar) => bar.style.width)).toEqual(['75%']);
-    const cancels = [...page.querySelectorAll('.phlame-cancel-btn')];
+    const cancels = [...page.querySelectorAll('.buildingQueue .phlame-cancel-btn')];
     expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
     expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Stufe 2 abbrechen');
   });
@@ -160,7 +160,7 @@ describe('the build queue', () => {
         ['mine-liquid', 'down'],
       ]),
     );
-    const cancels = [...page.querySelectorAll('.phlame-cancel-btn')];
+    const cancels = [...page.querySelectorAll('.buildingQueue .phlame-cancel-btn')];
     expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
   });
 
@@ -169,21 +169,87 @@ describe('the build queue', () => {
     expect(texts(shown(planet), '.queue-count')).toEqual([`1 / ${planet.queueSlots}`]);
   });
 
-  it('says how many orders wait behind the first, in both languages', () => {
-    const waiting = (count: number, lang: 'en' | 'de') =>
-      texts(
-        shown(
-          planetWith(
-            10_000,
-            Array.from({ length: count }, () => ['mine-metallic', 'up']),
-          ),
-          lang,
-        ),
-        '.queue-more',
+  describe('in a narrow place', () => {
+    const slots = (page: Element) => [...page.querySelectorAll('.queue-slot')];
+    const names = (page: Element) => slots(page).map((slot) => slot.getAttribute('aria-label'));
+    const mines = (count: number) =>
+      planetWith(
+        10_000,
+        Array.from({ length: count }, () => ['mine-metallic', 'up']),
       );
-    expect([waiting(0, 'en'), waiting(1, 'en')]).toEqual([[], []]);
-    expect(waiting(4, 'en')).toEqual(['+3 waiting']);
-    expect(waiting(4, 'de')).toEqual(['+3 warten']);
-    expect(waiting(2, 'de')).toEqual(['+1 wartet']);
+
+    it('has a slot for every order the planet can take, and counts them in its name', () => {
+      const planet = mines(4);
+      const page = shown(planet);
+      expect(slots(page)).toHaveLength(4);
+      expect(page.querySelectorAll('.queue-free')).toHaveLength(planet.queueSlots - 4);
+      const label = (page: Element) =>
+        page.querySelector('.queue-strip')!.getAttribute('aria-label');
+      expect(label(page)).toBe('Build queue, 4 of 5');
+      expect(label(shown(planet, 'de'))).toBe('Bauliste, 4 von 5');
+    });
+
+    it('says in the name of a slot what the order does and when, in both languages', () => {
+      const planet = planetWith(10_000, [
+        ['mine-metallic', 'up'],
+        ['power-solar', 'up'],
+        ['power-solar', 'down'],
+      ]);
+      planet.update(born + 1);
+      expect(names(shown(planet))).toEqual([
+        expect.stringMatching(/^Metal Mine to level 2, done in \d+s$/),
+        expect.stringMatching(/^Solar Plant to level 2, starts in \d+s$/),
+        expect.stringMatching(/^Solar Plant down to level 1, starts in \d+m( \d+s)?$/),
+      ]);
+      expect(names(shown(planet, 'de'))).toEqual([
+        expect.stringMatching(/^Metallmine auf Stufe 2, fertig in \d+s$/),
+        expect.stringMatching(/^Solarkraftwerk auf Stufe 2, beginnt in \d+s$/),
+        expect.stringMatching(/^Solarkraftwerk zurück auf Stufe 1, beginnt in \d+m( \d+s)?$/),
+      ]);
+    });
+
+    it('says in the name of a slot what an order lacks', () => {
+      const levelZero = [phelopments['mine-metallic'](0), phelopments['power-solar'](0)];
+      const stuck = planetWith(
+        0,
+        [
+          ['mine-metallic', 'up'],
+          ['power-solar', 'up'],
+        ],
+        levelZero,
+      );
+      expect(names(shown(stuck))).toEqual([
+        'Metal Mine to level 1, lacks stock, no income',
+        'Solar Plant to level 1, waits for the order before it',
+      ]);
+      expect(texts(shown(stuck), '.queue-time')).toEqual(['never', 'never']);
+    });
+
+    it('tells a downgrade by an arrow beside the level', () => {
+      const planet = planetWith(10_000, [
+        ['mine-metallic', 'up'],
+        ['mine-metallic', 'down'],
+      ]);
+      expect(texts(shown(planet), '.queue-level')).toEqual(['2', '↓1']);
+    });
+
+    it.each([
+      [0, 'now'],
+      [6, '1m'],
+      [432, '1h 12m'],
+      [8634, '23h'],
+      [Infinity, 'never'],
+    ])('shortens %d ticks to %s', (ticks, short) => {
+      expect(shortTime(useTranslations('en'), ticks)).toBe(short);
+    });
+
+    it('offers Cancel only for an order that waits', () => {
+      const planet = mines(2);
+      planet.update(born + 1);
+      const details = [...shown(planet).querySelectorAll('.queue-detail')];
+      expect(details.map((detail) => detail.querySelectorAll('.phlame-cancel-btn').length)).toEqual(
+        [0, 1],
+      );
+    });
   });
 });

@@ -12,7 +12,7 @@ const words = {
     cancel: 'Cancel',
     upgrade: 'Upgrade',
     level: 'Level',
-    waiting: '+1 waiting',
+    waits: 'starts in',
     language: 'English',
     other: 'Deutsch',
     mines: ['Metal Mine', 'Crystal Mine', 'Liquid Synthesizer', 'Solar Plant'],
@@ -25,7 +25,7 @@ const words = {
     cancel: 'Abbrechen',
     upgrade: 'ausbauen',
     level: 'Stufe',
-    waiting: '+1 wartet',
+    waits: 'beginnt in',
     language: 'Deutsch',
     other: 'English',
     mines: ['Metallmine', 'Kristallmine', 'Gas-Synthetisierer', 'Solarkraftwerk'],
@@ -157,22 +157,26 @@ for (const lang of ['en', 'de'] as const) {
   test(`only a waiting build offers Cancel (${lang})`, async ({ page }, testInfo) => {
     await open(page, lang);
     const upgrade = page.getByRole('button', { name: word.upgrade });
-    const queue = page.locator('.buildingQueue li');
+    const slots = page.locator('.queue-strip').getByRole('button');
     await upgrade.first().click();
-    await expect(queue).toHaveCount(1);
+    await expect(slots).toHaveCount(1);
     await upgrade.nth(1).click();
-    await expect(queue).toHaveCount(2);
+    await expect(slots).toHaveCount(2);
     await page.clock.fastForward(tick);
 
-    const cancel = (row: number) => queue.nth(row).getByRole('button', { name: word.cancel });
-    await expect(cancel(0)).toHaveCount(0);
-    await page.getByRole('button', { name: word.waiting }).click();
-    await cancel(1).scrollIntoViewIfNeeded();
-    await expectWithinTheScreen(cancel(1));
+    const waiting = page.locator('.queue-strip').getByRole('button', { name: word.waits });
+    await expect(waiting).toHaveCount(1);
+    const cancel = page.locator('ph-queue').getByRole('button', { name: word.cancel });
+    await slots.first().click();
+    await expect(slots.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(cancel).toHaveCount(0);
+    await waiting.click();
+    await cancel.scrollIntoViewIfNeeded();
+    await expectWithinTheScreen(cancel);
     await expectNoSidewaysScrolling(page);
     await picture(page, testInfo, `one build runs, one waits (${lang})`);
-    await cancel(1).click();
-    await expect(queue).toHaveCount(1);
-    await expect(queue).toContainText(`${word.level} 2`);
+    await cancel.click();
+    await expect(slots).toHaveCount(1);
+    await expect(slots).toHaveAccessibleName(new RegExp(`${word.level} 2`, 'i'));
   });
 }
