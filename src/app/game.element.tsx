@@ -7,28 +7,26 @@ import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
 import { planetToJSX } from './planet.element';
+import { stockToJSX } from './resources.element';
 
 export const gameToJSX = (t: I18n, empire: Empire<ResourceIdentifier, PhelopmentIdentifier>) => (
   <>
     <empire-ctx
+      class="contents"
       id={empire.id}
       entities={JSON.stringify(empire.toJSON().entities)}
       log={JSON.stringify(empire.toJSON().log)}
     >
-      {/*<div class="hidden md:grid-cols-2 md:grid-cols-3">force md:grid-cols-x to be available</div>*/}
-      <div
-        class={`grid grid-cols-1 md:grid-cols-${
-          empire.entities.length < 4 ? empire.entities.length : 3
-        } gap-4`}
-      >
-        {empire.entities.map((p) => (
-          <>
-            <ph-ctx id={p.id}>
-              <ph-planet>{planetToJSX(t, p)}</ph-planet>
-            </ph-ctx>
-          </>
-        ))}
-      </div>
+      {empire.entities.map((p) => (
+        <ph-ctx id={p.id} class="contents">
+          <header class="sticky top-0 z-30 order-first border-b border-rule bg-panel px-12 max-lg:pr-0">
+            <ph-resources>{stockToJSX(t, p.productionTable)}</ph-resources>
+          </header>
+          <div class="order-last mx-auto w-full max-w-6xl p-3 lg:px-8 lg:py-5">
+            <ph-planet>{planetToJSX(t, p)}</ph-planet>
+          </div>
+        </ph-ctx>
+      ))}
     </empire-ctx>
   </>
 );

@@ -8,8 +8,6 @@ import { useTranslations } from './i18n';
 
 export const previewWidths = [390, 1280, 2560] as const;
 
-const boundToTheRunningGame: ReadonlySet<string> = new Set([...facelessElements, 'ph-resources']);
-
 const t = useTranslations('en');
 
 const slugOf = (title: string) => title.toLowerCase().replaceAll(' ', '-');
@@ -92,7 +90,7 @@ const injector = new DOMInjector();
 function main() {
   injector.attach(document.body);
   defineElements([['catalog-specimen', SpecimenElement]]);
-  defineElements(elements.filter(([tag]) => !boundToTheRunningGame.has(tag)));
+  defineElements(elements.filter(([tag]) => !facelessElements.has(tag)));
 
   const root = document.getElementById('catalog')!;
   render(<Catalog />, root);

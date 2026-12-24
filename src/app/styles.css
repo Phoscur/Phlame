@@ -38,6 +38,13 @@
   --color-on-picture-muted: light-dark(#b6c2c5, #b6c2c5);
 }
 
+@utility stock-detail {
+  .stock[aria-expanded='true'] + & {
+    display: block;
+  }
+}
+
+@custom-variant max-narrow (@media (width < 360px));
 @custom-variant menu-open (:root[data-menu='open'] &);
 
 :root {

@@ -1,8 +1,50 @@
 import { PropsWithChildren } from 'hono/jsx';
+import type { ResourceIdentifier } from './engine/resources';
 
 export interface Icon {
   className?: string;
 }
+
+const silhouettes: Record<
+  ResourceIdentifier,
+  { colour: string; outline: string; facets?: string }
+> = {
+  null: { colour: '', outline: '' },
+  metallic: {
+    colour: 'text-metallic',
+    outline: 'M2 12l4-7h9l3 7-4 3H5z',
+    facets: 'M6 6l3 5 7 .3M9 11l-3 3',
+  },
+  crystalline: {
+    colour: 'text-crystalline',
+    outline: 'M10 1l7 8-7 10-7-10z',
+    facets: 'M10 3L7.8 9l2.2 7.5L12 9zM4 9h12',
+  },
+  liquid: {
+    colour: 'text-liquid',
+    outline: 'M10 1c-1 4-6.5 7.5-6.5 11.6a6.5 6.5 0 0013 0C16.5 8.5 11 5 10 1z',
+    facets: 'M6 12c0 2.2 1.4 3.8 3.5 4',
+  },
+  energy: { colour: 'text-energy', outline: 'M11 1L3 11h6l-1 8 9-12h-6z' },
+};
+
+export const ResourceIcon = ({ type, className }: Icon & { type: ResourceIdentifier }) => {
+  const { colour, outline, facets } = silhouettes[type];
+  return (
+    <svg viewBox="0 0 20 20" class={`${colour} ${className ?? ''}`} aria-hidden="true">
+      <path fill="currentColor" d={outline} />
+      {facets && <path class="stroke-panel" fill="none" d={facets} />}
+    </svg>
+  );
+};
+
+/** a store filled up to its brim */
+export const FullStoreIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true">
+    <path fill="none" stroke="currentColor" stroke-width="2" d="M3 2v16h14V2" />
+    <path fill="currentColor" d="M5 4h10v12H5z" />
+  </svg>
+);
 
 export const MetallicIcon = ({ className }: PropsWithChildren<Icon> = { className: '' }) => (
   <>

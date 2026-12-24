@@ -50,7 +50,6 @@ describe('catalog registry', () => {
     expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(1);
     expect(html['queue waiting for resources']).toContain('(waiting for resources)');
     expect(html['level 0']).not.toContain('data-direction="down"');
-    expect(html['energy deficit']).toMatch(/energy-rate">-\d+/);
   });
 
   it('shows every colour token of the styles, by night and by day', () => {
@@ -62,13 +61,15 @@ describe('catalog registry', () => {
     expect(html.ground).toMatch(/#f4f2e9.*day/s);
   });
 
-  it('draws resource pills at zero, thousands and billions', () => {
-    const pills = catalog.find((entry) => entry.tag === 'ph-resources')!;
-    const html = pills.states.map((s) => String(s.draw()));
+  it('draws the stock from nothing to billions, and marks only a store that is full', () => {
+    const stock = catalog.find((entry) => entry.tag === 'ph-resources')!;
+    const html = Object.fromEntries(stock.states.map((s) => [s.name, String(s.draw())]));
 
-    expect(pills.states.map((s) => s.name)).toEqual(['zero', 'thousands', 'billions']);
-    expect(html[0]).toContain('resource-amount font-mono">0<');
-    expect(html[1]).toContain('resource-amount font-mono">12,345<');
-    expect(html[2]).toMatch(/resource-amount font-mono">\d+(\.\d+)?G</);
+    expect(html.zero).toMatch(/resource-amount [^>]*>0</);
+    expect(html.thousands).toMatch(/resource-amount [^>]*>12,345</);
+    expect(html['as wide as it gets']).toMatch(/resource-amount [^>]*>2,000,000,000</);
+    expect(html['energy deficit']).toMatch(/energy-balance [^>]*>-\d+</);
+    expect(html['as wide as it gets']).not.toContain('Store full');
+    expect(html['full stores'].match(/sr-only">Store full/g)).toHaveLength(2);
   });
 });
