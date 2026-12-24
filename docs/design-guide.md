@@ -15,7 +15,8 @@ with Tailwind, the catalog and the specs, is in the [styleguide](./styleguide.md
 
 ## Colour
 
-Night is the default, day is for bright surroundings. Both show the same game: every colour has
+Night is the default, day is for bright surroundings. The player chooses one of them, or what the
+system says, in the language menu. The browser keeps the choice; a save does not hold it. Both show the same game: every colour has
 one name and two values, and the markup only knows the name. The values are in
 [`styles.css`](../src/app/styles.css) and nowhere else. The [catalog](./styleguide.md#the-catalog)
 shows them all.

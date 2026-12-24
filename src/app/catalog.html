@@ -6,6 +6,9 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <script>
+      document.documentElement.dataset.appearance = localStorage.getItem('appearance') ?? 'night';
+    </script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>

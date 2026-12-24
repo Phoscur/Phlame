@@ -50,6 +50,10 @@ const basic = {
     'app.logout': 'Logout',
     'app.logout.description':
       'Logging out will disconnect the session. Currently there is no way to reconnect it!',
+    'app.appearance': 'Appearance',
+    'app.appearance.night': 'Night',
+    'app.appearance.day': 'Day',
+    'app.appearance.system': 'System',
     'nav.home': 'Home',
     'nav.planet': 'Planet',
     'session.lost.hint':
@@ -86,6 +90,10 @@ const basic = {
     'app.logout': 'Ausloggen',
     'app.logout.description':
       'Session verlassen. Derzeit gibt es keinen Weg sich wieder zu verbinden!',
+    'app.appearance': 'Darstellung',
+    'app.appearance.night': 'Nacht',
+    'app.appearance.day': 'Tag',
+    'app.appearance.system': 'System',
     'nav.home': 'Übersicht',
     'session.lost.hint':
       'Deine Session konnte nicht geladen werden. Über Session → Logout kannst du eine neue starten.',
