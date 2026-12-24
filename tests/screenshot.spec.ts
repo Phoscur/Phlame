@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
+import { eachComponent } from './catalog';
 import { arrive, visitPlanets } from './game';
 import { openMenu } from './menu';
 
@@ -76,7 +77,9 @@ test('capture the catalog and its open modal', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
   const openModal = page.locator('app-modal[open] .modal');
   await expect(openModal).toBeVisible();
-  await page.screenshot({ path: 'screenshots/catalog.png', fullPage: true });
+  await eachComponent(page, (entry, title) =>
+    entry.screenshot({ path: `screenshots/catalog/${title}.png` }),
+  );
 
   await page.getByRole('combobox', { name: 'Component' }).selectOption({ label: 'Modal' });
   await expect(page.getByRole('heading', { name: 'Icons', exact: true })).toBeHidden();

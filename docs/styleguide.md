@@ -59,7 +59,8 @@ state draws its fixture through the same functions the game uses (`planetToJSX`,
 `stockToJSX`), never a copy of their markup. A new element in
 [`src/app/elements.ts`](../src/app/elements.ts) needs an entry there, or
 `catalog.registry.spec.ts` goes red. A new state you design gets an entry too, so the next
-restyle sees it. `tests/catalog.spec.ts` writes one screenshot per width into `screenshots/`.
+restyle sees it. `tests/catalog.spec.ts` writes one screenshot per component
+and width into `screenshots/`.
 
 ## Reference patterns
 
