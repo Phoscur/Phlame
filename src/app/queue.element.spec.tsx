@@ -1,0 +1,154 @@
+import {
+  ActionTypes,
+  Empire,
+  type Grade,
+  ResourceCollection,
+  Stock,
+  Universe,
+} from '@phlame/engine';
+import { describe, expect, it } from 'vitest';
+import type { PhlameEntity } from './engine';
+import { plannedOrders } from './engine/next-level';
+import {
+  defaultPhelopments,
+  phelopments,
+  phormulae,
+  type PhelopmentIdentifier,
+} from './engine/phelopments';
+import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './engine/resources';
+import { useTranslations } from './i18n';
+import { queueToJSX } from './queue.element';
+
+const born = 7;
+
+function planetWith(
+  amount: number,
+  orders: [PhelopmentIdentifier, Grade][],
+  built = defaultPhelopments,
+) {
+  const stock = new Stock<ResourceIdentifier>(
+    ResourceCollection.fromArray<ResourceIdentifier>([
+      new MetallicResource(amount),
+      new CrystallineResource(amount),
+    ]),
+  );
+  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+    stock,
+    phelopments: built,
+  });
+  const planet = universe.birth(universe.genesis('E-queue', ['P-queue'], born)).entities[0];
+  const empire = new Empire<ResourceIdentifier, PhelopmentIdentifier>('E-queue', [planet]);
+  orders.forEach(([phelopmentID, grade], index) =>
+    empire.enqueue(
+      ActionTypes.UPDATE,
+      { id: `order-${index}`, phelopmentID, grade },
+      [planet],
+      born,
+    ),
+  );
+  return planet;
+}
+
+function shown(planet: PhlameEntity, lang: 'en' | 'de' = 'en') {
+  const page = document.createElement('div');
+  page.innerHTML = String(queueToJSX(useTranslations(lang), planet));
+  return page;
+}
+const texts = (page: Element, selector: string) =>
+  [...page.querySelectorAll(selector)].map((e) => e.textContent.replace(/\s+/g, ' ').trim());
+
+describe('the planned orders', () => {
+  it('start and end when the engine really starts and ends them', () => {
+    const planet = planetWith(50, [
+      ['mine-metallic', 'up'],
+      ['power-solar', 'up'],
+      ['mine-metallic', 'up'],
+    ]);
+    const planned = plannedOrders(planet).map(({ id, startsIn, left }) => [
+      id,
+      born + startsIn,
+      born + left,
+    ]);
+    planet.update(born + 500);
+    const at = (id: string, event: string) =>
+      planet.echoes.find((echo) => echo.id === `${id}:${event}`)!.at;
+    expect(planned).toEqual(
+      ['order-0', 'order-1', 'order-2'].map((id) => [id, at(id, 'started'), at(id, 'completed')]),
+    );
+  });
+
+  it('lead to the level that the orders before them leave', () => {
+    const levels = plannedOrders(
+      planetWith(10_000, [
+        ['mine-metallic', 'up'],
+        ['power-solar', 'up'],
+        ['mine-metallic', 'up'],
+        ['mine-metallic', 'down'],
+      ]),
+    ).map(({ level }) => level);
+    expect(levels).toEqual([2, 2, 3, 2]);
+  });
+});
+
+describe('the build queue', () => {
+  it('shows position, building, target level and when an order starts', () => {
+    const page = shown(
+      planetWith(10_000, [
+        ['mine-metallic', 'up'],
+        ['mine-liquid', 'up'],
+      ]),
+    );
+    expect(texts(page, '.building-name')).toEqual([
+      'Metal Mine → Level 2',
+      'Liquid Synthesizer → Level 1',
+    ]);
+    expect(texts(page, '.building-order')).toEqual(['Starts now', 'Starts in40s']);
+    expect(texts(page, 'li > span:first-child')).toEqual(['1', '2']);
+  });
+
+  it('shows the progress and the time left of a started order, which has no cancel', () => {
+    const planet = planetWith(10_000, [
+      ['mine-metallic', 'up'],
+      ['power-solar', 'up'],
+    ]);
+    planet.update(born + 3);
+    const page = shown(planet, 'de');
+    expect(texts(page, '.building-order')).toEqual(['Im Bau10s', 'Beginnt in10s']);
+    const bars = [...page.querySelectorAll<HTMLElement>('.building-progress')];
+    expect(bars.map((bar) => bar.style.width)).toEqual(['75%']);
+    const cancels = [...page.querySelectorAll('.phlame-cancel-btn')];
+    expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
+    expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Stufe 2 abbrechen');
+  });
+
+  it('names a way down', () => {
+    const planet = planetWith(10_000, [['mine-metallic', 'down']]);
+    expect(texts(shown(planet), '.building-name')).toEqual(['Metal Mine ↓ Level 0']);
+    planet.update(born + 1);
+    expect(texts(shown(planet), '.building-order')[0]).toMatch(/^Downgrading/);
+  });
+
+  it('says which order lacks stock, and which only waits for it', () => {
+    const poor = shown(planetWith(10, [['mine-metallic', 'up']]));
+    expect(texts(poor, '.building-order')).toEqual(['Lacks stock50s']);
+
+    const none = [phelopments['mine-metallic'](0), phelopments['power-solar'](0)];
+    const stuck = planetWith(
+      10,
+      [
+        ['mine-metallic', 'up'],
+        ['power-solar', 'up'],
+      ],
+      none,
+    );
+    expect(texts(shown(stuck), '.building-order')).toEqual([
+      'Lacks stockno income',
+      'Waits for the order before it',
+    ]);
+  });
+
+  it('counts the orders against the limit the engine gives', () => {
+    const planet = planetWith(10_000, [['mine-metallic', 'up']]);
+    expect(texts(shown(planet), '.queue-count')).toEqual([`1 / ${planet.queueSlots}`]);
+  });
+});

@@ -171,10 +171,10 @@ export function BuildingRow(props: RowProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
   return (
-    <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-2 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-x-5">
+    <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-2 @xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] @xl:gap-x-5">
       <span
         data-type={type}
-        class="building-open row-span-2 block w-26 cursor-pointer self-start lg:row-span-1 lg:w-36"
+        class="building-open row-span-2 block w-26 cursor-pointer self-start @xl:row-span-1 @xl:w-36"
       >
         {isDrawn(type) && (
           <BuildingPicture
@@ -186,8 +186,8 @@ export function BuildingRow(props: RowProps) {
           />
         )}
       </span>
-      <div class="col-span-2 lg:col-span-1">
-        <h3 class="building-name text-base font-semibold lg:text-lg">
+      <div class="col-span-2 @xl:col-span-1">
+        <h3 class="building-name text-base font-semibold @xl:text-lg">
           <button
             type="button"
             data-type={type}

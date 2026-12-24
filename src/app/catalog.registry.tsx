@@ -12,24 +12,26 @@ import { BuildingPicture } from './building.element';
 import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
 import {
-  BubblesIcon,
-  CrystallineIcon,
-  EnergyIcon,
-  MetallicIcon,
-  MineIcon,
-  PowerPlantFusionIcon,
-  PowerPlantSolarIcon,
-  SiloIcon,
+  ChevronIcon,
+  ClockIcon,
+  CrossIcon,
+  FullStoreIcon,
+  HourglassIcon,
+  PlusIcon,
+  ResourceIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
+import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { emptyEmpire } from './engine/universe';
 import { phelopments, phormulae, type PhelopmentIdentifier } from './engine/phelopments';
 import {
   CrystallineResource,
+  EnergyTypes,
   LiquidResource,
   MetallicResource,
+  ResourceTypes,
   type ResourceIdentifier,
 } from './engine/resources';
 import type { PhlameEntity } from './engine';
@@ -144,6 +146,25 @@ const planets = {
     }),
 } satisfies Record<string, () => PhlameEntity>;
 
+const queues = {
+  'building and waiting': planets['queue building'],
+  full: () =>
+    oneTickLater(
+      withQueue(planetFixture('catalog-queue-full', [500, 200, 0], startLevels), [
+        'mine-metallic',
+        'power-solar',
+        'mine-liquid',
+        'mine-crystalline',
+        'mine-metallic',
+      ]),
+    ),
+  'no income': () =>
+    withQueue(planetFixture('catalog-queue-stuck', [0, 0, 0], levelZero), [
+      'mine-metallic',
+      'power-solar',
+    ]),
+} satisfies Record<string, () => PhlameEntity>;
+
 const stocks = {
   zero: () => planetFixture('catalog-zero', [0, 0, 0], startLevels),
   thousands: () => planetFixture('catalog-thousands', [12345, 4321, 2500], startLevels),
@@ -154,14 +175,16 @@ const stocks = {
 } satisfies Record<string, () => PhlameEntity>;
 
 const icons = {
-  metallic: () => <MetallicIcon className="h-10 w-10 text-metallic" />,
-  crystalline: () => <CrystallineIcon className="h-10 w-10 text-crystalline" />,
-  liquid: () => <BubblesIcon className="h-10 w-10 text-liquid" />,
-  energy: () => <EnergyIcon className="h-10 w-10 text-energy" />,
-  mine: () => <MineIcon className="h-10 w-10" />,
-  silo: () => <SiloIcon className="h-10 w-10" />,
-  'solar plant': () => <PowerPlantSolarIcon className="h-10 w-10 text-energy" />,
-  'fusion plant': () => <PowerPlantFusionIcon className="h-10 w-10 text-energy" />,
+  metal: () => <ResourceIcon type={ResourceTypes.Metallic} className="size-10" />,
+  crystal: () => <ResourceIcon type={ResourceTypes.Crystalline} className="size-10" />,
+  liquid: () => <ResourceIcon type={ResourceTypes.Liquid} className="size-10" />,
+  energy: () => <ResourceIcon type={EnergyTypes.Electricity} className="size-10" />,
+  'full store': () => <FullStoreIcon className="size-10 text-short" />,
+  'build time': () => <ClockIcon className="size-10" />,
+  wait: () => <HourglassIcon className="size-10 text-short" />,
+  'next level': () => <PlusIcon className="size-10" />,
+  'close, cancel': () => <CrossIcon className="size-10" />,
+  'next in line': () => <ChevronIcon className="size-10" />,
 };
 
 const Swatch = ({ mode, value }: { mode: 'night' | 'day'; value: string }) => (
@@ -220,6 +243,18 @@ export const catalog: readonly CatalogEntry[] = [
     states: Object.entries(planets).map(([name, planet]) => ({
       name,
       draw: () => <ph-planet>{planetToJSX(t, planet())}</ph-planet>,
+    })),
+  },
+  {
+    tag: 'ph-queue',
+    title: 'Queue of orders',
+    states: Object.entries(queues).map(([name, planet]) => ({
+      name,
+      draw: () => (
+        <div class="@container">
+          <ph-queue class="block">{queueToJSX(t, planet())}</ph-queue>
+        </div>
+      ),
     })),
   },
   {

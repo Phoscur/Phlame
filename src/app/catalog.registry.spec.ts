@@ -46,9 +46,9 @@ describe('catalog registry', () => {
       'level 0',
       'energy deficit',
     ]);
-    expect(html['queue building']).toMatch(/\(in \d+ ticks?\)/);
+    expect(html['queue building']).toMatch(/Starts in<.*30s/s);
     expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(1);
-    expect(html['queue waiting for resources']).toContain('(waiting for resources)');
+    expect(html['queue waiting for resources']).toMatch(/Lacks stock.*no income/s);
     expect(html['level 0']).not.toContain('data-direction="down"');
   });
 

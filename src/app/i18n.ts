@@ -93,12 +93,18 @@ const basic = {
     'resource.stock': 'Stock',
     'resource.full': 'Store full',
     'resource.perTick': 'per tick',
-    'building.queue.waiting': 'waiting for resources',
-    'building.queue.completing': 'completing',
     ...resources,
     ...resourcesSingular,
     ...buildings,
     'building.queue': 'Build queue',
+    'building.queue.builds': 'Building',
+    'building.queue.downgrades': 'Downgrading',
+    'building.queue.starts': 'Starts in',
+    'building.queue.starts.now': 'Starts now',
+    'building.queue.short': 'Lacks stock',
+    'building.queue.blocked': 'Waits for the order before it',
+    'building.queue.back': 'Previous order',
+    'building.queue.forward': 'Next order',
     'building.time': 'Build time',
     'building.wait': 'Time until the stock is enough',
     'building.wait.never': 'no income',
@@ -109,8 +115,6 @@ const basic = {
     'building.state.halted': 'halted',
     'building.level': 'Level',
     'building.level.short': 'Lv.',
-    'building.action.build': 'Build',
-    'building.action.upgrade': 'Upgrade',
     'building.action.downgrade': 'Downgrade',
     'building.action.destroy': 'Destroy',
   },
@@ -167,8 +171,6 @@ const basic = {
     'resource.stock': 'Vorrat',
     'resource.full': 'Lager voll',
     'resource.perTick': 'je Tick',
-    'building.queue.waiting': 'wartet auf Rohstoffe',
-    'building.queue.completing': 'wird fertig',
     'resource.unknown': 'Unbekannt',
     'resource.metallic': 'Metalle',
     'resource.crystalline': 'Kristalline',
@@ -184,6 +186,14 @@ const basic = {
     'building.power-solar': 'Solarkraftwerk',
     'building.power-fusion': 'Fusionskraftwerk',
     'building.queue': 'Bauliste',
+    'building.queue.builds': 'Im Bau',
+    'building.queue.downgrades': 'Im Rückbau',
+    'building.queue.starts': 'Beginnt in',
+    'building.queue.starts.now': 'Beginnt jetzt',
+    'building.queue.short': 'Rohstoffe fehlen',
+    'building.queue.blocked': 'Wartet auf den Bau davor',
+    'building.queue.back': 'Voriger Bau',
+    'building.queue.forward': 'Nächster Bau',
     'building.time': 'Bauzeit',
     'building.wait': 'Zeit, bis der Vorrat reicht',
     'building.wait.never': 'kein Zufluss',
@@ -194,8 +204,6 @@ const basic = {
     'building.state.halted': 'angehalten',
     'building.level': 'Stufe',
     'building.level.short': 'St.',
-    'building.action.build': 'Bauen',
-    'building.action.upgrade': 'Ausbauen',
     'building.action.downgrade': 'Rückbauen',
     'building.action.destroy': 'Abreißen',
   },
@@ -219,6 +227,8 @@ const composite = {
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `Upgrade ${name} to level ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
+    'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
+      `Cancel ${name}, level ${level}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Energy is short: the mines work at ${percent}%.`,
     'building.short': (_t: BasicIndex, list = '') => `Missing: ${list}`,
@@ -230,8 +240,6 @@ const composite = {
       `Destroy ${name}? It goes back to level 0.`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
       `Research ${t[building]}`,
-    'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
-      ticks === 1 ? 'in 1 tick' : `in ${ticks} ticks`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
       `${empire} (${commands === 1 ? '1 order' : `${commands} orders`}, tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
@@ -248,6 +256,8 @@ const composite = {
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `${name} auf Stufe ${level} ausbauen`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
+    'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
+      `${name}, Stufe ${level} abbrechen`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
     'building.short': (_t: BasicIndex, list = '') => `Es fehlen: ${list}`,
@@ -259,8 +269,6 @@ const composite = {
       `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
-    'building.queue.remaining': (_t: BasicIndex, ticks = 0) =>
-      ticks === 1 ? 'in 1 Tick' : `in ${ticks} Ticks`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
       `${empire} (${commands === 1 ? '1 Befehl' : `${commands} Befehle`}, Tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>

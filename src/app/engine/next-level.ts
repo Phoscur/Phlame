@@ -18,14 +18,55 @@ export interface NextLevel {
 export const buildingOrders = (planet: PhlameEntity) =>
   planet.queue
     .filter(({ action }) => action.type === ActionTypes.UPDATE)
-    .map(({ action, completeAt }) => {
+    .map(({ action, startAt, completeAt }) => {
       const { id, phelopmentID, grade } = action.consequence.payload as {
         id: string;
         phelopmentID: string;
         grade: Grade;
       };
-      return { id, type: phelopmentID, grade, completeAt };
+      return { id, type: phelopmentID, grade, startAt, completeAt };
     });
+
+export interface PlannedOrder {
+  id: string;
+  type: string;
+  grade: Grade;
+  /** the level this order leads to */
+  level: number;
+  started: boolean;
+  /** the done part of a started order, from 0 to 1 */
+  progress: number;
+  /** ticks until it starts, and until it is done; Infinity when the engine sees no end */
+  startsIn: number;
+  left: number;
+  /** its turn comes before the stock is enough */
+  lacksStock: boolean;
+}
+
+/** the build queue as the engine expects it to go, the oldest order first */
+export function plannedOrders(planet: PhlameEntity): PlannedOrder[] {
+  const now = planet.lastTick;
+  const levels = new Map<string, number>(planet.phelopments.map((p) => [p.type, p.level]));
+  let turn = now;
+  return buildingOrders(planet).map(({ id, type, grade, startAt, completeAt }) => {
+    const level = (levels.get(type) ?? 0) + (grade === 'up' ? 1 : -1);
+    levels.set(type, level);
+    const started = planet.startOf(id) !== undefined;
+    const lacksStock = !started && startAt > turn;
+    turn = completeAt;
+    return {
+      id,
+      type,
+      grade,
+      level,
+      started,
+      lacksStock,
+      progress: started ? (now - startAt) / (completeAt - startAt) : 0,
+      startsIn: started ? 0 : startAt - now,
+      left: completeAt - now,
+    };
+  });
+}
 
 /** the level a building has once every order for it is done */
 export const orderedLevel = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
