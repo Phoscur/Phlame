@@ -1,80 +1,79 @@
 import { test, expect, type Page } from '@playwright/test';
 import { arrive, own, tick, wider } from './game';
 
-const dialog = (page: Page) => page.getByRole('dialog');
-const row = (page: Page, index: number) => page.locator('.buildingList > li').nth(index);
-const nameOf = (page: Page, index: number) => row(page, index).locator('h3 button');
+const card = (page: Page, index: number) => page.locator('.buildingList > li').nth(index);
+const nameOf = (page: Page, index: number) => card(page, index).locator('h3 button');
+const fold = (page: Page) => page.locator('.building-fold');
+const button = (page: Page, name: string) => fold(page).getByRole('button', { name, exact: true });
+const levelOf = (page: Page, index: number) => card(page, index).locator('.building-level');
 
-test('the name opens the details, Escape closes them, and the focus comes back', async ({
+test('the name folds the details out below its card, and in again, and keeps the focus', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  const name = nameOf(page, 1);
+  const before = (await card(page, 1).boundingBox())!;
+  await name.focus();
+  await page.keyboard.press('Enter');
+  await expect(name).toHaveAttribute('aria-expanded', 'true');
+  await expect(name).toBeFocused();
+  const scene = (await card(page, 1).locator('.building-scene').boundingBox())!;
+  expect(scene.height).toBe(before.height);
+  expect((await fold(page).boundingBox())!.y).toBe(scene.y + scene.height);
+
+  await page.keyboard.press('Enter');
+  await expect(fold(page)).toHaveCount(0);
+  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  await expect(name).toBeFocused();
+});
+
+test('the picture folds them out too, one card at a time, and Escape folds them in', async ({
   page,
 }) => {
   await arrive(page, 1280);
-  await nameOf(page, 1).focus();
-  await page.keyboard.press('Enter');
-  await expect(dialog(page)).toHaveAccessibleName('Crystal Mine');
-  await expect(dialog(page).getByRole('button', { name: 'Close' })).toBeFocused();
+  const beside = (await card(page, 1).boundingBox())!;
+  await card(page, 0)
+    .locator('.building-picture')
+    .click({ position: { x: 40, y: 40 } });
+  await expect(card(page, 0).locator('.building-fold')).toBeVisible();
+  expect((await card(page, 1).boundingBox())!.height, 'its neighbour stays').toBe(beside.height);
+
+  await nameOf(page, 3).click();
+  await expect(fold(page)).toHaveCount(1);
+  await expect(card(page, 3).locator('.building-fold')).toBeVisible();
+
+  await button(page, 'Destroy').focus();
   await page.keyboard.press('Escape');
-  await expect(dialog(page)).toBeHidden();
-  await expect(nameOf(page, 1)).toBeFocused();
+  await expect(fold(page)).toHaveCount(0);
+  await expect(nameOf(page, 3)).toBeFocused();
 });
 
-test('the picture opens them too, and the cross and the backdrop close them', async ({ page }) => {
-  await arrive(page, 1280);
-  await row(page, 0).locator('.building-picture').click();
-  await expect(dialog(page)).toHaveAccessibleName('Metal Mine');
-  await dialog(page).getByRole('button', { name: 'Close' }).click();
-  await expect(dialog(page)).toBeHidden();
-  await expect(nameOf(page, 0)).toBeFocused();
-
-  await row(page, 3).locator('.building-picture').click();
-  await expect(dialog(page)).toHaveAccessibleName('Solar Plant');
-  await dialog(page).getByRole('heading').click();
-  await expect(dialog(page)).toBeVisible();
-  await page.mouse.click(5, 400);
-  await expect(dialog(page)).toBeHidden();
-});
-
-test('Tab does not reach the page behind', async ({ page }) => {
-  await arrive(page, 1280);
-  await nameOf(page, 0).click();
-  await expect(dialog(page)).toBeVisible();
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Tab');
-    const behind = await page.evaluate(
-      () => document.activeElement !== document.body && !document.activeElement?.closest('dialog'),
-    );
-    expect(behind).toBe(false);
-  }
-});
-
-test('the details stay open and current while ticks pass', async ({ page }) => {
+test('the fold stays open and current while ticks pass', async ({ page }) => {
   await arrive(page, 1280);
   await own(page, 0);
   await nameOf(page, 0).click();
-  const missing = dialog(page).locator('.building-missing');
+  const missing = fold(page).locator('.building-missing');
+  const next = fold(page).locator('.building-scaling tbody tr').nth(1);
   await expect(missing).toContainText('Missing: 135 metal, 33 crystal');
-  const order = dialog(page).getByRole('button', { name: 'Queue level 2' });
-  await order.focus();
+  await expect(next).toContainText(/^2/);
+  await button(page, 'Destroy').focus();
   await page.clock.fastForward(tick);
   await expect(missing).toContainText('Missing: 105 metal, 13 crystal');
-  await expect(order).toBeFocused();
+  await expect(button(page, 'Destroy')).toBeFocused();
   await page.clock.fastForward(4 * tick);
   await expect(missing).toHaveCount(0);
 
-  await order.click();
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 1 → 2');
-  await expect(dialog(page).getByRole('button', { name: 'Queue level 3' })).toBeFocused();
+  await card(page, 0).getByRole('button', { name: 'Upgrade' }).click();
+  await expect(levelOf(page, 0)).toHaveText('Level 1 → 2');
+  await expect(next).toContainText(/^3/);
   await page.clock.fastForward(8 * tick);
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 2');
-  await expect(dialog(page).getByRole('img')).toHaveAccessibleName(/^Metal Mine, level 2/);
+  await expect(levelOf(page, 0)).toHaveText('Level 2');
 });
 
 test('a building is destroyed only by a second, deliberate step', async ({ page }) => {
   await arrive(page, 390);
   await nameOf(page, 1).click();
-  const ask = dialog(page).getByRole('button', { name: 'Destroy', exact: true });
-  const confirm = dialog(page).getByRole('button', { name: 'Destroy now' });
-  const keep = dialog(page).getByRole('button', { name: 'Keep it' });
+  const [ask, confirm, keep] = ['Destroy', 'Destroy now', 'Keep it'].map((n) => button(page, n));
   await expect(confirm).toBeHidden();
 
   await ask.click();
@@ -89,66 +88,17 @@ test('a building is destroyed only by a second, deliberate step', async ({ page 
   await ask.click();
   await page.keyboard.press('Escape');
   await nameOf(page, 1).click();
+  await expect(ask).toBeVisible();
   await expect(confirm).toBeHidden();
   await expect(page.locator('.buildingQueue li')).toHaveCount(0);
 
   await ask.click();
   await confirm.click();
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 1 → 0');
-  await expect(dialog(page).getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(levelOf(page, 1)).toHaveText('Level 1 → 0');
+  await expect(nameOf(page, 1)).toBeFocused();
   await page.clock.fastForward(20 * tick);
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 0');
-  await page.keyboard.press('Escape');
-  await expect(row(page, 1)).toContainText('Level 0');
+  await expect(levelOf(page, 1)).toHaveText('Level 0');
   await expect(page.getByRole('img', { name: 'Crystal Mine, not built' })).toBeVisible();
-});
-
-test('a higher level goes down in one step', async ({ page }) => {
-  await arrive(page, 1280);
-  await row(page, 0).locator('.phlame-grade-btn').click();
-  await nameOf(page, 0).click();
-  await dialog(page).getByRole('button', { name: 'Downgrade' }).click();
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 1');
-  await expect(page.locator('.buildingQueue li')).toHaveCount(2);
-});
-
-for (const width of [390, 320]) {
-  test(`the details fit ${width} px in German, with everything they can say`, async ({ page }) => {
-    await arrive(page, width, 'de');
-    await own(page, 0);
-    await nameOf(page, 2).click();
-    await page.keyboard.press('Escape');
-    await nameOf(page, 0).click();
-    await dialog(page).getByRole('button', { name: 'Abreißen', exact: true }).click();
-    await expect(dialog(page).getByRole('button', { name: 'Jetzt abreißen' })).toBeVisible();
-    await dialog(page).evaluate((d) => d.scrollTo(0, d.scrollHeight));
-    await expect(dialog(page).getByRole('button', { name: 'Schließen' })).toBeInViewport({
-      ratio: 1,
-    });
-    const box = (await dialog(page).boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(box.height).toBeLessThanOrEqual(844);
-    expect(await dialog(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
-    expect(await wider(page)).toBe(0);
-  });
-}
-
-test('the page behind is dimmed by a neutral dark, by night and by day', async ({ page }) => {
-  await arrive(page, 1280);
-  await nameOf(page, 0).click();
-  for (const appearance of ['night', 'day']) {
-    const [red, green, blue] = await dialog(page).evaluate((d, appearance) => {
-      document.documentElement.dataset.appearance = appearance;
-      const colour = getComputedStyle(d, '::backdrop').backgroundColor;
-      const context = document.createElement('canvas').getContext('2d')!;
-      context.fillStyle = colour;
-      context.fillRect(0, 0, 1, 1);
-      return [...context.getImageData(0, 0, 1, 1).data];
-    }, appearance);
-    expect([green, blue]).toEqual([red, red]);
-    expect(red).toBeLessThan(40);
-  }
 });
 
 test('two quick clicks on the last step destroy once, and the energy stays a number', async ({
@@ -156,16 +106,14 @@ test('two quick clicks on the last step destroy once, and the energy stays a num
 }) => {
   await arrive(page, 1280);
   await nameOf(page, 1).click();
-  await dialog(page).getByRole('button', { name: 'Destroy', exact: true }).click();
-  await dialog(page)
-    .getByRole('button', { name: 'Destroy now' })
-    .evaluate((button: HTMLElement) => {
-      button.click();
-      button.click();
-    });
+  await button(page, 'Destroy').click();
+  await button(page, 'Destroy now').evaluate((confirm: HTMLElement) => {
+    confirm.click();
+    confirm.click();
+  });
   await expect(page.locator('.buildingQueue li')).toHaveCount(1);
   await page.clock.fastForward(20 * tick);
-  await expect(dialog(page).locator('.building-details-level')).toHaveText('Level 0');
+  await expect(levelOf(page, 1)).toHaveText('Level 0');
   await expect(page.locator('.energy-balance')).toHaveText(/^\+?\d+$/);
 });
 
@@ -173,10 +121,43 @@ test('the last downgrade turns into Destroy, and the focus does not stay on it',
   page,
 }) => {
   await arrive(page, 1280);
-  await row(page, 0).locator('.phlame-grade-btn').click();
+  await card(page, 0).locator('.phlame-grade-btn').click();
   await nameOf(page, 0).click();
-  await dialog(page).getByRole('button', { name: 'Downgrade' }).focus();
+  await button(page, 'Downgrade').focus();
   await page.keyboard.press('Enter');
-  await expect(dialog(page).getByRole('button', { name: 'Destroy', exact: true })).toBeVisible();
-  await expect(dialog(page).getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(button(page, 'Destroy')).toBeVisible();
+  await expect(nameOf(page, 0)).toBeFocused();
+  await expect(levelOf(page, 0)).toHaveText('Level 1');
+  await expect(page.locator('.buildingQueue li')).toHaveCount(2);
+});
+
+for (const width of [390, 320]) {
+  test(`the fold fits ${width} px in German, with everything it can say`, async ({ page }) => {
+    await arrive(page, width, 'de');
+    await own(page, 0);
+    await nameOf(page, 0).click();
+    const ask = button(page, 'Abreißen');
+    const target = (await ask.boundingBox())!;
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+    await ask.click();
+    await expect(button(page, 'Jetzt abreißen')).toBeVisible();
+    const spills = await fold(page).evaluate((all) =>
+      [all, ...all.querySelectorAll('*')]
+        .filter((part) => part.scrollWidth > part.clientWidth && part.clientWidth > 1)
+        .map((part) => part.className),
+    );
+    expect(spills).toEqual([]);
+    expect(await wider(page)).toBe(0);
+  });
+}
+
+test('the way down is a symbol on a phone, and a symbol with its word in a wide place', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  await nameOf(page, 0).click();
+  const word = button(page, 'Destroy').locator('span');
+  expect((await word.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 844 });
+  expect((await word.boundingBox())!.width).toBeGreaterThan(40);
 });

@@ -18,17 +18,19 @@ import {
   type BuildingState,
   type DrawnBuilding,
 } from './building.drawings';
-import { Details } from './building.details';
-import { BuildingPicture } from './building.element';
+import { BuildingFold } from './building.details';
+import { BuildingCard, BuildingPicture } from './building.element';
 import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
 import {
   ChevronIcon,
   ClockIcon,
   CrossIcon,
+  DestroyIcon,
   FullStoreIcon,
   HourglassIcon,
-  PlusIcon,
+  LevelDownIcon,
+  LevelUpIcon,
   ResourceIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
@@ -277,8 +279,10 @@ const icons = {
   energy: () => <ResourceIcon type={EnergyTypes.Electricity} className="size-10" />,
   'full store': () => <FullStoreIcon className="size-10 text-short" />,
   'build time': () => <ClockIcon className="size-10" />,
-  wait: () => <HourglassIcon className="size-10 text-short" />,
-  'next level': () => <PlusIcon className="size-10" />,
+  'until it is done': () => <HourglassIcon className="size-10 text-short" />,
+  'next level': () => <LevelUpIcon className="size-10" />,
+  downgrade: () => <LevelDownIcon className="size-10" />,
+  destroy: () => <DestroyIcon className="size-10" />,
   'close, cancel': () => <CrossIcon className="size-10" />,
   'next in line': () => <ChevronIcon className="size-10" />,
 };
@@ -459,7 +463,7 @@ export const catalog: readonly CatalogEntry[] = [
     ]),
   },
   {
-    title: 'Building details',
+    title: 'Unfolded building card',
     states: [
       { name: 'affordable', type: 'mine-metallic', planet: freshPlanet },
       { name: 'stock too small', type: 'mine-crystalline', planet: stocks.zero },
@@ -467,11 +471,16 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
     ].map(({ name, type, planet }) => ({
       name,
-      draw: () => (
-        <div class="max-w-3xl">
-          <Details t={t} planet={planet()} type={type as PhelopmentIdentifier} />
-        </div>
-      ),
+      draw: () => {
+        const id = type as PhelopmentIdentifier;
+        const card = { t, planet: planet(), type: id };
+        const { level } = card.planet.phelopments.find((phelopment) => phelopment.type === id)!;
+        return (
+          <ul class="buildingList @container max-w-lg">
+            <BuildingCard {...card} level={level} fold={<BuildingFold {...card} />} />
+          </ul>
+        );
+      },
     })),
   },
   {

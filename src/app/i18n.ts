@@ -45,7 +45,6 @@ const basic = {
   en: {
     'number.locale': 'en-US',
     'app.confirm': 'Confirm',
-    'app.close': 'Close',
     'building.about.mine-metallic':
       'Digs for the metal that every building is made of. The deeper it goes, the more energy it needs.',
     'building.about.mine-crystalline':
@@ -59,7 +58,6 @@ const basic = {
     'building.short.never': 'At the present rates it never gets there.',
     'building.destroy.confirm': 'Destroy now',
     'building.destroy.keep': 'Keep it',
-    'building.queue.full': 'The build queue is full.',
     'building.queue.full.short': 'Queue full',
     'building.short.ahead': 'The orders before it leave too little stock.',
     'app.cancel': 'Cancel',
@@ -115,7 +113,8 @@ const basic = {
     'building.queue.short': 'Lacks stock',
     'building.queue.blocked': 'Waits for the order before it',
     'building.time': 'Build time',
-    'building.wait': 'Could start in',
+    'building.per.tick': '/tick',
+    'building.done': 'Done in',
     'building.wait.never': 'no income',
     'building.state.unbuilt': 'not built',
     'building.state.planned': 'marked-out site',
@@ -124,27 +123,24 @@ const basic = {
     'building.state.building': 'under construction',
     'building.state.halted': 'halted',
     'building.level': 'Level',
-    'building.level.short': 'Lv.',
     'building.action.downgrade': 'Downgrade',
     'building.action.destroy': 'Destroy',
   },
   de: {
     'number.locale': 'de-DE',
     'app.confirm': 'Bestätigen',
-    'app.close': 'Schließen',
     'building.about.mine-metallic':
       'Fördert das Metall, aus dem jedes Gebäude besteht. Je tiefer sie reicht, desto mehr Energie braucht sie.',
     'building.about.mine-crystalline':
       'Bricht Kristall aus dem Fels. Je tiefer sie reicht, desto mehr Energie braucht sie.',
     'building.about.mine-liquid':
-      'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
+      'Holt Gas aus dem Planeten und bereitet es auf. Ein höheres Level braucht mehr Energie.',
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.energy.demand': 'Energiebedarf',
     'building.energy.supply': 'Energieertrag',
     'building.short.never': 'Bei gleicher Produktion reicht es nie.',
     'building.destroy.confirm': 'Jetzt abreißen',
     'building.destroy.keep': 'Behalten',
-    'building.queue.full': 'Die Bauliste ist voll.',
     'building.queue.full.short': 'Liste voll',
     'building.short.ahead': 'Die Aufträge davor lassen zu wenig Vorrat übrig.',
     'app.cancel': 'Abbrechen',
@@ -214,7 +210,8 @@ const basic = {
     'building.queue.short': 'Rohstoffe fehlen',
     'building.queue.blocked': 'Wartet auf den Bau davor',
     'building.time': 'Bauzeit',
-    'building.wait': 'Könnte beginnen in',
+    'building.per.tick': '/Tick',
+    'building.done': 'Fertig in',
     'building.wait.never': 'kein Zufluss',
     'building.state.unbuilt': 'nicht gebaut',
     'building.state.planned': 'abgesteckter Bauplatz',
@@ -222,9 +219,8 @@ const basic = {
     'building.state.idle': 'ruht',
     'building.state.building': 'im Bau',
     'building.state.halted': 'angehalten',
-    'building.level': 'Stufe',
-    'building.level.short': 'St.',
-    'building.action.downgrade': 'Rückbauen',
+    'building.level': 'Level',
+    'building.action.downgrade': 'Zurückbauen',
     'building.action.destroy': 'Abreißen',
   },
 } as const;
@@ -247,6 +243,7 @@ const composite = {
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `Upgrade ${name} to level ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
+    'building.cost': (_t: BasicIndex, resource = '') => `Cost in ${resource.toLowerCase()}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `Cancel ${name}, level ${level}`,
     'building.queue.count': (_t: BasicIndex, orders = 0, slots = 0) => `${orders} of ${slots}`,
@@ -259,7 +256,6 @@ const composite = {
     'building.short': (_t: BasicIndex, list = '') => `Missing: ${list}`,
     'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
       `${amount} ${resource.toLowerCase()}`,
-    'building.order': (_t: BasicIndex, level = 0) => `Queue level ${level}`,
     'building.destroy.ask': (_t: BasicIndex, name = '') =>
       `Destroy ${name}? It goes back to level 0.`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
@@ -275,26 +271,26 @@ const composite = {
   },
   de: {
     'building.picture': (_t: BasicIndex, name = '', level = 0, state = '') =>
-      `${name}, Stufe ${level}, ${state}`,
-    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Stufe ${level}`,
+      `${name}, Level ${level}, ${state}`,
+    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Level ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
-      `${name} auf Stufe ${level} ausbauen`,
+      `${name} auf Level ${level} ausbauen`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
+    'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
-      `${name}, Stufe ${level} abbrechen`,
+      `${name}, Level ${level} abbrechen`,
     'building.queue.count': (_t: BasicIndex, orders = 0, slots = 0) => `${orders} von ${slots}`,
-    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Stufe ${level}`,
+    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Level ${level}`,
     'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
-      `${name} zurück auf Stufe ${level}`,
+      `${name} zurück auf Level ${level}`,
     'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
     'building.short': (_t: BasicIndex, list = '') => `Es fehlen: ${list}`,
     'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
       `${amount} ${resource}`,
-    'building.order': (_t: BasicIndex, level = 0) => `Stufe ${level} einreihen`,
     'building.destroy.ask': (_t: BasicIndex, name = '') =>
-      `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
+      `${name} abreißen? Das Gebäude fällt auf Level 0 zurück.`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
