@@ -775,3 +775,18 @@
   color: var(--color-ink);
   background: color-mix(in srgb, var(--color-panel) var(--calm), transparent);
 }
+/* The name of a building stands on its picture, whatever that shows: an outline of `panel` carries it. */
+.building-name {
+  --out: 1.5px;
+  text-shadow:
+    var(--out) 0 var(--color-panel),
+    calc(var(--out) * -1) 0 var(--color-panel),
+    0 var(--out) var(--color-panel),
+    0 calc(var(--out) * -1) var(--color-panel),
+    1px 1px var(--color-panel),
+    -1px 1px var(--color-panel),
+    1px -1px var(--color-panel),
+    -1px -1px var(--color-panel),
+    0 0 6px var(--color-panel),
+    0 0 6px var(--color-panel);
+}

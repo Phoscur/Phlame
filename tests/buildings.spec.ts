@@ -46,19 +46,19 @@ const spilling = (page: Page) =>
     all
       .filter((row) => {
         const boxOf = (part: string) => row.querySelector(part)!.getBoundingClientRect();
-        const [scene, plate, price, button] = [
+        const [scene, name, level, price, button] = [
           '.building-scene',
-          '.building-plate',
+          'h3 button',
+          '.building-level',
           '.building-price',
           '.phlame-grade-btn',
         ].map(boxOf);
-        const texts = [...row.querySelectorAll('h3 button, .building-level')];
         return (
-          plate.right > button.left ||
-          price.bottom > Math.min(plate.top, button.top) ||
+          name.right > button.left ||
+          level.right > price.left ||
+          price.bottom > button.top ||
           price.right > scene.right ||
-          button.right > scene.right ||
-          texts.some((part) => part.getBoundingClientRect().right > plate.right)
+          button.right > scene.right
         );
       })
       .map((row) => row.textContent),
@@ -128,6 +128,10 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
 
 test('the plates and the buttons of all cards have one size', async ({ page }) => {
   await arrive(page, 1280, 'de');
+  const heights = (part: string) =>
+    rows(page)
+      .locator(part)
+      .evaluateAll((all) => [...new Set(all.map((one) => one.getBoundingClientRect().height))]);
   const sizes = (part: string) =>
     rows(page)
       .locator(part)
@@ -137,7 +141,8 @@ test('the plates and the buttons of all cards have one size', async ({ page }) =
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await sizes('.phlame-grade-btn')).toEqual(['144 x 56']);
-    expect(await sizes('.building-plate')).toEqual(['196 x 56']);
+    expect(await sizes('.building-level')).toHaveLength(1);
+    expect(await heights('h3 button')).toEqual([24]);
     expect(await sizes('.building-price')).toHaveLength(1);
   }
 });
@@ -147,7 +152,7 @@ test('a card stands on light plates by day', async ({ page }) => {
   await arrive(page, 390);
   const metal = rowOf(page, 'Metal Mine');
   const panel = 'rgb(255, 254, 246)';
-  for (const plate of ['.building-plate', '.building-price', '.phlame-grade-btn'])
+  for (const plate of ['.building-level', '.building-price', '.phlame-grade-btn'])
     await expect(metal.locator(plate)).toHaveCSS('background-color', panel);
   await expect(metal.locator('.building-name')).toHaveCSS('color', 'rgb(25, 47, 55)');
 });

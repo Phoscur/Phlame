@@ -543,7 +543,7 @@ const metalMine: Draw = (level, state) => {
 
 const crystalFrame: Frame = { y: -20.6, scaleY: 0.58 };
 const crystalLand = landscape({
-  moon: [211, 28, 14],
+  moon: [209, 48, 14],
   far: 'M0 92L38 58L62 74L116 26L150 72L196 50L232 80L286 44L330 82L392 60L440 80L516 52L556 72L618 28L654 70L700 46L744 78',
   folds:
     'M116 26l-20 34m20-34l-6 40m6-40l20 30M618 28l-18 32m18-32l-4 40m4-40l22 28M286 44l-14 24m14-24l10 26M38 58l-14 22m14-22l4 20M700 46l-10 22m10-22l14 20',
@@ -903,7 +903,7 @@ const crystalMine: Draw = (level, state) => {
 
 const liquidFrame: Frame = { y: -8, scaleY: 0.56 };
 const liquidLand = landscape({
-  moon: [236, 33, 16],
+  moon: [231, 50, 15],
   far: 'M0 82Q60 50 132 68T268 60T404 64T540 52T660 62T744 48',
   folds: 'M96 60q18 4 30 14M300 56q-22 6-30 16M536 53q20 4 30 16M700 54q-16 4-24 14',
   near: 'M0 98Q100 80 210 92T400 86T580 94T744 84',

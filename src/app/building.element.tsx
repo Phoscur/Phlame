@@ -218,24 +218,22 @@ export function BuildingCard({ fold, ...props }: CardProps) {
             />
           )}
         </span>
-        <div class="flex items-stretch gap-2 p-2">
-          <div class="building-plate flex min-w-0 grow flex-col justify-center rounded border border-rule bg-panel px-2">
-            <h3 class="building-name max-w-full font-display leading-6 max-narrow:text-sm">
-              <button
-                type="button"
-                data-type={type}
-                aria-expanded={fold ? 'true' : 'false'}
-                aria-controls={fold ? foldId(planet, type) : undefined}
-                class="building-open max-w-full rounded text-left hover:underline"
-              >
-                {nameOfBuilding(t, type)}
-              </button>
-            </h3>{' '}
-            <p class="building-level font-mono text-sm leading-[1.125rem] text-muted">
-              {t('building.level')} {level}
-              {ordered !== level && ` → ${ordered}`}
-            </p>
-          </div>
+        <div class="flex items-end justify-between gap-2 p-2">
+          <h3 class="building-name min-w-0 font-display text-lg leading-6 max-narrow:text-sm">
+            <button
+              type="button"
+              data-type={type}
+              aria-expanded={fold ? 'true' : 'false'}
+              aria-controls={fold ? foldId(planet, type) : undefined}
+              class="building-open max-w-full rounded text-left hover:underline"
+            >
+              {nameOfBuilding(t, type)}
+            </button>
+          </h3>{' '}
+          <p class="building-level absolute left-2 top-2 rounded border border-rule bg-panel px-2 py-0.5 font-mono text-sm leading-[1.125rem]">
+            {t('building.level')} {level}
+            {ordered !== level && ` → ${ordered}`}
+          </p>
           <NextPrice {...props} />
           <NextLevelButton {...props} />
         </div>

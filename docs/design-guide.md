@@ -126,20 +126,21 @@ A tick redraws only what is different, so it takes away neither the focus nor an
 
 ## Building cards and scenes
 
-A card is a scene with three plates on it: the name with its level, the price, and the button of the
+A card is a scene with its name on it and three plates: the level, the price, and the button of the
 next level. The button says which level that is and how long it takes to build. If an order given now
 would not start at once, the time until it would stands with the price. The engine plays the whole
 queue for that, so stock that the orders ahead will take does not count.
 
 - A card is 196 px high and has no frame. Two stand in a row where the list has 720 px or more, one
   where it has less. Both look the same.
-- The name with the level below it and the button share the lower edge. They are 56 px high on every
-  card, the button is 144 px wide, and the name takes the rest. The price stands at the top right, one
-  resource below the other.
+- The level stands at the top left and the price at the top right, one resource below the other. The
+  button stands at the bottom right, 144 by 56 px on every card.
+- The name stands at the bottom left in one line and without a plate, so that the ground shows behind
+  it. An outline of `panel` around its letters keeps it readable on whatever the scene holds.
 - A plate is `panel` with an outline: `rule` around text, `edge` around the button. It is opaque, so
   its text needs no more than the [allowed pairs](#allowed-pairs), by night and by day. The rest of
   the scene stays clear.
-- A name is 16 px high, and 14 px where the list has less than 360 px.
+- A name is 18 px high, and 14 px where the list has less than 360 px.
 - One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
   stands in the 324 px in the middle, which every phone shows.
 - A scene is land and building. Each building has its own land, with the moon in a place that no part
