@@ -96,12 +96,17 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
 }
 
 const upgradeFrom = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
-  economyOf(planet, [phelopments[type](level)]).estimate(type, 'up')!;
+  economyOf(planet, [phelopments[type](level)]).estimate(type, 'up');
 
-/** what the next free level of a building takes, counted from the orders that already wait */
-export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): NextLevel {
+/**
+ * What the next free level of a building takes, counted from the orders that already wait.
+ * @returns undefined when they lead to its highest level
+ */
+export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): NextLevel | undefined {
   const ordered = orderedLevel(planet, type);
-  const { cost, duration } = upgradeFrom(planet, type, ordered);
+  const upgrade = upgradeFrom(planet, type, ordered);
+  if (!upgrade) return undefined;
+  const { cost, duration } = upgrade;
   const { stock } = economyOf(planet, planet.phelopments);
   const missing = stock.getUnfetchable(cost).asArray.map(({ type, amount }) => ({
     type,
@@ -142,7 +147,7 @@ export interface LevelRow {
   rates: ReturnType<typeof rates>;
 }
 
-/** the level that stands, and the ones that the next `ahead` orders would lead to */
+/** the level that stands, and the ones that the next `ahead` orders could lead to */
 export function scaling(
   planet: PhlameEntity,
   type: PhelopmentIdentifier,
@@ -150,10 +155,11 @@ export function scaling(
 ): LevelRow[] {
   const built = planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0;
   const ordered = orderedLevel(planet, type);
-  const next = Array.from({ length: ahead }, (_, i) => {
-    const level = ordered + 1 + i;
-    const { cost, duration } = upgradeFrom(planet, type, level - 1);
-    return { level, cost, duration, rates: rates(planet, type, level) };
+  const next = Array.from({ length: ahead }, (_, i) => ordered + 1 + i).flatMap((level) => {
+    const upgrade = upgradeFrom(planet, type, level - 1);
+    if (!upgrade) return [];
+    const { cost, duration } = upgrade;
+    return [{ level, cost, duration, rates: rates(planet, type, level) }];
   });
   return [{ level: built, rates: rates(planet, type, built) }, ...next];
 }

@@ -184,8 +184,14 @@ export class Sandbox {
   list(planetID?: string): PhelopmentRow[] {
     const planet = this.planet(planetID);
     return planet.phelopments.map(({ type, level, speed }) => {
-      const { cost, duration } = this.estimate(planet, type, 'up');
-      return { type, level, speed, upgradeCost: cost.prettyAmount, upgradeTime: duration };
+      const upgrade = planet.estimate(type, 'up');
+      return {
+        type,
+        level,
+        speed,
+        upgradeCost: upgrade?.cost.prettyAmount ?? 'none, highest level',
+        upgradeTime: upgrade?.duration ?? 0,
+      };
     });
   }
 
@@ -195,6 +201,9 @@ export class Sandbox {
     direction: Grade,
   ): Estimate<ResourceIdentifier> {
     const estimate = planet.estimate(type, direction);
+    if (!estimate && planet.phelopments.some((p) => p.type === type)) {
+      throw new Error(`${type} is at its highest level, ${planet.highestLevel(type)}`);
+    }
     if (!estimate) {
       const have = planet.phelopments.map((p) => p.type).join(', ');
       throw new Error(`Unknown phelopment: ${type} (have: ${have})`);

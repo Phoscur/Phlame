@@ -12,6 +12,8 @@ export interface PhelopmentRequirementJSON {
   costs: ResourceJSON<ResourceIdentifier>[];
   costFactor: number;
   dependencies: Dependency<RequirementTypes>[];
+  /** left out when there is no highest level */
+  highestLevel?: number;
 }
 
 /**
@@ -28,6 +30,8 @@ export class PhelopmentRequirement<
     readonly costs: ResourceCollection<ResourceType>,
     readonly costFactor: number,
     readonly dependencies: Dependency<RequirementType>[],
+    /** no upgrade leads beyond it; raising it keeps every save (ADR 0024) */
+    readonly highestLevel = Infinity,
   ) {}
 
   matches(type: RequirementType): boolean {
@@ -62,12 +66,13 @@ export class PhelopmentRequirement<
   }
 
   toJSON(): PhelopmentRequirementJSON {
-    const { type, costFactor, dependencies } = this;
+    const { type, costFactor, dependencies, highestLevel } = this;
     return {
       type,
       costs: this.costs.toJSON(),
       costFactor,
       dependencies,
+      ...(highestLevel === Infinity ? {} : { highestLevel }),
     };
   }
 }

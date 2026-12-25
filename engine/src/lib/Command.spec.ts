@@ -1,6 +1,7 @@
 import { ActionTypes } from './Action';
-import { defaultPhelopments, phormulae, stock, type Resources } from './examples';
+import { defaultPhelopments, phormulae, requirements, stock, type Resources } from './examples';
 import {
+  HighestLevelReached,
   NotCancellable,
   NothingToDowngrade,
   type Command,
@@ -9,6 +10,7 @@ import {
   TickObserved,
 } from './Command';
 import type { PhelopmentIdentifier } from './Phelopment';
+import { PhelopmentRequirement } from './PhelopmentRequirement';
 import { Universe } from './Universe';
 
 const universe = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
@@ -128,6 +130,77 @@ describe('commanding an empire', () => {
     );
     empire.command('P1', cancel('back'), BIRTH);
     expect(empire.command('P1', cancel('up'), BIRTH).type).toBe(ActionTypes.CANCEL);
+  });
+
+  describe('up to the highest level', () => {
+    const limitedTo = (highest: number) => {
+      const { costs, costFactor, dependencies } = requirements[2]!;
+      const limited = new PhelopmentRequirement(2, costs, costFactor, dependencies, highest);
+      return new Universe<Resources, PhelopmentIdentifier>(
+        phormulae.withRequirements({ ...requirements, 2: limited }),
+        { stock, phelopments: defaultPhelopments },
+      );
+    };
+    const HIGHEST = 2;
+    const rules = limitedTo(HIGHEST);
+    const start = () => rules.birth(rules.genesis('E', ['P1'], BIRTH));
+
+    it('refuses an upgrade beyond it, counted from the orders that wait', () => {
+      const empire = start();
+      expect(levelOf(empire)).toBe(HIGHEST - 1);
+      empire.command('P1', upgrade('last'), BIRTH);
+
+      const refusal = refusalOf(() => empire.command('P1', upgrade('beyond'), BIRTH));
+      expect(refusal).toBeInstanceOf(HighestLevelReached);
+      expect(refusal).toBeInstanceOf(CommandRefused);
+      expect(empire.log).toHaveLength(1);
+
+      empire.command('P1', downgrade('down'), BIRTH);
+      expect(empire.command('P1', upgrade('again'), BIRTH).payload).toMatchObject({ id: 'again' });
+    });
+
+    it('refuses to cancel a downgrade that a later upgrade counts on', () => {
+      const empire = start();
+      empire.command('P1', upgrade('last'), BIRTH);
+      empire.command('P1', downgrade('down'), BIRTH);
+      expect(empire.entity('P1').isNeeded('down')).toBe(false);
+      empire.command('P1', upgrade('again'), BIRTH);
+
+      expect(empire.entity('P1').isNeeded('down')).toBe(true);
+      const refusal = refusalOf(() => empire.command('P1', cancel('down'), BIRTH));
+      expect(refusal).toBeInstanceOf(NotCancellable);
+    });
+
+    it('has no estimate there, and voids an upgrade that a log holds all the same', () => {
+      const empire = start();
+      const planet = empire.entity('P1');
+      for (const id of ['last', 'beyond']) {
+        empire.enqueue(ActionTypes.UPDATE, upgrade(id).payload, [planet], BIRTH);
+      }
+      empire.update(BIRTH + 500);
+
+      expect(levelOf(empire)).toBe(HIGHEST);
+      expect(planet.estimate(2, 'up')).toBeUndefined();
+      expect(planet.forecast(2, 'up')).toBeUndefined();
+      expect(planet.estimate(2, 'down')).toBeDefined();
+      expect(planet.echoes.at(-1)!.payload).toMatchObject({ action: 'beyond', event: 'voided' });
+    });
+
+    it('keeps a save when the limit rises, and refuses one that is beyond a lower limit', () => {
+      const genesis = rules.genesis('E', ['P1'], BIRTH);
+      const empire = rules.birth(genesis);
+      empire.command('P1', upgrade('last'), BIRTH);
+      empire.update(BIRTH + 500);
+      expect(levelOf(empire)).toBe(HIGHEST);
+      const text = JSON.stringify(rules.save(genesis, { timewarp: false }, empire));
+      const save = JSON.parse(text) as ReturnType<typeof rules.save>;
+
+      const raised = limitedTo(HIGHEST + 5);
+      const moved = raised.adopt(save)!;
+      expect(JSON.stringify(moved.empire)).toBe(JSON.stringify(save.empire));
+      expect(raised.owns(moved)).toBe(true);
+      expect(limitedTo(HIGHEST - 1).adopt(save)).toBeUndefined();
+    });
   });
 
   it('still replays a log that went below level 0 before that was refused', () => {

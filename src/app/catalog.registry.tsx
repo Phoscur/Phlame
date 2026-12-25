@@ -172,6 +172,13 @@ const planets = {
   'queue waiting for resources': () =>
     withQueue(planetFixture('catalog-waiting', [0, 0, 0], levelZero), ['mine-metallic']),
   'level 0': () => planetFixture('catalog-level-0', [10000, 10000, 10000], levelZero),
+  'highest level': () =>
+    planetFixture('catalog-highest', [10000, 10000, 10000], {
+      'mine-metallic': 40,
+      'mine-crystalline': 35,
+      'mine-liquid': 35,
+      'power-solar': 40,
+    }),
   'energy deficit': () =>
     planetFixture('catalog-deficit', [10000, 10000, 10000], {
       'mine-metallic': 4,
@@ -469,6 +476,7 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'stock too small', type: 'mine-crystalline', planet: stocks.zero },
       { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
+      { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
     ].map(({ name, type, planet }) => ({
       name,
       draw: () => {

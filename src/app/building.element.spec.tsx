@@ -11,7 +11,12 @@ import {
 import { BuildingPicture, buildingState, duration } from './building.element';
 import type { PhlameEntity } from './engine';
 import { nextLevel } from './engine/next-level';
-import { defaultPhelopments, phormulae, type PhelopmentIdentifier } from './engine/phelopments';
+import {
+  defaultPhelopments,
+  phelopments,
+  phormulae,
+  type PhelopmentIdentifier,
+} from './engine/phelopments';
 import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './engine/resources';
 import { emptyEmpire } from './engine/universe';
 import { useTranslations } from './i18n';
@@ -19,13 +24,13 @@ import { planetToJSX } from './planet.element';
 
 const born = 7;
 const fresh = () => emptyEmpire('E-row', 'P-row', born).entities[0];
-function poor(amount = 1) {
+function poor(amount = 1, built = defaultPhelopments) {
   const stock = new Stock<ResourceIdentifier>(
     ResourceCollection.fromArray([new MetallicResource(amount), new CrystallineResource(amount)]),
   );
   const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
     stock,
-    phelopments: defaultPhelopments,
+    phelopments: built,
   });
   return universe.birth(universe.genesis('E-row', ['P-row'], born)).entities[0];
 }
@@ -259,7 +264,7 @@ describe('a building card', () => {
     expect(done(fresh()).textContent).toBe('40s');
     expect(done(fresh()).classList).not.toContain('text-short');
 
-    const { startsIn, duration: build } = nextLevel(poor(), 'mine-metallic');
+    const { startsIn, duration: build } = nextLevel(poor(), 'mine-metallic')!;
     expect(startsIn).toBeGreaterThan(0);
     const time = duration((startsIn + build) * 10);
     expect(done(poor()).textContent).toBe(time);
@@ -273,7 +278,7 @@ describe('a building card', () => {
 
   it('counts the stock that the orders ahead will take, and the fold says why', () => {
     const planet = order(poor(205), 'mine-metallic', 'up');
-    const { cost } = nextLevel(planet, 'mine-metallic');
+    const { cost } = nextLevel(planet, 'mine-metallic')!;
     expect(Math.max(...cost.asArray.map(({ amount }) => amount))).toBeLessThan(205);
     const element = page(planet, 'en', 'mine-metallic');
     const wait = row(element, 0).querySelector('.building-done')!;
@@ -281,6 +286,28 @@ describe('a building card', () => {
     expect(element.querySelector('.building-fold .building-missing')!.textContent).toBe(
       'The orders before it leave too little stock.',
     );
+  });
+});
+
+describe('a card at the highest level', () => {
+  const at = (level: number) => poor(1, [phelopments['mine-crystalline'](level)]);
+
+  it('says that the building is complete, without a price or a button', () => {
+    for (const [lang, word] of [
+      ['en', 'Complete'],
+      ['de', 'Voll ausgebaut'],
+    ] as const) {
+      const card = row(page(at(35), lang), 0);
+      expect(card.querySelector('.building-complete')!.textContent).toBe(word);
+      expect(card.querySelector('.building-price, [data-direction=up]')).toBeNull();
+    }
+  });
+
+  it('is counted from the orders that wait, in both directions', () => {
+    const last = order(at(34), 'mine-crystalline', 'up');
+    expect(row(page(last), 0).querySelector('.building-complete')).not.toBeNull();
+    const back = order(at(35), 'mine-crystalline', 'down');
+    expect(row(page(back), 0).querySelector('[data-direction=up]')).not.toBeNull();
   });
 });
 

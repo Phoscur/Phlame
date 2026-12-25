@@ -86,6 +86,16 @@ describe('Sandbox (console/MCP)', () => {
     expect(() => sandbox.planet('Nirvana')).toThrow('Unknown planet: Nirvana');
   });
 
+  it('names the highest level instead of a price once a building has reached it', () => {
+    const sandbox = Sandbox.create('Complete');
+    const planet = sandbox.planet();
+    vi.spyOn(planet, 'estimate').mockReturnValue(undefined);
+    expect(sandbox.list()[0]).toMatchObject({ upgradeCost: 'none, highest level', upgradeTime: 0 });
+    expect(() => sandbox.grade('mine-metallic', 'up')).toThrow(
+      'mine-metallic is at its highest level, 40',
+    );
+  });
+
   it('round-trips through JSON and guards the universe Phingerprint (ADR 0011)', () => {
     const sandbox = Sandbox.create('Saver');
     sandbox.grade('mine-crystalline', 'up');

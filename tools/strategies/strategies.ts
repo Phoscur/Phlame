@@ -114,7 +114,9 @@ function rulebook(rules: Phormulae) {
     const read: Rules = {
       rates: [rateOf(stocked[0]), rateOf(stocked[1]), rateOf(stocked[2])],
       builds: buildables.map((phelopment) => {
-        const { cost, duration } = economy.estimate(phelopment, 'up')!;
+        const upgrade = economy.estimate(phelopment, 'up');
+        if (!upgrade) return { cost: [Infinity, Infinity, Infinity], duration: Infinity };
+        const { cost, duration } = upgrade;
         const costOf = (type: ResourceTypes) =>
           cost.asArray.find((r) => r.type === type)?.amount ?? 0;
         return {

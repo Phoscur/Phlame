@@ -3,7 +3,13 @@ import type { PhelopmentIdentifier } from './Phelopment';
 import { Phlame, PhlameJSON } from './Phlame';
 import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
-import { type Command, NotCancellable, NothingToDowngrade, TickObserved } from './Command';
+import {
+  type Command,
+  HighestLevelReached,
+  NotCancellable,
+  NothingToDowngrade,
+  TickObserved,
+} from './Command';
 
 export interface EmpireJSON<
   ResourceType extends ResourceIdentifier,
@@ -73,24 +79,28 @@ export class Empire<
   command(planetId: ID, command: Command, now: TimeUnit): LogEntryJSON {
     const planet = this.entity(planetId);
     const at = Math.min(command.at ?? now, now);
-    this.refuseBelowZero(planet, command);
+    this.refuseImpossibleLevel(planet, command);
     return command.type === 'cancel'
       ? this.cancel(command.payload.action, planet, at)
       : this.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
   }
 
-  /** only for new commands: a log that holds such a downgrade already replays as it was played */
-  private refuseBelowZero(planet: Phlame<ResourceType, PhelopmentType>, command: Command) {
+  /** only for new commands: a log that holds such a command already replays as it was played */
+  private refuseImpossibleLevel(planet: Phlame<ResourceType, PhelopmentType>, command: Command) {
     if (command.type === 'cancel') {
       const { action } = command.payload;
       if (planet.isNeeded(action)) {
-        throw new NotCancellable(action, 'a later downgrade takes its level back');
+        throw new NotCancellable(action, 'a later order counts on its level');
       }
       return;
     }
     const { phelopmentID, grade } = command.payload;
     if (grade === 'down' && (planet.orderedLevel(phelopmentID) ?? 1) < 1) {
       throw new NothingToDowngrade(phelopmentID);
+    }
+    const highest = planet.highestLevel(phelopmentID);
+    if (grade === 'up' && (planet.orderedLevel(phelopmentID) ?? 0) >= highest) {
+      throw new HighestLevelReached(phelopmentID, highest);
     }
   }
 

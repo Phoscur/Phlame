@@ -164,6 +164,8 @@ the time stands in `short`, and the fold says what is missing.
   that waits: the site is marked out, until the order is cancelled. The order runs: a scaffold.
 - The level, the price and the button count the orders that already wait: "Level 1 → 2" offers
   level 3.
+- At the highest level, counted the same way, there is no price, and "Complete" stands where the button
+  was, as outlined text. The way down stays in the fold.
 - The name and the picture open the [fold](#the-fold-below-a-card).
 
 ### The colour of a scene
@@ -195,7 +197,8 @@ the three steps of level 0.
 Everything a card leaves out folds out below its scene: one or two short sentences, how the building
 scales, what is missing, and the way down.
 
-- The table begins with the level that stands and goes on with the next five that orders could reach:
+- The table begins with the level that stands and goes on with the next five that orders could reach,
+  fewer near the highest level:
   what each takes, how long it takes, and what it gives and uses in a tick. The one that the button
   orders stands in `action`. The heads are symbols.
 - The figures are the engine's, for full energy. While energy is short, a line says at how many
@@ -225,7 +228,8 @@ Beside the buildings it is a list:
 - "3 / 5" counts the orders against the limit the engine gives.
 - An empty queue keeps its heading, "0 / 5", and the buildings keep their width beside it, so the
   first order moves no button away from under the pointer.
-- An upgrade that a later downgrade takes back has no cancel: the building would end below level 0.
+- An order that a later one counts on has no cancel: the building would end below level 0 or beyond its
+  highest level.
 
 Above the buildings it is one strip, 56 px high, and an empty queue takes no room:
 

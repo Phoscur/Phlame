@@ -29,6 +29,12 @@ export class NothingToDowngrade extends CommandRefused {
   }
 }
 
+export class HighestLevelReached extends CommandRefused {
+  constructor(type: PhelopmentIdentifier, level: number) {
+    super(`Cannot upgrade [${type}]: its ordered level is the highest, ${level}`);
+  }
+}
+
 /** ADR 0020: what an empire has observed is immutable */
 export class TickObserved extends CommandRefused {
   constructor(tick: TimeUnit, frontier: TimeUnit) {
