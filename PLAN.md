@@ -597,9 +597,8 @@ checkpoint).
    (replay-safe, fits the empire log). Hard prerequisite: PLAN-CONTAINERS **O1** — a
    GitHub token next to an agent-writable verb table is an exfil channel, so this MCP
    must be host-owned from a git-clean checkout before any token exists.
-3. **Tech tree shape**: direction set by ADR 0012 (research = empire-level buildings on
-   the Empire's own economy) — confirm against reality when M2 starts: one research
-   queue or several? research points as a resource or plain cost deduction?
+3. **Tech tree shape**: answered by [ADR 0025](docs/decisions/0025-one-research-queue-for-the-empire.md).
+   One research queue for the empire, paid by the planet it is ordered on, without research points.
 4. **Action log compaction**: when do checkpoints truncate the log — per session, per N
    ticks, on save-share? Scoped by ADR 0020: the observed frontier is the only
    checkpoint today; an explicit persisted `sealed` tick generalizes it
