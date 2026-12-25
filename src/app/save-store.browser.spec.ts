@@ -5,7 +5,7 @@ import {
   SessionCorruptError,
   type PhlameSave,
 } from '../save-store';
-import { phormulae, universe } from './engine';
+import { universe } from './engine';
 import { HandoverInMemory } from './fixtures/handover-in-memory';
 import { BrowserSaveStore } from './save-store.browser';
 
@@ -13,7 +13,7 @@ function aSave(): PhlameSave {
   const genesis = universe.genesis('E-AAAAAAAA', ['P-AAAAAAAA'], 7);
   return {
     version: 2,
-    universe: phormulae.phingerprint,
+    universe: universe.phingerprint,
     genesis,
     settings: { timewarp: false },
     empire: universe.birth(genesis).toJSON(),

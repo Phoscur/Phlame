@@ -1,6 +1,7 @@
 # 0021 — The engine knows the universe, the app says which one
 
-Status: accepted (2026-12; implemented the same day)
+Status: accepted (2026-12; implemented the same day), amended the same month: the start is part of the
+Phingerprint
 
 ## Context
 
@@ -25,6 +26,9 @@ phelopments, and those are Phlame's concrete types.
 - The newborn state is not part of the Phingerprint. It was not before, and hashing it now would
   give every stored save a foreign universe. Whoever changes the starting stock breaks the replay of
   every existing save without the Phingerprint saying so.
+  **Amended:** it is part of it now, so a changed start is another universe, as a changed rule is. Since
+  [ADR 0023](0023-saves-move-along-when-rules-add.md) that costs no save: one from before leads to the
+  same planet and moves along.
 - The engine answers, the caller judges: `owns` and `prove` return what they found. Which error
   follows, and whether production proves at all, stays with the server, the browser and the sandbox.
 - Reviving entities from JSON stays the app's job (`EngineFactory`), as do clocks, stores and
@@ -34,5 +38,4 @@ phelopments, and those are Phlame's concrete types.
 
 - A change to the save format or to the proof has one place.
 - `prove` replays the whole log. The server still skips it in production for that reason.
-- If the starting stock ever has to change, it needs a home in the genesis or in the Phingerprint
-  first.
+- A changed starting stock refuses the older saves as from another universe (amended, see above).

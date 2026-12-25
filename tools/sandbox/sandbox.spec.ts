@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Sandbox } from './sandbox';
-import { phormulae } from '../../src/app/engine/phelopments';
+import { universe } from '../../src/app/engine/universe';
 
 describe('Sandbox (console/MCP)', () => {
   it('creates a fresh empire and advances deterministically', () => {
@@ -103,7 +103,7 @@ describe('Sandbox (console/MCP)', () => {
 
     const save = sandbox.toJSON();
     expect(save.version).toBe(2);
-    expect(save.universe).toBe(phormulae.phingerprint);
+    expect(save.universe).toBe(universe.phingerprint);
     expect(save.settings.timewarp).toBe(true);
 
     const restored = Sandbox.fromJSON(save);
@@ -112,7 +112,7 @@ describe('Sandbox (console/MCP)', () => {
     expect(restored.state()).toContain('Saver');
     // the save is genesis + command log with the snapshot as cache (ADR 0012/0018) -
     // a restored sandbox still verifies against its own replay
-    expect(save.genesis.universe).toBe(phormulae.phingerprint);
+    expect(save.genesis.universe).toBe(universe.phingerprint);
     expect(restored.replayCheck().ok).toBe(true);
 
     const elsewhere = structuredClone(save);

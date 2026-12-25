@@ -3,7 +3,7 @@ import { Economy } from './Economy';
 import { Empire, type EmpireJSON, tickOf } from './Empire';
 import type { GenesisJSON, SaveJSON, SaveSettingsJSON } from './EmpireLog';
 import type { Phelopment, PhelopmentIdentifier } from './Phelopment';
-import { canonicalJSON } from './Phingerprint';
+import { canonicalJSON, phingerprint } from './Phingerprint';
 import { Phlame } from './Phlame';
 import type { Phormulae } from './Phormulae';
 import type { ResourceIdentifier, Stock, TimeUnit } from './resources';
@@ -29,8 +29,8 @@ export interface Proof<
 }
 
 /**
- * Universe - the rules and the birth they start from (ADR 0021), identified by the
- * Phingerprint of the rules (ADR 0011).
+ * Universe - the rules and the birth they start from, identified by the Phingerprint of both
+ * (ADR 0011/0021).
  */
 export class Universe<
   ResourceType extends ResourceIdentifier,
@@ -42,7 +42,8 @@ export class Universe<
     readonly phormulae: Phormulae,
     private readonly newborn: Newborn<ResourceType, PhelopmentType>,
   ) {
-    this.phingerprint = phormulae.phingerprint;
+    const start = JSON.parse(JSON.stringify(newborn)) as unknown;
+    this.phingerprint = phingerprint({ rules: phormulae.phingerprint, start });
   }
 
   owns({ universe }: { universe: string }): boolean {

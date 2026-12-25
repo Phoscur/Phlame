@@ -1,13 +1,13 @@
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 import type { z } from 'zod';
-import { phormulae, universe } from './app/engine';
+import { universe } from './app/engine';
 import { parseSave, saveSchema, SaveSchemaError, type PhlameSave } from './save-store';
 
 function aSave(): PhlameSave {
   const genesis = universe.genesis('EAAAAAAAA', ['PAAAAAAAA'], 7);
   return {
     version: 2,
-    universe: phormulae.phingerprint,
+    universe: universe.phingerprint,
     genesis,
     settings: { timewarp: false },
     empire: universe.birth(genesis).toJSON(),

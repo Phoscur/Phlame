@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Data, FileSaveStore, isValidSID } from './data.server';
-import { phormulae, universe } from './app/engine';
+import { universe } from './app/engine';
 import { SaveSchemaError, type PhlameSave } from './save-store';
 
 describe('isValidSID', () => {
@@ -53,7 +53,7 @@ describe('FileSaveStore', () => {
     const genesis = universe.genesis(`E${sid}`, [`P${sid}`], 3);
     return {
       version: 2,
-      universe: phormulae.phingerprint,
+      universe: universe.phingerprint,
       genesis,
       settings: { timewarp: false },
       empire: universe.birth(genesis).toJSON(),

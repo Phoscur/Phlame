@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ActionTypes } from '@phlame/engine';
 import { universe } from './universe';
 import type { EmpireEntity } from './factory';
-import { phormulae } from './phelopments';
 
 /**
  * The standing M0 invariant (PLAN, ADR 0009/0012/0018): deriving an empire from its
@@ -25,7 +24,7 @@ describe('replay invariant (M0)', () => {
   it('derives the same empire from the same genesis, and refuses foreign universes', () => {
     const [a, b] = [universe.birth(genesis()), universe.birth(genesis())];
     expect(JSON.stringify(a.toJSON())).toBe(JSON.stringify(b.toJSON()));
-    expect(genesis().universe).toBe(phormulae.phingerprint);
+    expect(genesis().universe).toBe(universe.phingerprint);
     expect(() => universe.birth({ ...genesis(), universe: 'deadbeef' })).toThrow(
       'Phingerprint mismatch',
     );
