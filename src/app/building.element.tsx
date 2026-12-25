@@ -161,25 +161,25 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
       aria-disabled={full ? 'true' : 'false'}
       aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
       aria-description={lacksStock ? `${t('building.queue.short')}. ${until}` : until}
-      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn grid min-h-12 w-28 shrink-0 content-center whitespace-nowrap rounded bg-panel px-2 text-left ring-1 ring-inset`}
+      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-11 w-[7.75rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-panel px-1.5 text-left ring-1 ring-inset`}
     >
-      <span class="inline-flex items-center gap-1 font-semibold leading-5">
-        <LevelUpIcon className="size-4 shrink-0" />
-        <span>
+      <LevelUpIcon className="size-6 shrink-0" />
+      <span class="grid">
+        <span class="font-semibold leading-5">
           {t('building.level')} {ordered + 1}
         </span>
-      </span>
-      <span
-        class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
-      >
-        {full && t('building.queue.full.short')}
-        {!full && never && done}
-        {!full && !never && (
-          <>
-            <HourglassIcon className="size-4 shrink-0" />
-            <span class="font-mono">{done}</span>
-          </>
-        )}
+        <span
+          class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
+        >
+          {full && t('building.queue.full.short')}
+          {!full && never && done}
+          {!full && !never && (
+            <>
+              <HourglassIcon className="size-4 shrink-0" />
+              <span class="font-mono">{done}</span>
+            </>
+          )}
+        </span>
       </span>
     </button>
   );

@@ -143,7 +143,7 @@ the time stands in `short`, and the fold says what is missing.
   where it has less. Both look the same.
 - The number of the level stands at the top left and the price at the top right, one resource below
   the other. The name stands at the bottom left in one line, and the button at the bottom right,
-  112 by 48 px on every card: as large as a thumb, with room for a level of three digits.
+  124 by 44 px on every card: as large as a thumb, with room for a level of three digits.
 - Text has no box, so the scene shows behind it, and is [`outlined`](#allowed-pairs). Only the button has
   a box: `panel` with the outline `edge`.
 - A name is 18 px high, and 14 px where the list has less than 360 px.

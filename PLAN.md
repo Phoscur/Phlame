@@ -600,6 +600,9 @@ Collected here, then drawn together in one round, before anything is built.
   scenes look like one stage. They could be views of one landscape: the player looks around, or walks
   on, from card to card. The moon then has one place in the sky, and horizon, light and perspective
   agree with it.
+- **Text on any background.** Level, name and price stand on the scene without a box, and an outline
+  with a short shadow keeps them readable (`outlined` in `styles.css`). It works. A second look should
+  ask whether it can be quieter and just as safe to read, over the busiest scenes, by night and by day.
 
 ## Doc upkeep
 
