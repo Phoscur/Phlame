@@ -6,10 +6,13 @@ import {
   buildingFaster,
   buildListOf,
   goals,
+  officers,
   openings,
   play,
   type Amounts,
   type Buildable,
+  type Officer,
+  withOfficer,
 } from './strategies';
 import { phormulae } from '../../src/app/engine/phelopments';
 
@@ -26,6 +29,26 @@ function everyListUpTo(length: number): Buildable[][] {
 it('builds at the same speed under the same rules', () => {
   expect(buildingFaster(1).phingerprint).toBe(phormulae.phingerprint);
   expect(buildingFaster(10).phingerprint).not.toBe(phormulae.phingerprint);
+});
+
+describe('an officer', () => {
+  const made = (officer: Officer, share: number) =>
+    play(stocked, [], 100, withOfficer(officer, share)).produced;
+
+  it('without a share changes no rule', () => {
+    for (const officer of Object.keys(officers) as Officer[]) {
+      expect(withOfficer(officer, 0).phingerprint, officer).toBe(phormulae.phingerprint);
+    }
+  });
+
+  it('raises the yield of one building and leaves its demand and the others alone', () => {
+    const [metal, crystal, liquid] = play(stocked, [], 100).produced;
+    expect(made('metal', 0.5)).toEqual([metal * 1.5, crystal, liquid]);
+    expect(made('crystal', 0.5)).toEqual([metal, crystal * 1.5, liquid]);
+    expect(made('energy', 0.5)).toEqual([metal, crystal, liquid]);
+    const demand = (rules: typeof phormulae) => rules.prosumptionFor('mine-metallic').energy!.at(3);
+    expect(demand(withOfficer('metal', 0.5))).toBe(demand(phormulae));
+  });
 });
 
 describe('the best build list for a start and an end', () => {
