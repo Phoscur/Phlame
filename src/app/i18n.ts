@@ -134,7 +134,7 @@ const basic = {
     'building.about.mine-crystalline':
       'Bricht Kristall aus dem Fels. Je tiefer sie reicht, desto mehr Energie braucht sie.',
     'building.about.mine-liquid':
-      'Holt Gas aus dem Planeten und bereitet es auf. Ein höheres Level braucht mehr Energie.',
+      'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.energy.demand': 'Energiebedarf',
     'building.energy.supply': 'Energieertrag',
@@ -219,7 +219,7 @@ const basic = {
     'building.state.idle': 'ruht',
     'building.state.building': 'im Bau',
     'building.state.halted': 'angehalten',
-    'building.level': 'Level',
+    'building.level': 'Stufe',
     'building.action.downgrade': 'Zurückbauen',
     'building.action.destroy': 'Abreißen',
   },
@@ -271,18 +271,18 @@ const composite = {
   },
   de: {
     'building.picture': (_t: BasicIndex, name = '', level = 0, state = '') =>
-      `${name}, Level ${level}, ${state}`,
-    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Level ${level}`,
+      `${name}, Stufe ${level}, ${state}`,
+    'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Stufe ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
-      `${name} auf Level ${level} ausbauen`,
+      `${name} auf Stufe ${level} ausbauen`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
     'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
-      `${name}, Level ${level} abbrechen`,
+      `${name}, Stufe ${level} abbrechen`,
     'building.queue.count': (_t: BasicIndex, orders = 0, slots = 0) => `${orders} von ${slots}`,
-    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Level ${level}`,
+    'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Stufe ${level}`,
     'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
-      `${name} zurück auf Level ${level}`,
+      `${name} zurück auf Stufe ${level}`,
     'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
@@ -290,7 +290,7 @@ const composite = {
     'building.short.amount': (_t: BasicIndex, amount = '', resource = '') =>
       `${amount} ${resource}`,
     'building.destroy.ask': (_t: BasicIndex, name = '') =>
-      `${name} abreißen? Das Gebäude fällt auf Level 0 zurück.`,
+      `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>

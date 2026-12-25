@@ -170,7 +170,7 @@ for (const width of [390, 320]) {
     await own(page, 0);
     await expect(rows(page).locator('.building-done.text-short')).toHaveCount(4);
     await rowOf(page, 'Metallmine').locator('.phlame-grade-btn').click();
-    await expect(rowOf(page, 'Metallmine')).toContainText('Level 1 → 2');
+    await expect(rowOf(page, 'Metallmine')).toContainText('Stufe 1 → 2');
     expect(await spilling(page)).toEqual([]);
     expect(await wider(page)).toBe(0);
   });

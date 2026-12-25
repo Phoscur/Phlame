@@ -564,6 +564,13 @@ export const catalog: readonly CatalogEntry[] = [
     states: [{ name: 'stopped', draw: () => <ph-tick /> }],
   },
   {
+    tag: 'ph-tick-light',
+    title: 'Light of the tick',
+    states: [
+      { name: 'one tick, once', draw: () => <ph-tick-light class="tick-light w-96 max-w-full" /> },
+    ],
+  },
+  {
     tag: 'ph-tick-slider',
     title: 'Tick slider',
     states: [{ name: 'stopped', draw: () => <ph-tick-slider /> }],

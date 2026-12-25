@@ -87,6 +87,41 @@ test('energy is a balance with its sign', async ({ page }) => {
   await expect(balance).toHaveText(/^-\d+$/);
 });
 
+const light = (page: Page) => page.locator('header ph-tick-light');
+const filled = (page: Page) =>
+  light(page).evaluate((strip) => {
+    const { width } = strip.getBoundingClientRect();
+    const scale = new DOMMatrix(getComputedStyle(strip, '::after').transform).a;
+    return { width, share: scale };
+  });
+
+test('a light runs below the stock, is full at the end of a tick and begins anew', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  const { width, share } = await filled(page);
+  expect(width).toBe(390);
+  expect(share).toBeGreaterThanOrEqual(0.1);
+  expect(share).toBeLessThan(0.9);
+
+  await light(page).evaluate((strip) =>
+    strip.getAnimations({ subtree: true }).forEach((filling) => filling.finish()),
+  );
+  expect((await filled(page)).share).toBe(1);
+  await page.clock.fastForward(tick);
+  await expect(header(page).getByRole('button', { name: /^Metal/ })).toContainText('10,030');
+  expect((await filled(page)).share).toBeLessThan(0.9);
+});
+
+test('the light goes on in steps for whoever asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await arrive(page, 390);
+  const steps = await light(page).evaluate((strip) =>
+    strip.getAnimations({ subtree: true }).map((filling) => filling.effect!.getTiming().easing),
+  );
+  expect(steps).toEqual(['steps(10)']);
+});
+
 const headerEnd = (page: Page) =>
   page.locator('header').evaluate((bar) => bar.getBoundingClientRect().bottom);
 

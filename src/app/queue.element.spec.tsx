@@ -124,7 +124,7 @@ describe('the build queue', () => {
     expect(bars.map((bar) => bar.style.width)).toEqual(['75%']);
     const cancels = [...page.querySelectorAll('.buildingQueue .phlame-cancel-btn')];
     expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
-    expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Level 2 abbrechen');
+    expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Stufe 2 abbrechen');
   });
 
   it('names a way down', () => {
@@ -202,9 +202,9 @@ describe('the build queue', () => {
         expect.stringMatching(/^Solar Plant down to level 1, starts in \d+m( \d+s)?$/),
       ]);
       expect(names(shown(planet, 'de'))).toEqual([
-        expect.stringMatching(/^Metallmine auf Level 2, fertig in \d+s$/),
-        expect.stringMatching(/^Solarkraftwerk auf Level 2, beginnt in \d+s$/),
-        expect.stringMatching(/^Solarkraftwerk zurück auf Level 1, beginnt in \d+m( \d+s)?$/),
+        expect.stringMatching(/^Metallmine auf Stufe 2, fertig in \d+s$/),
+        expect.stringMatching(/^Solarkraftwerk auf Stufe 2, beginnt in \d+s$/),
+        expect.stringMatching(/^Solarkraftwerk zurück auf Stufe 1, beginnt in \d+m( \d+s)?$/),
       ]);
     });
 

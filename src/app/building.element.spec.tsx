@@ -145,7 +145,7 @@ describe('the drawings', () => {
     };
     expect(picture('en', 3)).toBe(picture('en', 3));
     expect(picture('en', 3)).not.toBe(picture('en', 4));
-    expect(picture('de', 3).__html).toContain('<title>Solarkraftwerk, Level 3, läuft</title>');
+    expect(picture('de', 3).__html).toContain('<title>Solarkraftwerk, Stufe 3, läuft</title>');
   });
 });
 
@@ -234,7 +234,7 @@ describe('a building card', () => {
   it('speaks German', () => {
     const liquid = row(page(fresh(), 'de'), 2);
     const up = liquid.querySelector('.phlame-grade-btn')!;
-    expect(up.getAttribute('aria-label')).toBe('Gas-Synthetisierer bauen, Level 1');
+    expect(up.getAttribute('aria-label')).toBe('Gas-Synthetisierer bauen, Stufe 1');
   });
 
   it('offers the level after the ordered ones, and nothing once the queue is full', () => {

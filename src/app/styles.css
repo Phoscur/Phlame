@@ -45,6 +45,21 @@
   }
 }
 
+@utility tick-light {
+  display: block;
+  height: 3px;
+  background-color: var(--color-rule);
+  &::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background-color: var(--color-accent);
+    box-shadow: 0 0 4px color-mix(in oklab, var(--color-accent) 30%, transparent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+}
+
 @utility building-question {
   .building-ask[aria-expanded='true'] ~ & {
     display: grid;
