@@ -1,5 +1,5 @@
 ---
-status: open
+status: landed
 opened: 2026-12-23
 priority: P2
 writable:
@@ -7,11 +7,13 @@ writable:
   - engine/src/lib/Universe.spec.ts
   - engine/src/lib/EmpireLog.ts
   - src/app/engine/universe.ts
+  - src/**/*.spec.ts # the ones that name a universe
+  - tools/sandbox/sandbox.spec.ts
   - src/app/engine/stored-save.spec.ts
   - docs/decisions/0021-engine-knows-the-universe.md
   - docs/glossary.md
   - PLAN.md
-  - docs/plans/start-is-part-of-the-universe.md
+  - docs/archive/plans/start-is-part-of-the-universe.md
 ---
 
 # What a planet starts with is part of its universe
@@ -19,7 +21,7 @@ writable:
 ## Problem
 
 The Phingerprint covers the Phormulae and leaves out what a newborn planet starts with, its stock
-and its phelopments ([ADR 0021](../decisions/0021-engine-knows-the-universe.md)). Change the
+and its phelopments ([ADR 0021](../../decisions/0021-engine-knows-the-universe.md)). Change the
 starting stock and `Universe.owns` still says yes to every older save. The replay then starts from
 other amounts, and `prove` fails without a reason a player could understand.
 
@@ -41,9 +43,19 @@ Nobody has changed the starting stock since saves can be proven. The first balan
 
 ## Acceptance
 
-- [ ] A spec changes the starting stock and shows what happens to an older save: it is still
+- [x] A spec changes the starting stock and shows what happens to an older save: it is still
       proven, or refused as from another universe. Never a replay mismatch.
-- [ ] A save stored before this change loads and is proven.
-- [ ] ADR 0021 records the decision.
+- [x] A save stored before this change loads and is proven.
+- [x] ADR 0021 records the decision.
 
 ## Outcome
+
+The start is part of the **Phingerprint**: a universe is named by the hash of its rules and of what a
+planet starts with. ADR 0021 had kept it out because that would have made every stored save foreign.
+Since [ADR 0023](../../decisions/0023-saves-move-along-when-rules-add.md) it does not: a save from before
+is replayed once, leads to the same planet, and moves along.
+
+- `Universe.spec.ts` changes the starting stock. An older save is then refused as from another universe,
+  and `prove` never gets to compare it.
+- `stored-save.spec.ts` loads and proves a save that an earlier version of the game wrote.
+- `Phormulae.phingerprint` still names the rules alone.

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Injector } from '@joist/di';
 import type { PhlameSave } from '../save-store';
-import { phormulae } from './engine/phelopments';
 import { universe } from './engine/universe';
 import { BROWSER_SID, BrowserSession } from './engine/session';
 import type { ImportReady, ImportRefused } from './save-file';
@@ -150,7 +149,7 @@ describe('a save file', () => {
     [
       'from another universe, whose rules led to another stock',
       { refused: 'universe' },
-      (text) => edited(text.replaceAll(phormulae.phingerprint, 'deadbeef'), withOneMoreMetal),
+      (text) => edited(text.replaceAll(universe.phingerprint, 'deadbeef'), withOneMoreMetal),
     ],
     [
       'born in another universe, whose rules led to another stock',

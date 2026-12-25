@@ -1,6 +1,13 @@
 import { ActionTypes } from './Action';
 import type { SaveJSON } from './EmpireLog';
-import { defaultPhelopments, phormulae, requirements, stock, type Resources } from './examples';
+import {
+  defaultPhelopments,
+  emptyStock,
+  phormulae,
+  requirements,
+  stock,
+  type Resources,
+} from './examples';
 import { Phelopment, type PhelopmentIdentifier } from './Phelopment';
 import { PhelopmentRequirement } from './PhelopmentRequirement';
 import { Universe } from './Universe';
@@ -27,9 +34,44 @@ function played() {
 }
 
 describe('Universe', () => {
-  it('is identified by the Phingerprint of its rules', () => {
-    expect(universe.phingerprint).toBe(phormulae.phingerprint);
-    expect(elsewhere.phingerprint).not.toBe(universe.phingerprint);
+  it('is identified by its rules and by what a planet starts with', () => {
+    const start = { stock, phelopments: defaultPhelopments };
+    const same = new Universe<Resources, PhelopmentIdentifier>(phormulae, start);
+    const poorer = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
+      ...start,
+      stock: emptyStock,
+    });
+    const higher = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
+      ...start,
+      phelopments: defaultPhelopments.map((phelopment) => phelopment.upgraded),
+    });
+
+    expect(same.phingerprint).toBe(universe.phingerprint);
+    const all = [universe, elsewhere, poorer, higher].map((one) => one.phingerprint);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('refuses a save from another start as foreign, and never as a broken replay', () => {
+    const { genesis, empire } = played();
+    const save = universe.save(genesis, { timewarp: false }, empire);
+    const poorer = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
+      stock: emptyStock,
+      phelopments: defaultPhelopments,
+    });
+
+    expect(poorer.owns(save)).toBe(false);
+    expect(poorer.adopt(save)).toBeUndefined();
+    expect(() => poorer.prove(genesis, empire)).toThrow('Phingerprint mismatch');
+  });
+
+  it('takes in a save that was named by the rules alone, as all were before', () => {
+    const { genesis, empire } = played();
+    const save = universe.save(genesis, { timewarp: false }, empire);
+    const named = { universe: phormulae.phingerprint };
+    const before = { ...save, ...named, genesis: { ...genesis, ...named } };
+
+    expect(universe.owns(before)).toBe(false);
+    expect(JSON.stringify(universe.adopt(before))).toBe(JSON.stringify(save));
   });
 
   it('writes a genesis under its own Phingerprint', () => {
