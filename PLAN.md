@@ -532,7 +532,8 @@ time + rules versioning land first).
 ## Open questions (the grill — answer over time, then ADR them)
 
 Answered so far: rules versioning + time authority/trust → [ADR 0011](docs/decisions/0011-universe-rules-hash.md)
-(universe = rules hash, everything Ω, saves may break pre-1.0); balancing → fresh, away
+(universe = rules hash, everything Ω, saves may break pre-1.0; since 2026-12 they move along when
+rules only add, [ADR 0023](docs/decisions/0023-saves-move-along-when-rules-add.md)); balancing → fresh, away
 from UGamela (see M2); total order / aggregate root → [ADR 0012](docs/decisions/0012-empire-owns-the-log.md)
 (Empire owns the log, "everything is a Phlame" as intent, ownership changes only via
 entity re-creation); Energy/Resource merge → [ADR 0004](docs/decisions/0004-resource-energy-separate.md)
@@ -596,6 +597,9 @@ checkpoint).
 
 Collected here, then drawn together in one round, before anything is built.
 
+- **What happens when the player presses a button?** The central question of the round. Effects
+  belong to it: what answers the press at once, what shows that the building has begun, and what
+  shows that it is done. No effects are built before the round.
 - **Scenes to look around in.** The moon hangs in nearly the same place on every card, so the four
   scenes look like one stage. They could be views of one landscape: the player looks around, or walks
   on, from card to card. The moon then has one place in the sky, and horizon, light and perspective
