@@ -112,12 +112,19 @@ export class Economy<
       ) as ResourceCollection<ResourceType>;
   }
 
+  /** the level no upgrade leads beyond, Infinity where the rules know none */
+  highestLevel(type: PhelopmentIdentifier): number {
+    return this.phormulae.requirements[type]?.highestLevel ?? Infinity;
+  }
+
   /**
-   * What the next grade of a phelopment takes; undefined when there is none of that type
+   * What the next grade of a phelopment takes; undefined when there is none of that type, and for
+   * an upgrade from its highest level
    */
   estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
     const phelopment = this.phelopments.find((p) => p.type === type);
     if (!phelopment) return undefined;
+    if (grade === 'up' && phelopment.level >= this.highestLevel(type)) return undefined;
     const cost = grade === 'up' ? this.upgradeCost(phelopment) : this.downgradeCost(phelopment);
     const ticksUntilAffordable = () => this.ticksUntilAffordable(cost);
     return {

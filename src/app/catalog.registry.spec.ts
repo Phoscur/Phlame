@@ -44,6 +44,7 @@ describe('catalog registry', () => {
       'queue building',
       'queue waiting for resources',
       'level 0',
+      'highest level',
       'energy deficit',
     ]);
     expect(html['queue building']).toMatch(/Starts in<.*30s/s);
@@ -51,6 +52,8 @@ describe('catalog registry', () => {
     expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(forms.length);
     expect(html['queue waiting for resources']).toMatch(/Lacks stock.*no income/s);
     expect(html['level 0']).not.toContain('data-direction="down"');
+    expect(html['highest level'].match(/building-complete/g)).toHaveLength(4);
+    expect(html['highest level']).not.toContain('data-direction="up"');
   });
 
   it('shows every colour token of the styles, by night and by day', () => {

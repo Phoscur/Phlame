@@ -21,6 +21,17 @@ import {
 export type PhelopmentIdentifier = keyof typeof phelopments;
 export type PhelopmentType = keyof typeof phelopments;
 
+/**
+ * A first limit, as far as the scenes are drawn and well inside int32 prices. It is meant to rise
+ * with the game, and saves move along when it does (ADR 0024).
+ */
+const highestLevels = {
+  'mine-metallic': 40,
+  'mine-crystalline': 35,
+  'mine-liquid': 35,
+  'power-solar': 40,
+};
+
 export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
   'mine-metallic': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'mine-metallic',
@@ -30,6 +41,7 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     ]),
     1.5,
     [],
+    highestLevels['mine-metallic'],
   ),
   'mine-crystalline': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'mine-crystalline',
@@ -39,6 +51,7 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     ]),
     1.6,
     [],
+    highestLevels['mine-crystalline'],
   ),
   'mine-liquid': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'mine-liquid',
@@ -48,6 +61,7 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     ]),
     1.5,
     [],
+    highestLevels['mine-liquid'],
   ),
   'power-solar': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'power-solar',
@@ -57,6 +71,7 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     ]),
     1.5,
     [],
+    highestLevels['power-solar'],
   ),
 };
 

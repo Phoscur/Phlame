@@ -43,4 +43,13 @@ describe('PhelopmentRequirement', () => {
     expect(b.toString()).to.eql('PhelopmentRequirement(B)');
     expect(b.isSatisfied(level, factory.resources)).to.eql(false);
   });
+
+  it('writes down its highest level only when it has one', () => {
+    const costs = ResourceCollection.fromArray([examples.t3]);
+    expect(new PhelopmentRequirement('B', costs, 2, []).highestLevel).to.eql(Infinity);
+    expect(new PhelopmentRequirement('B', costs, 2, []).toJSON()).not.to.have.property(
+      'highestLevel',
+    );
+    expect(new PhelopmentRequirement('B', costs, 2, [], 7).toJSON().highestLevel).to.eql(7);
+  });
 });

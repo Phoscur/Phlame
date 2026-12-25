@@ -118,7 +118,7 @@ export class Phlame<
   /**
    * When a command given now would start and complete, behind all that wait already.
    * Changes nothing and does not ask whether there is a free slot.
-   * @returns undefined when there is no such phelopment
+   * @returns undefined when there is no such phelopment, or no level above
    */
   forecast(type: PhelopmentIdentifier, grade: Grade): QueueEstimate | undefined {
     const action: Action<ActionType> = {
@@ -150,15 +150,24 @@ export class Phlame<
     return this.levelsOf(type)?.at(-1);
   }
 
-  /** whether a downgrade behind an open command takes back the very level that command builds */
+  /** the level no upgrade leads beyond, Infinity where the rules know none */
+  highestLevel(type: PhelopmentIdentifier): number {
+    return this.economy.highestLevel(type);
+  }
+
+  /**
+   * Whether the commands behind an open one count on it: without it, one of them would lead below
+   * level 0 or beyond the highest level
+   */
   isNeeded(actionId: string): boolean {
     const command = this.upcoming.find((action) => actionID(action) === actionId);
     if (!command) return false;
     const { type } = gradeOf(command);
-    const lowest = (commands: Action<ActionType>[]) =>
-      Math.min(...(this.levelsOf(type, commands) ?? []));
+    const highest = this.highestLevel(type);
+    const isPossible = (commands: Action<ActionType>[]) =>
+      (this.levelsOf(type, commands) ?? []).every((level) => level >= 0 && level <= highest);
     const others = this.upcoming.filter((action) => action !== command);
-    return lowest(others) < 0 && lowest(this.upcoming) >= 0;
+    return !isPossible(others) && isPossible(this.upcoming);
   }
 
   private simulate(commands: Action<ActionType>[]): QueueEstimate[] {
@@ -220,7 +229,7 @@ export class Phlame<
     return this.economy.phelopments;
   }
 
-  /** what a grade would take from here on; undefined when there is no such phelopment */
+  /** what a grade would take from here on; undefined when there is no such phelopment or level */
   estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
     return this.economy.estimate(type, grade);
   }

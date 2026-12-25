@@ -33,8 +33,8 @@ function nameOfRate(t: I18n, type: ResourceIdentifier, rate: number) {
 /** how the building scales: what the next levels take, and what they give and use in a tick */
 const Scaling = ({ t, planet, type }: DetailsProps) => {
   const [built, ...ahead] = scaling(planet, type, rowsAhead);
-  const costs = ahead[0].cost!.asArray.map((resource) => resource.type);
-  const yields = ahead[0].rates;
+  const costs = ahead[0]?.cost?.asArray.map((resource) => resource.type) ?? [];
+  const yields = (ahead[0] ?? built).rates;
   const head = 'whitespace-nowrap pb-1 pl-1.5 text-right font-normal max-narrow:pl-1';
   const cell = 'whitespace-nowrap py-1 pl-1.5 text-right font-mono max-narrow:pl-1';
   return (
@@ -51,10 +51,12 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
                 <span class="sr-only">{t('building.cost', nameOfResource(t, resource))}</span>
               </th>
             ))}
-            <th scope="col" class={head}>
-              <ClockIcon className="inline size-4" />
-              <span class="sr-only">{t('building.time')}</span>
-            </th>
+            {ahead.length > 0 && (
+              <th scope="col" class={head}>
+                <ClockIcon className="inline size-4" />
+                <span class="sr-only">{t('building.time')}</span>
+              </th>
+            )}
             {yields.map(([resource, rate]) => (
               <th scope="col" class={head}>
                 <ResourceIcon type={resource} className="inline size-4" />
@@ -79,7 +81,9 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
               {costs.map((resource) => (
                 <td class={cell}>{cost && written(t, cost.getByType(resource)?.amount ?? 0)}</td>
               ))}
-              <td class={cell}>{build !== undefined && duration(inSeconds(build))}</td>
+              {ahead.length > 0 && (
+                <td class={cell}>{build !== undefined && duration(inSeconds(build))}</td>
+              )}
               {yields.map(([resource]) => (
                 <td class={cell}>{written(t, new Map(rates).get(resource) ?? 0)}</td>
               ))}
@@ -93,12 +97,12 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
 
 /** what keeps an order from starting at once, and the mines from their full yield */
 const Shortages = ({ t, planet, type }: DetailsProps) => {
-  const { missing, startsIn, lacksStock } = nextLevel(planet, type);
+  const next = nextLevel(planet, type);
   const share = energyShare(planet);
   const usesEnergy = scaling(planet, type, 0)[0].rates.some(
     ([resource, rate]) => resource === EnergyTypes.Electricity && rate < 0,
   );
-  const amounts = missing.map(({ type, amount }) =>
+  const amounts = (next?.missing ?? []).map(({ type, amount }) =>
     t('building.short.amount', written(t, amount), nameOfResource(t, type)),
   );
   return (
@@ -108,10 +112,10 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
           {t('building.energy.short', Math.round(share * 100))}
         </p>
       )}
-      {lacksStock && (
+      {next?.lacksStock && (
         <p class="building-missing mt-2 text-short">
           {amounts.length > 0 ? t('building.short', amounts.join(', ')) : t('building.short.ahead')}
-          {startsIn === Infinity && <span class="block">{t('building.short.never')}</span>}
+          {next.startsIn === Infinity && <span class="block">{t('building.short.never')}</span>}
         </p>
       )}
     </>

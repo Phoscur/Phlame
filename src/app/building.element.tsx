@@ -6,7 +6,7 @@ import {
   type DrawnBuilding,
 } from './building.drawings';
 import type { PhlameEntity } from './engine';
-import { buildingOrders, nextLevel, orderedLevel } from './engine/next-level';
+import { buildingOrders, type NextLevel, nextLevel, orderedLevel } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 import { ResourceTypes } from './engine/resources';
 import type { I18n } from './i18n';
@@ -103,7 +103,7 @@ export function downTo(planet: PhlameEntity, type: PhelopmentIdentifier) {
   return runs ? level - 1 : undefined;
 }
 
-type Price = ReturnType<typeof nextLevel>['cost'];
+type Price = NextLevel['cost'];
 
 export const Cost = ({ t, cost, className }: { t: I18n; cost: Price; className: string }) => (
   <span class={className}>
@@ -127,8 +127,11 @@ interface RowProps {
   level: number;
 }
 
-const NextPrice = ({ t, planet, type }: RowProps) => {
-  const { cost, duration: build } = nextLevel(planet, type);
+interface NextProps extends RowProps {
+  next: NextLevel;
+}
+
+const NextPrice = ({ t, next: { cost, duration: build } }: NextProps) => {
   return (
     <p class="building-price outlined absolute right-2.5 top-2 flex flex-col font-mono text-sm leading-[1.125rem] font-semibold tabular-nums">
       <Cost t={t} cost={cost} className="building-cost flex flex-col" />
@@ -140,10 +143,10 @@ const NextPrice = ({ t, planet, type }: RowProps) => {
   );
 };
 
-const NextLevelButton = ({ t, planet, type }: RowProps) => {
+const NextLevelButton = ({ t, planet, type, next }: NextProps) => {
   const ordered = orderedLevel(planet, type);
   const full = isQueueFull(planet);
-  const { duration: build, startsIn, lacksStock } = nextLevel(planet, type);
+  const { duration: build, startsIn, lacksStock } = next;
   const never = startsIn === Infinity;
   const done = never ? t('building.wait.never') : duration(inSeconds(startsIn + build));
   const until = never ? done : `${t('building.done')} ${done}`;
@@ -200,6 +203,7 @@ export const foldId = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
 export function BuildingCard({ fold, ...props }: CardProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
+  const next = nextLevel(planet, type);
   return (
     <li class="overflow-hidden rounded-lg bg-panel" style={`--beat:${beatOf(planet.id + type)}`}>
       <div class="building-scene relative isolate flex min-h-[12.25rem] flex-col justify-end overflow-hidden">
@@ -231,8 +235,14 @@ export function BuildingCard({ fold, ...props }: CardProps) {
             {level}
             {ordered !== level && ` → ${ordered}`}
           </p>
-          <NextPrice {...props} />
-          <NextLevelButton {...props} />
+          {next && <NextPrice {...props} next={next} />}
+          {next ? (
+            <NextLevelButton {...props} next={next} />
+          ) : (
+            <p class="building-complete outlined flex min-h-11 shrink-0 items-end whitespace-nowrap font-semibold leading-6">
+              {t('building.complete')}
+            </p>
+          )}
         </div>
       </div>
       {fold}

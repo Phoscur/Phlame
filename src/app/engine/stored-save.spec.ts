@@ -8,12 +8,15 @@ import type { ImportReady } from '../save-file';
 import { BrowserSaveStore } from '../save-store.browser';
 import storedByAnEarlierVersion from './fixtures/stored-save.json?raw';
 import { BROWSER_SID, BrowserSession } from './session';
+import { universe } from './universe';
 
 const MS_PER_TICK = 10_000;
 /** the snapshot is from tick 1701: one build runs and one waits */
 const LATER = 2500;
 const save = JSON.parse(storedByAnEarlierVersion) as PhlameSave;
 const text = JSON.stringify(save);
+/** the rules have changed since, and led to the same planet: only their name is another */
+const movedText = text.replaceAll(save.universe, universe.phingerprint);
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 
 class DataInMemory extends Data {
@@ -37,7 +40,7 @@ afterEach(() => {
 });
 
 describe('a save stored by an earlier version', () => {
-  it('loads in the browser and leaves it unchanged', async () => {
+  it('loads in the browser, and nothing but its universe changes', async () => {
     localStorage.setItem(key, text);
     const session = new Injector().inject(BrowserSession);
 
@@ -45,7 +48,7 @@ describe('a save stored by an earlier version', () => {
 
     expect(sessionLost).toBe(false);
     expect(JSON.stringify(empire)).toBe(JSON.stringify(save.empire));
-    expect((await session.exportSave())!.text).toBe(text);
+    expect((await session.exportSave())!.text).toBe(movedText);
   });
 
   it('plays on in the browser with its history unchanged', async () => {
@@ -59,22 +62,22 @@ describe('a save stored by an earlier version', () => {
     });
 
     const { empire, ...birth } = JSON.parse(localStorage.getItem(key)!) as PhlameSave;
-    const { empire: before, ...birthBefore } = save;
+    const { empire: before, ...birthBefore } = JSON.parse(movedText) as PhlameSave;
     expect(JSON.stringify(birth)).toBe(JSON.stringify(birthBefore));
     expect(JSON.stringify(empire.log.slice(0, -1))).toBe(JSON.stringify(before.log));
     expect(Sandbox.fromJSON(JSON.parse(localStorage.getItem(key)!)).replayCheck().ok).toBe(true);
   });
 
-  it('is proven by the import and stored as it came', async () => {
+  it('is proven by the import, and nothing but its universe changes', async () => {
     const session = new Injector().inject(BrowserSession);
     const proof = await session.proveImport({ size: text.length, text: async () => text });
 
     await (proof as ImportReady).accept();
 
-    expect(localStorage.getItem(key)).toBe(text);
+    expect(localStorage.getItem(key)).toBe(movedText);
   });
 
-  it('is proven by the server and saved as it came', async () => {
+  it('is proven by the server, and nothing but its universe changes', async () => {
     const sid = 'AAAAAAAA';
     const data = new DataInMemory('test');
     const engine = new Injector({ providers: [[Data, { factory: () => data }]] }).inject(
@@ -82,13 +85,13 @@ describe('a save stored by an earlier version', () => {
     );
     await engine.start('test');
     const path = new FileSaveStore(data).fileOf(sid);
-    const file = JSON.stringify({ sid, save });
-    data.files.set(path, file);
+    data.files.set(path, JSON.stringify({ sid, save }));
 
     const empire = await engine.loadEmpire(sid);
     await engine.saveSession({ sid, empire });
 
-    expect(data.files.get(path)).toBe(file);
+    const moved = { sid, save: JSON.parse(movedText) as PhlameSave };
+    expect(data.files.get(path)).toBe(JSON.stringify(moved));
   });
 
   it('is proven by the sandbox', () => {

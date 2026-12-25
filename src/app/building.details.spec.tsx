@@ -94,7 +94,7 @@ describe('the fold below a building card', () => {
     expect(built).toEqual(['1', '', '', '', '30', '-10']);
     expect([next, ...later].map(([level]) => level)).toEqual(['3', '4', '5', '6', '7']);
 
-    const { cost, duration: build } = nextLevel(planet, 'mine-metallic');
+    const { cost, duration: build } = nextLevel(planet, 'mine-metallic')!;
     expect(next.slice(1, 4)).toEqual([
       ...cost.asArray.map(({ amount }) => `${amount}`),
       duration(inSeconds(build)),
@@ -102,6 +102,24 @@ describe('the fold below a building card', () => {
     const after = order(planetWith(10_000), 'mine-metallic', 2);
     after.update(born + 40);
     expect(cells(cardOf(after, 'mine-metallic'))[1].slice(4)).toEqual(next.slice(4));
+  });
+
+  it('ends with the highest level, and keeps the way down there', () => {
+    const near = cells(
+      cardOf(planetWith(10_000, [phelopments['mine-crystalline'](33)]), 'mine-crystalline'),
+    );
+    expect(near.slice(1).map(([level]) => level)).toEqual(['33', '34', '35']);
+
+    const complete = cardOf(
+      planetWith(0, [phelopments['mine-crystalline'](35)]),
+      'mine-crystalline',
+    );
+    const [head, built, ...ahead] = cells(complete);
+    expect(head).toEqual(['Level', '/tickCrystal per tick', 'Energy demand']);
+    expect(built).toHaveLength(head.length);
+    expect(ahead).toEqual([]);
+    expect(complete.querySelector('.building-missing')).toBeNull();
+    expect(text(complete, '[data-direction=down]')).toBe('Downgrade');
   });
 
   it('names the supply of a power plant, and no demand', () => {
