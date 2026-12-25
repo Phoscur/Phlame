@@ -97,9 +97,12 @@ export class EngineService {
     const logger = this.#logger();
     // the store refuses anything but a v2 save (a v1 file has no genesis, its birth tick is
     // unrecoverable - ADR 0011 lets pre-1.0 saves break); the universe is the engine's call
-    const save = await this.#saves().load(sid);
-    if (!universe.owns(save)) {
-      throw new SessionCorruptError(`Session ${sid} is not a v2 save for this universe`);
+    const stored = await this.#saves().load(sid);
+    // a save from other rules is not written back here: a parallel request may have ordered
+    // meanwhile. The next command stores it (ADR 0023)
+    const save = universe.adopt(stored);
+    if (!save) {
+      throw new SessionCorruptError(`Session ${sid} is from another universe: ${stored.universe}`);
     }
     logger.log('Loading session:', sid);
     const empire = this.#empire().setupFromJSON(save.empire).current;

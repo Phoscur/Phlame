@@ -211,7 +211,7 @@ server.registerTool(
   'restore_session',
   {
     description:
-      'Restore a session from a JSON save produced by dump_session. Refuses saves from a different universe (Phingerprint mismatch).',
+      'Restore a session from a JSON save produced by dump_session. A save from other rules moves along when its log leads to the same snapshot here; otherwise it is refused (Phingerprint mismatch).',
     inputSchema: { save: z.string().describe('the JSON save as string') },
   },
   ({ save }) => {

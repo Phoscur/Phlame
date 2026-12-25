@@ -35,3 +35,4 @@ Reversing a decision gets a _new_ ADR that supersedes the old one — don't rewr
 - [0020 — Timewarp: backdating into the unobserved window](0020-timewarp-unobserved-window.md) `accepted`
 - [0021 — The engine knows the universe, the app says which one](0021-engine-knows-the-universe.md) `accepted`
 - [0022 — Saves are handed over between tabs](0022-saves-are-handed-over-between-tabs.md) `accepted`
+- [0023 — Saves move along when the rules only add](0023-saves-move-along-when-rules-add.md) `accepted`

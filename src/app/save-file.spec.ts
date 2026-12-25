@@ -40,6 +40,9 @@ const edited = (text: string, edit: (save: Record<string, any>) => void) => {
   return JSON.stringify(save);
 };
 
+const withOneMoreMetal = (save: Record<string, any>) =>
+  void (save.empire.entities[0].stock.resources[0].amount += 1);
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   atTick(BIRTH);
@@ -145,19 +148,23 @@ describe('a save file', () => {
       (text) => edited(text, (save) => (save.empire.entities[0].tick = '1020')),
     ],
     [
-      'from another universe',
+      'from another universe, whose rules led to another stock',
       { refused: 'universe' },
-      (text) => text.replaceAll(phormulae.phingerprint, 'deadbeef'),
+      (text) => edited(text.replaceAll(phormulae.phingerprint, 'deadbeef'), withOneMoreMetal),
     ],
     [
-      'born in another universe',
+      'born in another universe, whose rules led to another stock',
       { refused: 'universe' },
-      (text) => edited(text, (save) => (save.genesis.universe = 'deadbeef')),
+      (text) =>
+        edited(text, (save) => {
+          save.genesis.universe = 'deadbeef';
+          withOneMoreMetal(save);
+        }),
     ],
     [
       'whose stock was edited by hand',
       { refused: 'replay' },
-      (text) => edited(text, (save) => (save.empire.entities[0].stock.resources[0].amount += 1)),
+      (text) => edited(text, withOneMoreMetal),
     ],
     [
       'whose log lost a command',

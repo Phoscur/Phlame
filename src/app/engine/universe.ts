@@ -8,15 +8,17 @@ import {
   type ResourceIdentifier,
 } from './resources';
 
+export const startingStock = new Stock<ResourceIdentifier>(
+  ResourceCollection.fromArray([
+    new MetallicResource(10000),
+    new CrystallineResource(10000),
+    new LiquidResource(10000),
+  ]),
+);
+
 /** the universe this version of the game plays in */
 export const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
-  stock: new Stock<ResourceIdentifier>(
-    ResourceCollection.fromArray([
-      new MetallicResource(10000),
-      new CrystallineResource(10000),
-      new LiquidResource(10000),
-    ]),
-  ),
+  stock: startingStock,
   phelopments: defaultPhelopments,
 });
 

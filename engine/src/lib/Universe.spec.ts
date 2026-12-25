@@ -1,6 +1,8 @@
 import { ActionTypes } from './Action';
-import { defaultPhelopments, phormulae, stock, type Resources } from './examples';
-import type { PhelopmentIdentifier } from './Phelopment';
+import type { SaveJSON } from './EmpireLog';
+import { defaultPhelopments, phormulae, requirements, stock, type Resources } from './examples';
+import { Phelopment, type PhelopmentIdentifier } from './Phelopment';
+import { PhelopmentRequirement } from './PhelopmentRequirement';
 import { Universe } from './Universe';
 
 const universe = new Universe<Resources, PhelopmentIdentifier>(phormulae, {
@@ -104,5 +106,86 @@ describe('Universe', () => {
     expect(ok).toBe(false);
     expect(expected).toBe(JSON.stringify(empire));
     expect(actual).not.toBe(expected);
+  });
+
+  describe('adopts', () => {
+    type Save = SaveJSON<Resources, PhelopmentIdentifier>;
+    const copy = <T>(value: T) => JSON.parse(JSON.stringify(value)) as T;
+    const playedSave = () => {
+      const { genesis, empire } = played();
+      return copy<Save>(universe.save(genesis, { timewarp: true }, empire));
+    };
+    const DEARER = 1.1;
+    const withDearer = (type: number) => {
+      const { costs, costFactor, dependencies } = requirements[type]!;
+      const dearer = new PhelopmentRequirement(type, costs.times(DEARER), costFactor, dependencies);
+      return new Universe<Resources, PhelopmentIdentifier>(
+        phormulae.withRequirements({ ...requirements, [type]: dearer }),
+        { stock, phelopments: defaultPhelopments },
+      );
+    };
+    const withOneMore = new Universe<Resources, PhelopmentIdentifier>(otherRules, {
+      stock,
+      phelopments: [new Phelopment(3, 0), ...defaultPhelopments],
+    });
+
+    it('its own save untouched', () => {
+      const save = playedSave();
+      expect(universe.adopt(save)).toBe(save);
+    });
+
+    it('a save from other rules that lead to the same snapshot', () => {
+      const save = playedSave();
+      const moved = elsewhere.adopt(save)!;
+
+      expect(elsewhere.owns(moved)).toBe(true);
+      expect(elsewhere.owns(moved.genesis)).toBe(true);
+      expect(moved.settings).toEqual(save.settings);
+      expect(copy(moved.empire)).toEqual(save.empire);
+      expect(elsewhere.adopt(moved)).toBe(moved);
+    });
+
+    it('a save without a phelopment that is new, and gives it to every planet', () => {
+      const save = playedSave();
+      const moved = copy(withOneMore.adopt(save)!);
+
+      for (const [i, planet] of save.empire.entities.entries()) {
+        const added = { type: 3, level: 0, speed: 100 };
+        const phelopments = [added, ...planet.phelopments];
+        expect(moved.empire.entities[i]).toEqual({ ...planet, phelopments });
+      }
+    });
+
+    it('a save that never paid the price that changed, and none that did', () => {
+      const built = 2;
+      const neverBuilt = 1;
+      expect(withDearer(neverBuilt).adopt(playedSave())).toBeDefined();
+      expect(withDearer(built).adopt(playedSave())).toBeUndefined();
+    });
+
+    it('no save whose snapshot is not the outcome of its log', () => {
+      const richer = playedSave();
+      richer.empire.entities[0].stock.resources[0].amount += 1;
+      expect(elsewhere.adopt(richer)).toBeUndefined();
+
+      const higher = playedSave();
+      higher.empire.entities[1].phelopments[0].level += 1;
+      expect(elsewhere.adopt(higher)).toBeUndefined();
+    });
+
+    it('no save with a phelopment that is unknown here', () => {
+      const moved = copy(withOneMore.adopt(playedSave())!);
+      expect(universe.adopt(moved)).toBeUndefined();
+    });
+
+    it('no save that cannot be played', () => {
+      const lost = playedSave();
+      lost.empire.log[0].concerns = ['P-NOBODY'];
+      expect(elsewhere.adopt(lost)).toBeUndefined();
+
+      const timeless = playedSave();
+      timeless.empire.entities[0].tick = Infinity;
+      expect(elsewhere.adopt(timeless)).toBeUndefined();
+    });
   });
 });

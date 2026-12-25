@@ -84,20 +84,19 @@ function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
 }
 
 /**
- * Prove a foreign save before it is trusted: schema, then Phingerprint (ADR 0011), then the
+ * Prove a foreign save before it is trusted: schema, then its universe (ADR 0023), then the
  * replay of its log from genesis against its snapshot (ADR 0012/0018).
  * The empire answered is the replay's: nothing the file claims beyond its log gets through.
  * @throws SaveFileError naming the step that failed
  */
 export function proveSave(text: string, engine: EngineFactory, now: number): PhlameSave {
-  const save = refusedAs('shape', () => parseSave(JSON.parse(text), 'file'));
-  for (const claimed of [save, save.genesis]) {
-    if (!universe.owns(claimed)) {
-      throw new SaveFileError(
-        { refused: 'universe' },
-        `The save is from universe ${claimed.universe}`,
-      );
-    }
+  const claimed = refusedAs('shape', () => parseSave(JSON.parse(text), 'file'));
+  const save = universe.adopt(claimed);
+  if (!save) {
+    throw new SaveFileError(
+      { refused: 'universe' },
+      `The save is from universe ${claimed.universe}, born in ${claimed.genesis.universe}`,
+    );
   }
 
   // the schema leaves entities to the engine
