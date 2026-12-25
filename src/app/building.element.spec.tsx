@@ -224,7 +224,8 @@ describe('a building card', () => {
     );
     const [name, up, ...others] = metal.querySelectorAll('button');
     expect(name.textContent).toBe('Metal Mine');
-    expect(up.querySelector('svg'), 'a symbol stands before the text').toBe(up.firstElementChild);
+    const symbols = [...up.children].map((line) => line.firstElementChild!.tagName);
+    expect(symbols, 'a symbol stands before each text').toEqual(['svg', 'svg']);
     expect(up.textContent!.replace(/\s+/g, ' ').trim()).toBe('Level 240s');
     expect(up.getAttribute('aria-description')).toBe('Done in 40s');
     expect(up.getAttribute('aria-label')).toBe('Upgrade Metal Mine to level 2');

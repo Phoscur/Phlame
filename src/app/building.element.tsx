@@ -161,25 +161,25 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
       aria-disabled={full ? 'true' : 'false'}
       aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
       aria-description={lacksStock ? `${t('building.queue.short')}. ${until}` : until}
-      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-14 w-36 shrink-0 items-center gap-2.5 whitespace-nowrap rounded bg-panel px-3 text-left ring-1 ring-inset max-narrow:w-32 max-narrow:gap-1.5 max-narrow:px-2`}
+      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn grid min-h-12 w-28 shrink-0 content-center whitespace-nowrap rounded bg-panel px-2 text-left ring-1 ring-inset`}
     >
-      <LevelUpIcon className="size-6 shrink-0" />
-      <span class="grid">
-        <span class="font-semibold leading-5">
+      <span class="inline-flex items-center gap-1 font-semibold leading-5">
+        <LevelUpIcon className="size-4 shrink-0" />
+        <span>
           {t('building.level')} {ordered + 1}
         </span>
-        <span
-          class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
-        >
-          {full && t('building.queue.full.short')}
-          {!full && never && done}
-          {!full && !never && (
-            <>
-              <HourglassIcon className="size-4 shrink-0" />
-              <span class="font-mono">{done}</span>
-            </>
-          )}
-        </span>
+      </span>
+      <span
+        class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
+      >
+        {full && t('building.queue.full.short')}
+        {!full && never && done}
+        {!full && !never && (
+          <>
+            <HourglassIcon className="size-4 shrink-0" />
+            <span class="font-mono">{done}</span>
+          </>
+        )}
       </span>
     </button>
   );

@@ -146,7 +146,7 @@ test('the buttons of all cards have one size, and every name one line', async ({
       ]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await sizes('.phlame-grade-btn')).toEqual(['144 x 56']);
+    expect(await sizes('.phlame-grade-btn')).toEqual(['112 x 48']);
     expect(await heights('h3 button')).toEqual([24]);
   }
 });
