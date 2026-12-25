@@ -72,7 +72,7 @@
   @media (width < 1024px) {
     :root[data-menu='open'] body,
     :root:has(dialog[open]) body {
-      overflow: hidden; /* the menu, or the details, fill the screen */
+      overflow: hidden; /* the menu, or a dialog, fills the screen */
     }
   }
   :focus-visible {
@@ -767,21 +767,11 @@
 .queue-progress {
   background: var(--tone);
 }
-/* The calm ground under the text of a card or a slot. It is dark by night and by day, and so are its colours. */
-.building-calm,
+/* The calm ground under the text of a slot. It is dark by night and by day, and so are its colours. */
 .queue-calm {
   --calm: 88%;
   color-scheme: dark;
-}
-.queue-calm {
   position: absolute;
   color: var(--color-ink);
   background: color-mix(in srgb, var(--color-panel) var(--calm), transparent);
-}
-.building-calm {
-  padding-top: 0.5rem;
-  background: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--color-panel) var(--calm), transparent) 0.5rem
-  );
 }

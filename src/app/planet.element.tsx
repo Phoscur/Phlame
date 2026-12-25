@@ -1,4 +1,4 @@
-import { BuildingDialog, clickedInDetails, openDetails } from './building.details';
+import { BuildingFold, clickedInFold, nameButtonOf } from './building.details';
 import { BuildingCard } from './building.element';
 import { queueToJSX } from './queue.element';
 import { I18n } from './i18n';
@@ -6,7 +6,7 @@ import { PhlameEntity } from './engine';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
 interface PlanetOptions {
-  /** the building whose details are open */
+  /** the building whose card is folded out */
   opened?: PhelopmentIdentifier;
   /** whether the links in the menu lead to this planet: an id may stand only once in the page */
   linked?: boolean;
@@ -47,19 +47,24 @@ export const planetToJSX = (
           >
             {t('nav.buildings')}
           </h2>
-          <ul class="buildingList mt-3 grid gap-3 @min-[45rem]:grid-cols-2">
+          <ul class="buildingList mt-3 grid items-start gap-3 @min-[45rem]:grid-cols-2">
             {planet.phelopments.map(({ type, level }) => (
-              <BuildingCard t={t} planet={planet} type={type} level={level} />
+              <BuildingCard
+                t={t}
+                planet={planet}
+                type={type}
+                level={level}
+                fold={type === opened && <BuildingFold t={t} planet={planet} type={type} />}
+              />
             ))}
           </ul>
         </section>
       </div>
     </div>
-    <BuildingDialog t={t} planet={planet} type={opened} />
   </>
 );
 
-/** the details that are open, null once they are closed */
+/** the card that is folded out, null while none is */
 export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | null;
 
 export class PlanetElement extends HTMLElement {
@@ -84,27 +89,36 @@ export class PlanetElement extends HTMLElement {
       control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
+  #foldOnEscape = ({ key, target }: KeyboardEvent) => {
+    const card = (target as Element).closest('.buildingList > li');
+    if (key !== 'Escape' || !card?.querySelector('.building-fold')) return;
+    nameButtonOf(card).focus();
+    this.#tellDetails();
+  };
+
   disconnectedCallback() {
     this.#seen.disconnect();
     this.removeEventListener('focusin', this.#showWhole);
+    this.removeEventListener('keydown', this.#foldOnEscape);
   }
 
   connectedCallback() {
-    for (const scene of this.querySelectorAll('.buildingList > li, .building-details'))
-      this.#seen.observe(scene);
+    for (const card of this.querySelectorAll('.buildingList > li')) this.#seen.observe(card);
     this.addEventListener('focusin', this.#showWhole);
-    // it does not bubble
-    this.addEventListener('close', () => this.#tellDetails(), true);
+    this.addEventListener('keydown', this.#foldOnEscape);
     this.addEventListener('click', (e: Event) => {
       const target = e.target as HTMLElement;
       const opener = target.closest<HTMLElement>('.building-open');
       if (opener) {
-        this.#tellDetails(opener.dataset.type);
-        openDetails(this, opener.closest('li')!.querySelector('button')!);
+        const name = nameButtonOf(opener.closest('li')!);
+        const isOpen = name.getAttribute('aria-expanded') === 'true';
+        // not every browser focuses a button that is clicked
+        name.focus();
+        this.#tellDetails(isOpen ? undefined : opener.dataset.type);
         return;
       }
       if (target.closest('[aria-disabled=true]')) return;
-      clickedInDetails(this, target);
+      clickedInFold(target);
       const gradeBtn = target.closest('.phlame-grade-btn') as HTMLElement;
       if (gradeBtn) {
         const type = gradeBtn.dataset.type;

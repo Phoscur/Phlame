@@ -145,7 +145,7 @@ describe('the drawings', () => {
     };
     expect(picture('en', 3)).toBe(picture('en', 3));
     expect(picture('en', 3)).not.toBe(picture('en', 4));
-    expect(picture('de', 3).__html).toContain('<title>Solarkraftwerk, Stufe 3, läuft</title>');
+    expect(picture('de', 3).__html).toContain('<title>Solarkraftwerk, Level 3, läuft</title>');
   });
 });
 
@@ -219,11 +219,12 @@ describe('a building card', () => {
     expect(metal.querySelector('.building-cost')!.textContent).toMatch(
       /Metal\s+\d+.*Crystal\s+\d+/s,
     );
-    expect(metal.querySelector('.building-time')!.textContent).toMatch(/Build time\s+40s/);
     expect(metal.querySelector('.building-wait')).toBeNull();
     const [name, up, ...others] = metal.querySelectorAll('button');
     expect(name.textContent).toBe('Metal Mine');
-    expect(up.textContent!.trim()).toBe('Lv. 2');
+    expect(up.querySelector('svg'), 'a symbol stands before the text').toBe(up.firstElementChild);
+    expect(up.textContent!.replace(/\s+/g, ' ').trim()).toBe('Level 240s');
+    expect(up.getAttribute('aria-description')).toBe('Build time 40s');
     expect(up.getAttribute('aria-label')).toBe('Upgrade Metal Mine to level 2');
     expect(others).toEqual([]);
   });
@@ -231,7 +232,7 @@ describe('a building card', () => {
   it('speaks German', () => {
     const liquid = row(page(fresh(), 'de'), 2);
     const up = liquid.querySelector('.phlame-grade-btn')!;
-    expect(up.getAttribute('aria-label')).toBe('Gas-Synthetisierer bauen, Stufe 1');
+    expect(up.getAttribute('aria-label')).toBe('Gas-Synthetisierer bauen, Level 1');
   });
 
   it('offers the level after the ordered ones, and nothing once the queue is full', () => {
@@ -239,13 +240,13 @@ describe('a building card', () => {
     const metal = () => row(page(planet), 0);
     expect(metal().querySelector('.building-level')!.textContent).toBe('Level 1 → 2');
     const up = () => metal().querySelector<HTMLButtonElement>('.phlame-grade-btn')!;
-    expect(up().textContent!.trim()).toBe('Lv. 3');
+    expect(up().textContent).toContain('Level 3');
     expect(up().getAttribute('aria-disabled')).toBe('false');
 
     while (planet.upcoming.length < planet.queueSlots) order(planet, 'power-solar', 'up');
     expect(up().getAttribute('aria-disabled')).toBe('true');
     expect(up().disabled, 'it keeps the focus').toBe(false);
-    expect(up().textContent).toBe('Queue full');
+    expect(up().querySelector('.building-time')!.textContent).toBe('Queue full');
     expect(up().getAttribute('aria-label')).toBe('Queue full: Upgrade Metal Mine to level 3');
   });
 
@@ -258,17 +259,15 @@ describe('a building card', () => {
     expect(wait(poor())).toMatch(new RegExp(`start in\\s+${duration(ticks * 10)}$`));
   });
 
-  it('counts the stock that the orders ahead will take, and the details say the same', () => {
+  it('counts the stock that the orders ahead will take, and the fold says why', () => {
     const planet = order(poor(205), 'mine-metallic', 'up');
     const { cost } = nextLevel(planet, 'mine-metallic');
     expect(Math.max(...cost.asArray.map(({ amount }) => amount))).toBeLessThan(205);
     const element = page(planet, 'en', 'mine-metallic');
     const wait = row(element, 0).querySelector('.building-wait')!;
     expect(wait.classList).toContain('text-short');
-    const time = /(\d+[hms] ?)+$/.exec(wait.textContent)![0];
-    const details = element.querySelector('dialog .building-missing')!;
-    expect(details.textContent).toBe(
-      `The orders before it leave too little stock.Could start in ${time}`,
+    expect(element.querySelector('.building-fold .building-missing')!.textContent).toBe(
+      'The orders before it leave too little stock.',
     );
   });
 });

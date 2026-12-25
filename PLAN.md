@@ -592,6 +592,15 @@ checkpoint).
   place only when several servers must agree on the list and none of them is trusted. Whether saves
   may be traded for value also reopens ADR 0013, which keeps chains and tokens out until 2.0.
 
+### Design ideas for the next design round
+
+Collected here, then drawn together in one round, before anything is built.
+
+- **Scenes to look around in.** The moon hangs in nearly the same place on every card, so the four
+  scenes look like one stage. They could be views of one landscape: the player looks around, or walks
+  on, from card to card. The moon then has one place in the sky, and horizon, light and perspective
+  agree with it.
+
 ## Doc upkeep
 
 - [x] README slimmed (2026-07): roadmap → this file, history/POC learnings →

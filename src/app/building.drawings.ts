@@ -543,7 +543,7 @@ const metalMine: Draw = (level, state) => {
 
 const crystalFrame: Frame = { y: -20.6, scaleY: 0.58 };
 const crystalLand = landscape({
-  moon: [493, 29, 15],
+  moon: [211, 28, 14],
   far: 'M0 92L38 58L62 74L116 26L150 72L196 50L232 80L286 44L330 82L392 60L440 80L516 52L556 72L618 28L654 70L700 46L744 78',
   folds:
     'M116 26l-20 34m20-34l-6 40m6-40l20 30M618 28l-18 32m18-32l-4 40m4-40l22 28M286 44l-14 24m14-24l10 26M38 58l-14 22m14-22l4 20M700 46l-10 22m10-22l14 20',

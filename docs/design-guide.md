@@ -12,6 +12,10 @@ with Tailwind, the catalog and the specs, is in the [styleguide](./styleguide.md
 4. **Colour names a resource or a role.** A state also has a word, so nobody needs to see the colour.
 5. **Nothing moves without a reason in the game.**
 6. **The phone shows everything the desktop shows.**
+7. **A symbol before a word.** A resource, a time or a control shows its symbol first. Where there is
+   room a word may stand beside it, and a screen reader always gets the word.
+8. **The more often a control is used, the larger it is.** The next level has the largest button of a
+   card, the way down a small one in the fold. None is smaller than 44 px, so a thumb hits it.
 
 ## Colour
 
@@ -27,7 +31,7 @@ shows them all.
 | Token              | Role                                                       |
 | ------------------ | ---------------------------------------------------------- |
 | `ground`           | the page                                                   |
-| `panel`            | what lies on the page: a menu, a dialog, the calm ground   |
+| `panel`            | what lies on the page: a menu, a dialog, a plate, the fold |
 | `queue`            | the build queue and the orders waiting in it               |
 | `paid`             | the order that is paid for and running, a notice           |
 | `hover`            | a control under the pointer                                |
@@ -122,19 +126,22 @@ A tick redraws only what is different, so it takes away neither the focus nor an
 
 ## Building cards and scenes
 
-A card is a scene with the text on its calm ground: name, level, price, build time and one button. The
-button is the next level: "+ Lv. 3". If an order given now would not start at once, the time until it
-would stands there too. The engine plays the whole queue for that, so stock that the orders ahead will
-take does not count. No sentence describes the building in the card.
+A card is a scene with three plates on it: the name with its level, the price, and the button of the
+next level. The button says which level that is and how long it takes to build. If an order given now
+would not start at once, the time until it would stands with the price. The engine plays the whole
+queue for that, so stock that the orders ahead will take does not count.
 
-- A card is 196 px high and has no frame. It grows only when its text needs another line. Two stand in
-  a row where the list has 720 px or more, one where it has less. In a row of two a card is 214 px high:
-  it keeps room for the third line that an order can bring, so that no order moves a button.
+- A card is 196 px high and has no frame. Two stand in a row where the list has 720 px or more, one
+  where it has less. Both look the same.
+- The name with the level below it and the button share the lower edge. They are 56 px high on every
+  card, the button is 144 px wide, and the name takes the rest. The price stands at the top right, one
+  resource below the other.
+- A plate is `panel` with an outline: `rule` around text, `edge` around the button. It is opaque, so
+  its text needs no more than the [allowed pairs](#allowed-pairs), by night and by day. The rest of
+  the scene stays clear.
+- A name is 16 px high, and 14 px where the list has less than 360 px.
 - One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
   stands in the 324 px in the middle, which every phone shows.
-- The text begins 128 px below the top. The ground there is `panel` by night, also by day, and lets
-  12% of the picture through. So the text keeps its contrast over the brightest thing that a scene can
-  hold, and `colours.spec.ts` computes it.
 - A scene is land and building. Each building has its own land, with the moon in a place that no part
   of the building reaches. Both are in [`building.drawings.ts`](../src/app/building.drawings.ts).
   Every level up to 40 adds something; above 40 the picture stays the same.
@@ -145,7 +152,7 @@ take does not count. No sentence describes the building in the card.
   that waits: the site is marked out, until the order is cancelled. The order runs: a scaffold.
 - The level, the price and the button count the orders that already wait: "Level 1 → 2" offers
   level 3.
-- The name and the picture open the [details](#the-details-of-a-building).
+- The name and the picture open the [fold](#the-fold-below-a-card).
 
 ### The colour of a scene
 
@@ -171,20 +178,22 @@ take does not count. No sentence describes the building in the card.
 The [catalog](./styleguide.md#the-catalog) shows every building by level and by state, and
 the three steps of level 0.
 
-## The details of a building
+## The fold below a card
 
-Everything a card leaves out stands in one dialog: the scene with its whole ground, one or two short sentences, what
-the building gives and takes at its level and at the level the button orders, the cost, the build
-time, what is missing and how long that takes at the present rates.
+Everything a card leaves out folds out below its scene: one or two short sentences, how the building
+scales, what is missing, and the way down.
 
+- The table begins with the level that stands and goes on with the next five that orders could reach:
+  what each takes, how long it takes, and what it gives and uses in a tick. The one that the button
+  orders stands in `action`. The heads are symbols.
 - The figures are the engine's, for full energy. While energy is short, a line says at how many
   percent the mines work.
-- The dialog stays open and current while ticks pass, and takes orders without closing.
-- It is a `<dialog>` that the browser makes modal: the page behind is inert, Escape, the cross and
-  the backdrop close it, and the focus goes back to the building's name. `veil` dims the page in a
-  neutral dark. A short question with two answers stays an `app-modal`.
-- "Downgrade" and "Destroy" stand only here. "Destroy" would take the last level away, so it opens a
-  question first, with the focus on "Keep it".
+- One card of a planet is folded out at a time. Selecting its name or its picture again, or Escape,
+  folds it in, and the focus is on the name. The card beside it keeps its height.
+- The fold stays open and current while ticks pass and orders are given.
+- "Downgrade" and "Destroy" stand only here, as a symbol with the price beside it, and with their word
+  in a wide place. "Destroy" would take the last level away, so it opens a question first, with the
+  focus on "Keep it".
 - A full build queue takes no orders and says so. The buttons stay reachable (`aria-disabled`), so the
   focus does not fall off the page.
 
@@ -217,7 +226,8 @@ Above the buildings it is one strip, 56 px high, and an empty queue takes no roo
 - The picture is the scene of the card, cropped to the building. It has the same shapes, light and
   place. `focus` in [`building.drawings.ts`](../src/app/building.drawings.ts) says where to crop.
 - The border has the colour of the resource. The running order has a stronger border and a progress
-  line in that colour. Level and time stand in `ink` on calm ground, light on dark by day too. Colour is
+  line in that colour. Level and time stand in `ink` on calm ground: `panel` by night, also by day, which
+  lets 12% of the picture through. `colours.spec.ts` computes its contrast. Colour is
   never the only sign: the picture and the name of the slot say the same.
 - A slot is a button with a full name: "Metal Mine to level 13, done in 18m". The strip is named
   "Build queue, 4 of 5" and has no visible heading.

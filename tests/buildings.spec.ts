@@ -11,7 +11,11 @@ const boxes = (page: Page) =>
     all.map((card) => {
       const { x, y, width, height } = card.getBoundingClientRect();
       const picture = card.querySelector('.building-picture')!.getBoundingClientRect();
-      const fills = picture.x === x && picture.y === y && picture.width === width;
+      const fills =
+        picture.x === x &&
+        picture.y === y &&
+        picture.width === width &&
+        picture.bottom >= y + height;
       return { x, y, width, height, fills };
     }),
   );
@@ -41,13 +45,20 @@ const spilling = (page: Page) =>
   rows(page).evaluateAll((all) =>
     all
       .filter((row) => {
-        const rightOf = (part: Element) => part.getBoundingClientRect().right;
-        const end = rightOf(row) + 0.5;
-        const button = row.querySelector('.phlame-grade-btn')!.getBoundingClientRect().left + 0.5;
-        const price = row.querySelectorAll('.building-cost > span, .building-time, .building-wait');
+        const boxOf = (part: string) => row.querySelector(part)!.getBoundingClientRect();
+        const [scene, plate, price, button] = [
+          '.building-scene',
+          '.building-plate',
+          '.building-price',
+          '.phlame-grade-btn',
+        ].map(boxOf);
+        const texts = [...row.querySelectorAll('h3 button, .building-level')];
         return (
-          [...price].some((part) => rightOf(part) > button) ||
-          [...row.querySelectorAll('h3, p, button')].some((part) => rightOf(part) > end)
+          plate.right > button.left ||
+          price.bottom > Math.min(plate.top, button.top) ||
+          price.right > scene.right ||
+          button.right > scene.right ||
+          texts.some((part) => part.getBoundingClientRect().right > plate.right)
         );
       })
       .map((row) => row.textContent),
@@ -95,7 +106,7 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
   await arrive(page, 1280);
   const wide = await boxes(page);
   expect(wide.map(({ width, height, fills }) => [width, height, fills])).toEqual(
-    Array(4).fill([366, 214, true]),
+    Array(4).fill([366, 196, true]),
   );
   expect(wide.map(({ x }) => x === wide[0].x)).toEqual([true, false, true, false]);
   expect([wide[1].y, wide[3].y]).toEqual([wide[0].y, wide[2].y]);
@@ -106,15 +117,39 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
     Array(4).fill([12, 366, true]),
   );
   await expect(rows(page).locator('.building-time:visible')).toHaveCount(4);
+  const [scene, price] = await Promise.all(
+    ['.building-scene', '.building-price'].map((part) =>
+      rows(page).first().locator(part).boundingBox(),
+    ),
+  );
+  expect(price!.y - scene!.y, 'the price stands at the top right').toBe(8);
+  expect(scene!.x + scene!.width - price!.x - price!.width).toBe(8);
 });
 
-test('the text of a card is light on dark ground by day too', async ({ page }) => {
+test('the plates and the buttons of all cards have one size', async ({ page }) => {
+  await arrive(page, 1280, 'de');
+  const sizes = (part: string) =>
+    rows(page)
+      .locator(part)
+      .evaluateAll((all) => [
+        ...new Set(all.map((one) => `${one.clientWidth} x ${one.getBoundingClientRect().height}`)),
+      ]);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await sizes('.phlame-grade-btn')).toEqual(['144 x 56']);
+    expect(await sizes('.building-plate')).toEqual(['196 x 56']);
+    expect(await sizes('.building-price')).toHaveLength(1);
+  }
+});
+
+test('a card stands on light plates by day', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('appearance', 'day'));
   await arrive(page, 390);
   const metal = rowOf(page, 'Metal Mine');
-  const light = 'rgb(241, 241, 229)';
-  await expect(metal.locator('.building-name')).toHaveCSS('color', light);
-  await expect(page.getByRole('heading', { name: 'Buildings' })).not.toHaveCSS('color', light);
+  const panel = 'rgb(255, 254, 246)';
+  for (const plate of ['.building-plate', '.building-price', '.phlame-grade-btn'])
+    await expect(metal.locator(plate)).toHaveCSS('background-color', panel);
+  await expect(metal.locator('.building-name')).toHaveCSS('color', 'rgb(25, 47, 55)');
 });
 
 for (const width of [390, 320]) {
@@ -123,7 +158,7 @@ for (const width of [390, 320]) {
     await own(page, 0);
     await expect(rows(page).locator('.building-wait')).toHaveCount(4);
     await rowOf(page, 'Metallmine').locator('.phlame-grade-btn').click();
-    await expect(rowOf(page, 'Metallmine')).toContainText('Stufe 1 → 2');
+    await expect(rowOf(page, 'Metallmine')).toContainText('Level 1 → 2');
     expect(await spilling(page)).toEqual([]);
     expect(await wider(page)).toBe(0);
   });
