@@ -5,9 +5,13 @@ on:
   pull_request:
     branches: [main]
 jobs:
-  test:
-    name: e2e (playwright)
-    timeout-minutes: 60
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,24 +20,24 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run server and tests
         run: |
-          npm run ci
+          npm run ci -- --project=${{ matrix.browser }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 30
 
       # the pictures tests/screenshot.spec.ts takes, for the reviewer (CONTRIBUTING.md)
       - uses: actions/upload-artifact@v4
         id: screens
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
         with:
           name: screens
           path: |
@@ -47,3 +51,15 @@ jobs:
         env:
           SCREENS_URL: ${{ steps.screens.outputs.artifact-url }}
         run: echo "[Download the screens]($SCREENS_URL) (game page, catalog, open modal)" >> "$GITHUB_STEP_SUMMARY"
+
+  every-browser-passed:
+    # The branch protection on main names this check: do not rename it alone.
+    name: e2e (playwright)
+    needs: browser
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every browser passed
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: test "$RESULT" = success
