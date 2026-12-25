@@ -473,13 +473,45 @@ first. 500 of each to start, 32 ways kept, and 128 find the same.
   (ends 50 and 200). It also rewards hoarding, which the goal of 1.0 rules out, so it is a finding
   and not a plan.
 
+Fifth trial, 2026-12-25: one officer, picked at birth, who adds 25 percent (`npm run strategies --
+--officers 25`). Metal, crystal, liquid and energy raise the yield of one building, builds makes
+every build a quarter faster. Each officer plays the best list found for it, and the number is its
+share of the best officer in that row. "Weighed" counts crystal 1.5 and liquid 3 times. Tick
+1000 kept 8 ways, the others 16, and was not played from nothing.
+
+| start       | what counts | at tick | none  | metal    | crystal | liquid | energy | builds   |
+| ----------- | ----------- | ------- | ----- | -------- | ------- | ------ | ------ | -------- |
+| 500 of each | produced    | 50      | 76.5% | 94.6%    | 77.8%   | 76.5%  | 83.5%  | **100%** |
+| 500 of each | produced    | 200     | 81.1% | **100%** | 82.4%   | 81.1%  | 86.3%  | 97.4%    |
+| 500 of each | produced    | 1000    | 82.7% | **100%** | 87.2%   | 82.7%  | 88.7%  | 94.8%    |
+| 500 of each | weighed     | 50      | 76.8% | 92.3%    | 87.4%   | 76.9%  | 85.0%  | **100%** |
+| 500 of each | weighed     | 200     | 81.7% | 96.9%    | 90.9%   | 81.7%  | 87.8%  | **100%** |
+| 500 of each | weighed     | 1000    | 86.4% | **100%** | 95.7%   | 87.8%  | 93.6%  | 99.9%    |
+| nothing     | produced    | 50      | 75.1% | **100%** | 76.3%   | 75.1%  | 81.6%  | 88.7%    |
+| nothing     | produced    | 200     | 79.4% | **100%** | 80.5%   | 79.4%  | 84.6%  | 94.5%    |
+| nothing     | weighed     | 50      | 77.6% | **100%** | 86.5%   | 77.6%  | 83.7%  | 93.5%    |
+| nothing     | weighed     | 200     | 81.7% | 99.0%    | 90.7%   | 81.8%  | 89.0%  | **100%** |
+
+- **Officers are the first rule that makes a real choice.** Faster builds win a short game with
+  something in the stock, by 5 to 8 percent. More metal wins from nothing, by 6 to 11 at tick 50.
+- **The two that win play almost the same list**, metal and solar in turn. So the choice is the
+  officer and not yet the way to build.
+- **Only the crystal officer opens quite differently**, from 500 of each when crystal weighs more: SCCSCS, crystal before
+  metal. It still ends 4 to 14 percent behind the best.
+- **At equal strength three of the five are never worth picking.** Liquid adds next to nothing,
+  because it buys nothing and comes last.
+- At 10 percent the order from 500 of each stays the same up to tick 50, and at tick 200 metal and
+  builds are level.
+
 - [x] Test the strategies before building them (2026-12-23): `tools/strategies/strategies.ts`. A rule is
       good when no list beats all the others. Today's rules fail this, as expected.
 - [ ] Count what an economy produced, and let that decide a match. The search does; a match still
       compares stocks. Open: whether metal, crystal and liquid weigh the same.
 - [ ] Next trial: change one rule at a time and search again. Shorter build times are tried and not
-      enough. Next: officers, where one pick rules out the others. A candidate
-      is worth building when two different lists each win somewhere by a clear margin.
+      enough. Officers at equal strength split the pick but not the list. Next: officers of unequal
+      strength, crystal and energy stronger than metal, until their own openings win somewhere, and
+      liquid once it buys something. A candidate is worth building when two different lists each win
+      somewhere by a clear margin.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.

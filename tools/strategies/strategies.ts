@@ -1,6 +1,7 @@
 import {
   ActionTypes,
   Economy,
+  Phormula,
   Phormulae,
   ResourceCollection,
   Stock,
@@ -79,6 +80,31 @@ export const buildingFaster = (times: number) =>
     phormulae.requirements,
     phormulae.prosumptions,
   );
+
+/** what an officer is good at: the yield of one building, or the speed of all builds */
+export const officers = {
+  metal: 'mine-metallic',
+  crystal: 'mine-crystalline',
+  liquid: 'mine-liquid',
+  energy: 'power-solar',
+  builds: undefined,
+} as const satisfies Record<string, Buildable | undefined>;
+export type Officer = keyof typeof officers;
+
+/** today's rules for an empire that picked one officer at its birth, who adds a share of 1 */
+export function withOfficer(officer: Officer, share: number): Phormulae {
+  const building = officers[officer];
+  if (!building) return buildingFaster(1 + share);
+  const raised = Object.entries(phormulae.prosumptionFor(building)).map(([type, phormula]) => {
+    const { coefficient, exponent } = phormula!;
+    const isYield = coefficient > 0;
+    return [type, isYield ? Phormula.polynomial(coefficient * (1 + share), exponent) : phormula];
+  });
+  return phormulae.withProsumptions({
+    ...phormulae.prosumptions,
+    [building]: Object.fromEntries(raised),
+  });
+}
 
 const stockOf = (amounts: Amounts) =>
   new Stock<ResourceIdentifier>(
