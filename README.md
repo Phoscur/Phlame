@@ -65,4 +65,6 @@ I hope you will also become inspired by Web Technologies and the Galactic Econom
 
 #
 
-Copyright (C) 2020 Phoscur <phoscur@pheelgood.net> AGPLv3
+Copyright (C) 2020 Phoscur <phoscur@pheelgood.net>, licensed under AGPL-3.0-or-later: version 3 of
+the GNU Affero General Public License, or any later version. [REUSE.toml](./REUSE.toml) says it for
+every file, so no file carries a header; `reuse lint` checks it.
