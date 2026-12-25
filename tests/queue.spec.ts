@@ -365,7 +365,7 @@ test('the order that fills the queue leaves the focus where it is, and says why 
   await page.keyboard.press('Enter');
   await expect(orders(page)).toHaveCount(5);
   await expect(next).toBeFocused();
-  await expect(next).toHaveText('Queue full');
+  await expect(next.locator('.building-done')).toHaveText('Queue full');
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Enter');
   await page.clock.fastForward(tick);
