@@ -553,6 +553,11 @@ time + rules versioning land first).
     does not make sense.
 - Shared encrypted snapshots in common data repos; action collision resolution;
   timewarp detection after espionage (replay someone's log to audit it).
+  - A save is made of blocks named by their hash, so a changed block shows and an equal one is
+    stored once. The universe has such a name already
+    ([ADR 0011](docs/decisions/0011-universe-rules-hash.md)).
+  - Not everything lies open. A block belongs to one empire and only its owner reads it. What two
+    empires share, a trade contract for example, is encrypted once more with a key both have.
 - P2P universes: α (every repo its own universe), Ω (anything compatible), β/γ forks;
   git as transport and storage (service-worker push), maybe reviving `peer-server`.
 - Ephemeris: heavenly bodies in motion — planetary systems orbit their sun, which moves
