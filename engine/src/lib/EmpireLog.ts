@@ -78,7 +78,7 @@ export interface SaveJSON<
 > {
   /** save-format version - loaders refuse anything but 2 (no v1 migration, ADR 0011) */
   version: 2;
-  /** `Phormulae.phingerprint` - replay is only defined within a matching universe */
+  /** `Phormulae.phingerprint`; a save from other rules may move along (ADR 0023) */
   universe: string;
   genesis: GenesisJSON;
   settings: SaveSettingsJSON;

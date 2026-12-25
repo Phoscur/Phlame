@@ -58,11 +58,12 @@ export class Sandbox {
     return new Sandbox(name, genesis, universe.birth(genesis), tick);
   }
 
-  static fromJSON(save: SandboxSave): Sandbox {
-    if (!universe.owns(save)) {
+  static fromJSON(stored: SandboxSave): Sandbox {
+    const save = universe.adopt(stored);
+    if (!save) {
       throw new Error(
-        `Phingerprint mismatch: save is from universe ${save.universe}, ` +
-          `current rules are ${universe.phingerprint} (ADR 0011 - different rules, different universe)`,
+        `Phingerprint mismatch: save is from universe ${stored.universe}, ` +
+          `current rules are ${universe.phingerprint} and lead elsewhere (ADR 0023)`,
       );
     }
     const factory = new Injector().inject(EngineFactory);

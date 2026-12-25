@@ -1,6 +1,7 @@
 # 0011 — Universe identity = Phingerprint, Ω-first trust
 
-Status: accepted (2026-07; Phingerprint implemented, ADR 0014/0015 landed)
+Status: accepted (2026-07; Phingerprint implemented, ADR 0014/0015 landed), amended by
+[0023](0023-saves-move-along-when-rules-add.md): a save moves along when the rules only add
 
 ## Context
 

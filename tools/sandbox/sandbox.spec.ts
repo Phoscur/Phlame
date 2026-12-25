@@ -105,9 +105,11 @@ describe('Sandbox (console/MCP)', () => {
     expect(save.genesis.universe).toBe(phormulae.phingerprint);
     expect(restored.replayCheck().ok).toBe(true);
 
-    expect(() => Sandbox.fromJSON({ ...save, universe: 'deadbeef' })).toThrow(
-      'Phingerprint mismatch',
-    );
+    const elsewhere = structuredClone(save);
+    elsewhere.universe = 'deadbeef';
+    expect(Sandbox.fromJSON(elsewhere).toJSON()).toEqual(restored.toJSON());
+    elsewhere.empire.entities[0].stock.resources[0].amount += 1;
+    expect(() => Sandbox.fromJSON(elsewhere)).toThrow('Phingerprint mismatch');
   });
 
   it('verifies itself: replay(genesis, log) matches the live state (flagship check)', () => {

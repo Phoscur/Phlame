@@ -408,7 +408,15 @@ describe('BrowserSession', () => {
   const spoiled: [string, (save: Record<string, any>) => string][] = [
     ['is no JSON', () => '{'],
     ['does not match the schema', ({ genesis: _genesis, ...save }) => JSON.stringify(save)],
-    ['is from another universe', (save) => JSON.stringify({ ...save, universe: 'deadbeef' })],
+    [
+      'is from another universe, whose rules led to other levels',
+      (save) => {
+        const elsewhere = structuredClone(save);
+        elsewhere.universe = 'deadbeef';
+        elsewhere.empire.entities[0].phelopments[0].level += 1;
+        return JSON.stringify(elsewhere);
+      },
+    ],
     [
       'holds an entity the engine cannot build',
       (save) => JSON.stringify({ ...save, empire: { ...save.empire, entities: [{ id: 'P' }] } }),

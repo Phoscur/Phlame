@@ -45,6 +45,13 @@ export interface StartedSession extends Zeit {
   sessionLost: boolean;
 }
 
+interface LoadedSave {
+  save: PhlameSave;
+  empire: EmpireEntity;
+  /** the save when it came from other rules and is not stored under the present ones yet */
+  movedSave?: PhlameSave;
+}
+
 /**
  * The static build's counterpart of `EngineService` and the actions route (ADR 0010).
  * The stored empire stays as lazy as the server's: it only advances when a command is
@@ -76,7 +83,8 @@ export class BrowserSession implements CommandPort, SaveFiles {
       const time = this.time;
       try {
         const stored = await this.#saves().exists(BROWSER_SID);
-        const { empire } = stored ? await this.#load() : await this.#birth(time.tick);
+        const { empire, movedSave } = stored ? await this.#load() : await this.#birth(time.tick);
+        if (movedSave) await this.#keepMoved(movedSave);
         return { ...time, empire, sessionLost: false };
       } catch (e) {
         this.#logger().log('[ERROR] Failed to load the stored save', e);
@@ -218,7 +226,19 @@ export class BrowserSession implements CommandPort, SaveFiles {
     );
   }
 
-  async #birth(tick: number): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
+  /**
+   * Stored at once, so that all tabs compare the same text. Without room for it the game goes on:
+   * the old save stays, and moves again with the next command.
+   */
+  async #keepMoved(save: PhlameSave) {
+    try {
+      await this.#saves().save(BROWSER_SID, save);
+    } catch (e) {
+      this.#logger().log('[ERROR] Failed to store the save under the present rules', e);
+    }
+  }
+
+  async #birth(tick: number): Promise<LoadedSave> {
     const stem = generateID();
     const genesis = universe.genesis(empireID(stem), [phlameID(stem)], tick);
     const empire = universe.birth(genesis);
@@ -228,10 +248,11 @@ export class BrowserSession implements CommandPort, SaveFiles {
   }
 
   /** @throws NotFoundError | SessionCorruptError | SaveSchemaError, see save-store.ts */
-  async #load(): Promise<{ save: PhlameSave; empire: EmpireEntity }> {
-    const save = await this.#saves().load(BROWSER_SID);
-    if (!universe.owns(save)) {
-      throw new SessionCorruptError(`The stored save is from another universe: ${save.universe}`);
+  async #load(): Promise<LoadedSave> {
+    const stored = await this.#saves().load(BROWSER_SID);
+    const save = universe.adopt(stored);
+    if (!save) {
+      throw new SessionCorruptError(`The stored save is from another universe: ${stored.universe}`);
     }
     if (!save.empire.entities.length) {
       throw new SessionCorruptError('The stored save holds no planet');
@@ -243,6 +264,10 @@ export class BrowserSession implements CommandPort, SaveFiles {
     } catch (e) {
       throw new SessionCorruptError(`The stored save cannot be played: ${e}`);
     }
-    return { save, empire: this.#engine().createEmpire(save.empire) };
+    return {
+      save,
+      empire: this.#engine().createEmpire(save.empire),
+      movedSave: save === stored ? undefined : save,
+    };
   }
 }
