@@ -1,4 +1,5 @@
 import { BaseResources } from '../Phormulae';
+import { int32 } from './int32';
 
 export type ResourceIdentifier = string; // i wish^^ = symbol;
 
@@ -50,8 +51,7 @@ export class Resource<Type extends ResourceIdentifier> implements ComparableReso
 
   constructor(type: Type, amount: number) {
     // Instead of throwing an error, set resource amount to zero on underflow
-    // TODO handle overflow? use BigIntegers?
-    this.amount = amount < 0 ? 0 : amount | 0; // int32|0 handling is very fast in v8
+    this.amount = amount < 0 ? 0 : int32(amount);
     // Type validation (unknown -> Null) is the factory/config boundary's job now (ADR 0014)
     this.type = type;
   }

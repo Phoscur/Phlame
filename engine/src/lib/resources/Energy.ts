@@ -1,4 +1,5 @@
 import { ResourceIdentifier, BaseResources, ResourceValue, ComparableResource } from './Resource';
+import { int32 } from './int32';
 
 const MAX_VALUE = Number.POSITIVE_INFINITY; // if we want Number.MAX_VALUE here instead we need more checks getting closer to it
 
@@ -19,7 +20,7 @@ export class Energy<
   readonly amount: number; // int32
 
   constructor(type: Type, amount: number) {
-    this.amount = amount | 0; // int32|0 handling is very fast in v8 - cutting off the floating part of the number
+    this.amount = int32(amount);
     this.type = type;
   }
 
