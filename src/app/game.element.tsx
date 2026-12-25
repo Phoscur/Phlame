@@ -18,7 +18,10 @@ interface PlanetProps {
 }
 
 const stockOf = (t: I18n, planet: PhlameEntity) => (
-  <ph-resources>{stockToJSX(t, planet.productionTable, `stock-${planet.id}`)}</ph-resources>
+  <>
+    <ph-resources>{stockToJSX(t, planet.productionTable, `stock-${planet.id}`)}</ph-resources>
+    <ph-tick-light class="tick-light absolute inset-x-0 bottom-0" aria-hidden="true" />
+  </>
 );
 
 const openedOn = (planet: PhlameEntity, details: OpenDetails) =>
@@ -27,7 +30,7 @@ const openedOn = (planet: PhlameEntity, details: OpenDetails) =>
 /** the page itself scrolls */
 const OnlyPlanet = ({ t, planet, details }: PlanetProps) => (
   <ph-ctx id={planet.id} class="contents">
-    <header class="sticky top-0 z-30 order-first border-b border-rule bg-panel pl-12 @4xl:pr-12">
+    <header class="sticky top-0 z-30 order-first bg-panel pb-1 pl-12 @4xl:pr-12">
       {stockOf(t, planet)}
     </header>
     <div class="order-last mx-auto w-full max-w-6xl p-3 @4xl:px-8 @4xl:py-5">
@@ -47,7 +50,7 @@ const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: nu
     class="planet-column @container relative block snap-start overflow-y-auto border-rule @3xl:not-last:border-r"
   >
     <header
-      class={`${number === 1 ? 'in-data-fits:pl-12 lg:menu-open:pl-0' : ''} sticky top-0 z-30 border-b border-rule bg-panel`}
+      class={`${number === 1 ? 'in-data-fits:pl-12 lg:menu-open:pl-0' : ''} sticky top-0 z-30 bg-panel pb-1`}
     >
       {stockOf(t, planet)}
     </header>

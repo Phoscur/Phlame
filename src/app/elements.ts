@@ -6,6 +6,7 @@ import {
   ClockElement,
   PercentElement,
   TickElement,
+  TickLightElement,
   TickSliderElement,
   ZeitContextElement,
 } from './tick';
@@ -34,6 +35,7 @@ export const elements: readonly ElementDefinition[] = [
   ['app-percent', PercentElement],
   ['app-modal', ModalElement],
   ['ph-tick', TickElement],
+  ['ph-tick-light', TickLightElement],
   ['ph-tick-slider', TickSliderElement],
   ['ph-planets', PlanetsElement],
   ['ph-planet', PlanetElement],
