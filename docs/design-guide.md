@@ -129,7 +129,7 @@ stock lies under the button of the menu. Each cell shows a silhouette, the name 
 
 Whatever a link or the keyboard scrolls to ends below the stock of its planet, however high that is.
 
-A strip of light, 3 px high in a quiet `accent`, runs below the stock from left to right and is full when the tick
+A strip of light, 3 px high in `accent` like the progress in the build queue, runs below the stock from left to right and is full when the tick
 ends, which is when the amounts change. It stands still while the time slider holds a tick, and goes on
 once a second for whoever asks for less motion. It has no word of its own: the side menu writes the tick
 and its percentage.
