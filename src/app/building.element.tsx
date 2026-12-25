@@ -130,11 +130,11 @@ interface RowProps {
 const NextPrice = ({ t, planet, type }: RowProps) => {
   const { cost, startsIn, lacksStock } = nextLevel(planet, type);
   return (
-    <p class="building-price absolute right-2 top-2 flex min-w-26 flex-col rounded border border-rule bg-panel px-2 py-0.5 font-mono text-sm leading-[1.125rem] tabular-nums">
+    <p class="building-price outlined absolute right-2.5 top-2 flex flex-col font-mono text-sm leading-[1.125rem] font-semibold tabular-nums">
       <Cost t={t} cost={cost} className="building-cost flex flex-col" />
       {startsIn > 0 && (
         <span
-          class={`${lacksStock ? 'text-short' : 'text-muted'} building-wait inline-flex items-center justify-between gap-1`}
+          class={`${lacksStock ? 'text-short' : ''} building-wait inline-flex items-center justify-between gap-1`}
         >
           {lacksStock ? (
             <HourglassIcon className="size-4 shrink-0" />
@@ -219,7 +219,7 @@ export function BuildingCard({ fold, ...props }: CardProps) {
           )}
         </span>
         <div class="flex items-end justify-between gap-2 p-2">
-          <h3 class="building-name min-w-0 font-display text-lg leading-6 max-narrow:text-sm">
+          <h3 class="building-name outlined min-w-0 font-display text-lg leading-6 max-narrow:text-sm">
             <button
               type="button"
               data-type={type}
@@ -230,8 +230,9 @@ export function BuildingCard({ fold, ...props }: CardProps) {
               {nameOfBuilding(t, type)}
             </button>
           </h3>{' '}
-          <p class="building-level absolute left-2 top-2 rounded border border-rule bg-panel px-2 py-0.5 font-mono text-sm leading-[1.125rem]">
-            {t('building.level')} {level}
+          <p class="building-level outlined absolute left-2 top-2 font-display text-2xl leading-7">
+            <span class="sr-only">{t('building.level')} </span>
+            {level}
             {ordered !== level && ` → ${ordered}`}
           </p>
           <NextPrice {...props} />

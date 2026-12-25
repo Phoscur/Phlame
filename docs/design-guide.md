@@ -31,11 +31,12 @@ shows them all.
 | Token              | Role                                                       |
 | ------------------ | ---------------------------------------------------------- |
 | `ground`           | the page                                                   |
-| `panel`            | what lies on the page: a menu, a dialog, a plate, the fold |
+| `panel`            | what lies on the page: a menu, a dialog, the fold          |
 | `queue`            | the build queue and the orders waiting in it               |
 | `paid`             | the order that is paid for and running, a notice           |
 | `hover`            | a control under the pointer                                |
 | `veil`             | dims the page behind a dialog                              |
+| `halo`             | the outline of text that stands on a scene                 |
 | `ink`              | text                                                       |
 | `muted`            | secondary text                                             |
 | `rule`             | a line that only divides                                   |
@@ -65,6 +66,8 @@ table and computes each pair by night and by day. A pair that is not here is not
 | `action`                                      | `ground`, `panel`, `queue`, `paid`, `hover` | 4.5:1    |
 | `accent`, `short`                             | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `metallic`, `crystalline`, `liquid`, `energy` | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
+| `ink`, `short`                                | `halo`                                      | 4.5:1    |
+| `metallic`, `crystalline`, `liquid`           | `halo`                                      | 3:1      |
 | `on-action`                                   | `action`                                    | 4.5:1    |
 | `edge`                                        | `ground`, `panel`, `queue`, `paid`          | 3:1      |
 | `focus`                                       | `ground`, `panel`, `queue`, `paid`, `hover` | 3:1      |
@@ -126,20 +129,19 @@ A tick redraws only what is different, so it takes away neither the focus nor an
 
 ## Building cards and scenes
 
-A card is a scene with its name on it and three plates: the level, the price, and the button of the
-next level. The button says which level that is and how long it takes to build. If an order given now
+A card is a scene with its name, its level and the price written on it, and the button of the next
+level. The button says which level that is and how long it takes to build. If an order given now
 would not start at once, the time until it would stands with the price. The engine plays the whole
 queue for that, so stock that the orders ahead will take does not count.
 
 - A card is 196 px high and has no frame. Two stand in a row where the list has 720 px or more, one
   where it has less. Both look the same.
-- The level stands at the top left and the price at the top right, one resource below the other. The
-  button stands at the bottom right, 144 by 56 px on every card.
-- The name stands at the bottom left in one line and without a plate, so that the ground shows behind
-  it. An outline of `panel` around its letters keeps it readable on whatever the scene holds.
-- A plate is `panel` with an outline: `rule` around text, `edge` around the button. It is opaque, so
-  its text needs no more than the [allowed pairs](#allowed-pairs), by night and by day. The rest of
-  the scene stays clear.
+- The number of the level stands at the top left and the price at the top right, one resource below
+  the other. The name stands at the bottom left in one line, and the button at the bottom right,
+  144 by 56 px on every card.
+- Text has no box, so the scene shows behind it. Around its letters lies an outline of `halo`, 2.5 px
+  wide, that fades out into a shadow. It keeps the text readable on whatever the scene holds, by night
+  and by day. Only the button has a box: `panel` with the outline `edge`.
 - A name is 18 px high, and 14 px where the list has less than 360 px.
 - One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
   stands in the 324 px in the middle, which every phone shows.

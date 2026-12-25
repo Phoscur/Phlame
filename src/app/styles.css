@@ -17,6 +17,7 @@
   --color-paid: light-dark(#e8e4cf, #352d2b);
   --color-hover: light-dark(#d3e5e0, #30484f);
   --color-veil: light-dark(#00000080, #000000a6);
+  --color-halo: light-dark(#fffef6, #080d12);
 
   --color-ink: light-dark(#192f37, #f1f1e5);
   --color-muted: light-dark(#475b62, #b6c2c5);
@@ -775,18 +776,34 @@
   color: var(--color-ink);
   background: color-mix(in srgb, var(--color-panel) var(--calm), transparent);
 }
-/* The name of a building stands on its picture, whatever that shows: an outline of `panel` carries it. */
-.building-name {
-  --out: 1.5px;
+/* Text that stands on a scene, whatever that shows. A ring of sixteen shadows is a round outline;
+   a stroke would grow spikes at the corners of the letters. */
+.outlined {
   text-shadow:
-    var(--out) 0 var(--color-panel),
-    calc(var(--out) * -1) 0 var(--color-panel),
-    0 var(--out) var(--color-panel),
-    0 calc(var(--out) * -1) var(--color-panel),
-    1px 1px var(--color-panel),
-    -1px 1px var(--color-panel),
-    1px -1px var(--color-panel),
-    -1px -1px var(--color-panel),
-    0 0 6px var(--color-panel),
-    0 0 6px var(--color-panel);
+    2.5px 0 var(--color-halo),
+    2.3px 1px var(--color-halo),
+    1.8px 1.8px var(--color-halo),
+    1px 2.3px var(--color-halo),
+    0 2.5px var(--color-halo),
+    -1px 2.3px var(--color-halo),
+    -1.8px 1.8px var(--color-halo),
+    -2.3px 1px var(--color-halo),
+    -2.5px 0 var(--color-halo),
+    -2.3px -1px var(--color-halo),
+    -1.8px -1.8px var(--color-halo),
+    -1px -2.3px var(--color-halo),
+    0 -2.5px var(--color-halo),
+    1px -2.3px var(--color-halo),
+    1.8px -1.8px var(--color-halo),
+    2.3px -1px var(--color-halo),
+    0 0 6px var(--color-halo),
+    0 0 12px var(--color-halo);
+}
+/* browsers take the shadow of the text around it away from a button */
+.outlined button {
+  text-shadow: inherit;
+}
+.outlined svg {
+  filter: drop-shadow(0 0 1px var(--color-halo)) drop-shadow(0 0 1px var(--color-halo))
+    drop-shadow(0 0 2px var(--color-halo)) drop-shadow(0 0 2px var(--color-halo));
 }

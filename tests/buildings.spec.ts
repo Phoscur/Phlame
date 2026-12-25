@@ -123,10 +123,10 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
     ),
   );
   expect(price!.y - scene!.y, 'the price stands at the top right').toBe(8);
-  expect(scene!.x + scene!.width - price!.x - price!.width).toBe(8);
+  expect(scene!.x + scene!.width - price!.x - price!.width).toBe(10);
 });
 
-test('the plates and the buttons of all cards have one size', async ({ page }) => {
+test('the buttons of all cards have one size, and every name one line', async ({ page }) => {
   await arrive(page, 1280, 'de');
   const heights = (part: string) =>
     rows(page)
@@ -141,20 +141,21 @@ test('the plates and the buttons of all cards have one size', async ({ page }) =
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await sizes('.phlame-grade-btn')).toEqual(['144 x 56']);
-    expect(await sizes('.building-level')).toHaveLength(1);
     expect(await heights('h3 button')).toEqual([24]);
-    expect(await sizes('.building-price')).toHaveLength(1);
   }
 });
 
-test('a card stands on light plates by day', async ({ page }) => {
+test('the text of a card is dark with a light outline by day', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('appearance', 'day'));
   await arrive(page, 390);
   const metal = rowOf(page, 'Metal Mine');
   const panel = 'rgb(255, 254, 246)';
-  for (const plate of ['.building-level', '.building-price', '.phlame-grade-btn'])
-    await expect(metal.locator(plate)).toHaveCSS('background-color', panel);
-  await expect(metal.locator('.building-name')).toHaveCSS('color', 'rgb(25, 47, 55)');
+  await expect(metal.locator('.phlame-grade-btn')).toHaveCSS('background-color', panel);
+  for (const text of ['.building-level', '.building-price', 'h3 button']) {
+    await expect(metal.locator(text)).toHaveCSS('color', 'rgb(25, 47, 55)');
+    const outline = await metal.locator(text).evaluate((e) => getComputedStyle(e).textShadow);
+    expect(outline).toContain(panel);
+  }
 });
 
 for (const width of [390, 320]) {
