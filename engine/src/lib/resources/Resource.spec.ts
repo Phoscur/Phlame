@@ -30,6 +30,15 @@ describe('Resource ValueObject', () => {
     expect(t3.infinite.times(3)).to.be.eql(t3.infinite);
   });
 
+  it('stops at the largest int32 instead of wrapping around to a negative amount', () => {
+    const most = new TumbleResource(2 ** 31 - 1);
+    expect(most.amount).to.eql(2147483647);
+    expect(most.addAmount(1).amount).to.eql(2147483647);
+    expect(most.add(most).amount).to.eql(2147483647);
+    expect(most.times(3).amount).to.eql(2147483647);
+    expect(new TumbleResource(2 ** 32 + 5).amount).to.eql(2147483647);
+  });
+
   it('should compare resources', () => {
     const { t3, t5, s3 } = examples;
     const t3a = new TumbleResource(3);

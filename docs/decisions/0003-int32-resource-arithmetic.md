@@ -21,5 +21,7 @@ explicitly through `checkInfinity()`.
 - Equality is exact — no epsilon comparisons anywhere.
 - Don't "fix" the `| 0` casts or introduce fractional amounts; scale units instead
   (a finer resource unit or bigger tick).
-- Overflow beyond 2^31 is currently unhandled (known TODO; BigInt/WASM ideas exist).
+- An amount stops at 2^31 - 1, and energy also at -2^31 (`int32` in `lib/resources/int32.ts`). It never
+  wraps around: before that, a price or a stock beyond the end became a negative amount. A formula that
+  goes beyond the end is a mistake in the rules, which should not ask for more than can be stocked.
 - Energy differs slightly: it may go negative on subtract (deficit), see ADR 0004.

@@ -4,6 +4,7 @@ import { Stock } from './Stock';
 import { ResourceCalculation } from './ResourceCalculation';
 import { ResourceProcess, type TimeUnit } from './ResourceProcess';
 import { ResourceProcessCollection } from './ResourceProcessCollection';
+import { Energy } from './Energy';
 import { Prosumer } from './Prosumer';
 import { EnergyCalculation } from './EnergyCalculation';
 import { ProsumerCollection } from './ProsumerCollection';
@@ -172,5 +173,10 @@ describe('EnergyCalculation (extended ResourceCalculation) ValueObject', () => {
 
     const limitedTimeUnits: TimeUnit = 2;
     expect(energyCalculation.validFor).to.be.equal(limitedTimeUnits);
+  });
+
+  it('stops at both ends of int32 instead of wrapping around', () => {
+    expect(new Energy('energy', 2 ** 31).amount).to.eql(2147483647);
+    expect(new Energy('energy', -(2 ** 31) - 1).amount).to.eql(-2147483648);
   });
 });
