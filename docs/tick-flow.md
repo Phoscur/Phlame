@@ -64,7 +64,8 @@ sequenceDiagram
 `main.ts` registers the custom elements; context elements pull state out of their
 attributes and rebuild the same engine objects the server had:
 
-- `empire-ctx` parses its `entities` attribute → `EmpireService.setupFromJSON`
+- `empire-ctx` parses its `entities` attribute → `EmpireService.setupFromJSON`. Only the first
+  markup carries the save; what the client draws afterwards leaves it out
 - `ph-ctx` binds one planet → fresh `EconomyService.setup(id)` per element
 - `ph-resources` subscribes to the Zeitgeber and drives the actual fast-forward
   (`resources.element.tsx`): `zeit.effect(() => { eco.current.update(tick); ... })`
