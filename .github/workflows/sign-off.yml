@@ -1,0 +1,27 @@
+name: Sign-off (DCO)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sign-off:
+    # The branch protection on main names this check: do not rename it alone.
+    name: Sign-off (DCO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the pull request's own commits, not GitHub's merge of them
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Every commit is signed off by its author
+        run: node tools/sign-off/sign-off.ts "$BASE" "$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

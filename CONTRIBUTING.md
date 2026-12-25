@@ -68,3 +68,7 @@ git commit -s
 
 The `Signed-off-by:` line certifies that you wrote the change (or otherwise have the
 right to submit it) and that you contribute it under the project's AGPLv3 license.
+
+Every pull request is checked for it: each commit needs the line with the name and address of its
+author. Forgotten? `git commit --amend -s --no-edit` signs the last commit,
+`git rebase --signoff main` all of them. Merge commits are not checked.
