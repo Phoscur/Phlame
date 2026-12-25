@@ -57,9 +57,21 @@ export const HourglassIcon = ({ className }: Icon) => (
   </svg>
 );
 
-export const PlusIcon = ({ className }: Icon) => (
+export const LevelUpIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
-    <path d="M10 4v12M4 10h12" />
+    <path d="M4 10l6-6l6 6M4 16l6-6l6 6" />
+  </svg>
+);
+
+export const LevelDownIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M10 4v12M5 11l5 5l5-5" />
+  </svg>
+);
+
+export const DestroyIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10M9 9v4M11 9v4" />
   </svg>
 );
 

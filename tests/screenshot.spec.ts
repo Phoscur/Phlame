@@ -72,6 +72,15 @@ for (const width of [390, 1440]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`capture an unfolded card at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    await page.getByRole('button', { name: 'Metal Mine', exact: true }).click();
+    await expect(page.locator('.building-fold')).toBeVisible();
+    await page.screenshot({ path: `screenshots/unfolded-${width}.png`, fullPage: true });
+  });
+}
+
 test('capture the catalog and its open modal', async ({ page }) => {
   await page.goto('/catalog.html');
   await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();

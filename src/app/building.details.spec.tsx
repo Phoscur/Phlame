@@ -1,6 +1,8 @@
 import { ActionTypes, Empire, ResourceCollection, Stock, Universe } from '@phlame/engine';
 import { describe, expect, it } from 'vitest';
+import { duration, inSeconds } from './building.element';
 import type { PhlameEntity } from './engine';
+import { nextLevel } from './engine/next-level';
 import {
   defaultPhelopments,
   phelopments,
@@ -47,97 +49,118 @@ function order(planet: PhlameEntity, phelopmentID: PhelopmentIdentifier, times =
   return planet;
 }
 
-function details(planet: PhlameEntity, opened?: PhelopmentIdentifier, lang: 'en' | 'de' = 'en') {
+function cardOf(
+  planet: PhlameEntity,
+  type: PhelopmentIdentifier,
+  { opened = type, lang = 'en' }: { opened?: PhelopmentIdentifier | null; lang?: 'en' | 'de' } = {},
+) {
   const page = document.createElement('div');
-  page.innerHTML = String(planetToJSX(useTranslations(lang), planet, { opened }));
-  return page.querySelector('dialog')!;
+  const options = { opened: opened ?? undefined };
+  page.innerHTML = String(planetToJSX(useTranslations(lang), planet, options));
+  return page.querySelector(`h3 [data-type=${type}]`)!.closest('li')!;
 }
 
 const text = (element: Element, selector: string) =>
   element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
 const cells = (element: Element) =>
-  [...element.querySelectorAll('.building-rates tr')].map((row) =>
-    [...row.children].map((cell) => cell.textContent),
+  [...element.querySelectorAll('.building-scaling tr')].map((row) =>
+    [...row.children].map((cell) => cell.textContent!.trim()),
   );
 
-describe('the details of a building', () => {
-  it('stand empty until one is selected', () => {
-    const dialog = details(planetWith(10_000));
-    expect(dialog.querySelectorAll('button')).toHaveLength(1);
-    expect(dialog.querySelector('h2')).toBeNull();
+describe('the fold below a building card', () => {
+  it('is there only for the card that is opened, whose name says so', () => {
+    const planet = planetWith(10_000);
+    const closed = cardOf(planet, 'mine-metallic', { opened: 'power-solar' });
+    expect(closed.querySelector('.building-fold')).toBeNull();
+    expect(closed.querySelector('h3 button')!.getAttribute('aria-expanded')).toBe('false');
+
+    const open = cardOf(planet, 'mine-metallic');
+    const name = open.querySelector('h3 button')!;
+    expect(name.getAttribute('aria-expanded')).toBe('true');
+    expect(open.querySelector('.building-fold')!.id).toBe(name.getAttribute('aria-controls'));
   });
 
-  it('say what the building gives and takes now and at the level the button orders', () => {
+  it('shows how the building scales, from the level that stands to five the orders could reach', () => {
     const planet = order(planetWith(10_000), 'mine-metallic');
-    const dialog = details(planet, 'mine-metallic');
-    expect(text(dialog, 'h2')).toBe('Metal Mine');
-    expect(text(dialog, '.building-details-level')).toBe('Level 1 → 2');
-    expect(cells(dialog)[0]).toEqual(['', 'Level 1', 'Level 3']);
+    const [head, built, next, ...later] = cells(cardOf(planet, 'mine-metallic'));
+    expect(head).toEqual([
+      'Level',
+      'Cost in metal',
+      'Cost in crystal',
+      'Build time',
+      '/tickMetal per tick',
+      'Energy demand',
+    ]);
+    expect(built).toEqual(['1', '', '', '', '30', '-10']);
+    expect([next, ...later].map(([level]) => level)).toEqual(['3', '4', '5', '6', '7']);
 
+    const { cost, duration: build } = nextLevel(planet, 'mine-metallic');
+    expect(next.slice(1, 4)).toEqual([
+      ...cost.asArray.map(({ amount }) => `${amount}`),
+      duration(inSeconds(build)),
+    ]);
     const after = order(planetWith(10_000), 'mine-metallic', 2);
     after.update(born + 40);
-    const metal = after.productionTable.find(([type]) => type === 'metallic')!;
-    const energy = after.productionTable.find(([type]) => type === 'energy')!;
-    expect(energy[1]).toBeLessThan(0);
-    const [, production, demand] = cells(dialog);
-    expect(production.slice(0, 2)).toEqual(['Metal per tick', '30']);
-    expect(demand.slice(0, 2)).toEqual(['Energy demand', '10']);
-    expect(Number(production[2])).toBeGreaterThan(metal[1]);
-    expect(cells(details(after, 'mine-metallic'))[1][1]).toBe(production[2]);
+    expect(cells(cardOf(after, 'mine-metallic'))[1].slice(4)).toEqual(next.slice(4));
   });
 
-  it('name the supply of a power plant, and no demand', () => {
-    const rows = cells(details(planetWith(10_000), 'power-solar', 'de'));
-    expect(rows.map(([name]) => name)).toEqual(['', 'Energieertrag']);
-    expect(rows[1][1]).toBe('20');
+  it('names the supply of a power plant, and no demand', () => {
+    const [head, built] = cells(cardOf(planetWith(10_000), 'power-solar', { lang: 'de' }));
+    expect(head.at(-1)).toBe('Energieertrag');
+    expect(head).toHaveLength(5);
+    expect(built.at(-1)).toBe('20');
   });
 
-  it('say what is missing and how long that takes, only while something is', () => {
-    expect(text(details(planetWith(10_000), 'mine-metallic'), '.building-missing')).toBeUndefined();
-    const poor = details(planetWith(10), 'mine-metallic');
-    expect(text(poor, '.building-details-cost')).toBe('Metal 135Crystal 33');
-    expect(text(poor, '.building-missing')).toBe(
-      'Missing: 125 metal, 23 crystalCould start in 50s',
+  it('says what is missing only while something is', () => {
+    expect(text(cardOf(planetWith(10_000), 'mine-metallic'), '.building-missing')).toBeUndefined();
+    expect(text(cardOf(planetWith(10), 'mine-metallic'), '.building-missing')).toBe(
+      'Missing: 125 metal, 23 crystal',
     );
-    const never = details(planetWith(10, [phelopments['mine-metallic'](0)]), 'mine-metallic');
+    const never = cardOf(planetWith(10, [phelopments['mine-metallic'](0)]), 'mine-metallic');
     expect(text(never, '.building-missing')).toContain('it never gets there');
   });
 
-  it('say how far the mines work while energy is short', () => {
+  it('says how far the mines work while energy is short', () => {
     const hungry = [phelopments['mine-metallic'](4), phelopments['power-solar'](1)];
-    expect(
-      text(details(planetWith(10_000, hungry), 'mine-metallic'), '.building-energy-short'),
-    ).toMatch(/the mines work at \d+%\.$/);
-    expect(
-      text(details(planetWith(10_000, hungry), 'power-solar'), '.building-energy-short'),
-    ).toBeUndefined();
-    expect(
-      text(details(planetWith(10_000), 'mine-metallic'), '.building-energy-short'),
-    ).toBeUndefined();
+    const line = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
+      text(cardOf(planet, type), '.building-energy-short');
+    expect(line(planetWith(10_000, hungry), 'mine-metallic')).toMatch(/the mines work at \d+%\.$/);
+    expect(line(planetWith(10_000, hungry), 'power-solar')).toBeUndefined();
+    expect(line(planetWith(10_000), 'mine-metallic')).toBeUndefined();
   });
 
-  it('ask once more only before the building is gone', () => {
-    const last = details(planetWith(10_000), 'mine-metallic');
+  it('asks once more only before the building is gone', () => {
+    const last = cardOf(planetWith(10_000), 'mine-metallic');
     expect(text(last, '.building-ask')).toBe('Destroy');
     expect(last.querySelector('.building-ask')!.hasAttribute('data-direction')).toBe(false);
     expect(text(last, '.building-question p')).toBe('Destroy Metal Mine? It goes back to level 0.');
     expect(text(last, '.building-question [data-direction=down]')).toBe('Destroy now');
 
-    const higher = details(order(planetWith(10_000), 'mine-metallic'), 'mine-metallic');
+    const higher = cardOf(order(planetWith(10_000), 'mine-metallic'), 'mine-metallic');
     expect(higher.querySelector('.building-question')).toBeNull();
     expect(text(higher, '[data-direction=down]')).toBe('Downgrade');
 
-    const site = details(planetWith(10_000), 'mine-liquid');
+    const site = cardOf(planetWith(10_000), 'mine-liquid');
     expect(site.querySelector('.building-ask, [data-direction=down]')).toBeNull();
   });
 
-  it('take no order while the queue is full, and say why', () => {
+  it('says the price of the way down, before a symbol that carries its name', () => {
+    const last = cardOf(planetWith(10_000), 'mine-metallic');
+    expect(text(last, '.building-down-cost')).toMatch(/^Metal \d+Crystal \d+ ?Build time \d+[hms]/);
+    expect(last.querySelector('.building-ask')!.firstElementChild!.tagName).toBe('svg');
+  });
+
+  it('takes no order while the queue is full, and says why', () => {
     const planet = planetWith(10_000);
-    expect(text(details(planet, 'mine-metallic'), '.building-full')).toBeUndefined();
-    const full = details(order(planet, 'power-solar', planet.queueSlots), 'mine-metallic');
-    expect(text(full, '.building-full')).toBe('The build queue is full.');
-    const orders = [...full.querySelectorAll<HTMLButtonElement>('.phlame-grade-btn')];
-    expect(orders.map((button) => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+    const full = cardOf(order(planet, 'power-solar', planet.queueSlots), 'mine-metallic');
+    const ask = full.querySelector('.building-ask')!;
+    expect(ask.getAttribute('aria-label')).toBe('Queue full: Destroy');
+    const orders = [
+      ...full.querySelectorAll<HTMLButtonElement>('.phlame-grade-btn, .building-ask'),
+    ];
+    expect(orders.map((button) => button.getAttribute('aria-disabled'))).toEqual(
+      Array(3).fill('true'),
+    );
     expect(orders.some((button) => button.disabled)).toBe(false);
   });
 });
@@ -153,7 +176,7 @@ it('no id stands twice in a page with several planets', () => {
   expect(ids).toContain('buildings');
   const headers = [...page.querySelectorAll('header')].map((h) => h.classList.contains('sticky'));
   expect(headers).toEqual([true, true]);
-  expect(ids).toContain('details-P-two');
+  expect(ids).toContain('fold-P-two-mine-metallic');
   expect(ids.length).toBeGreaterThan(10);
   expect(new Set(ids).size).toBe(ids.length);
   for (const button of page.querySelectorAll('[aria-controls]'))

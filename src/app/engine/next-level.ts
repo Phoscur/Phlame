@@ -95,10 +95,13 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
   );
 }
 
+const upgradeFrom = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
+  economyOf(planet, [phelopments[type](level)]).estimate(type, 'up')!;
+
 /** what the next free level of a building takes, counted from the orders that already wait */
 export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): NextLevel {
   const ordered = orderedLevel(planet, type);
-  const { cost, duration } = economyOf(planet, [phelopments[type](ordered)]).estimate(type, 'up')!;
+  const { cost, duration } = upgradeFrom(planet, type, ordered);
   const { stock } = economyOf(planet, planet.phelopments);
   const missing = stock.getUnfetchable(cost).asArray.map(({ type, amount }) => ({
     type,
@@ -130,6 +133,30 @@ export const rates = (planet: PhlameEntity, type: PhelopmentIdentifier, level: n
   economyOf(planet, [])
     .prosumes(phelopments[type](level))
     .prosumes.asArray.map(({ type, rate }) => [type, rate] as const);
+
+export interface LevelRow {
+  level: number;
+  /** what the level takes; the one that stands is paid for */
+  cost?: ResourceCollection<ResourceIdentifier>;
+  duration?: number;
+  rates: ReturnType<typeof rates>;
+}
+
+/** the level that stands, and the ones that the next `ahead` orders would lead to */
+export function scaling(
+  planet: PhlameEntity,
+  type: PhelopmentIdentifier,
+  ahead: number,
+): LevelRow[] {
+  const built = planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0;
+  const ordered = orderedLevel(planet, type);
+  const next = Array.from({ length: ahead }, (_, i) => {
+    const level = ordered + 1 + i;
+    const { cost, duration } = upgradeFrom(planet, type, level - 1);
+    return { level, cost, duration, rates: rates(planet, type, level) };
+  });
+  return [{ level: built, rates: rates(planet, type, built) }, ...next];
+}
 
 /** the part of its full yield that every consumer of energy gives at present, 1 with enough of it */
 export const energyShare = (planet: PhlameEntity) =>

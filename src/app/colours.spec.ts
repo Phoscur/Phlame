@@ -77,7 +77,7 @@ describe('the colours', () => {
     expect(weak).toEqual([]);
   });
 
-  it('keeps the text of a card and of a slot in the queue readable over the brightest picture', async () => {
+  it('keeps the text of a slot in the queue readable over the brightest picture', async () => {
     const css = await styles();
     const calm = Number(/--calm: (\d+)%/.exec(css)![1]) / 100;
     const night = new Map(colourTokens(css).map(({ name, night }) => [name, night]));

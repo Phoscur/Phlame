@@ -24,7 +24,7 @@ const words = {
     logout: 'Ausloggen',
     cancel: 'Abbrechen',
     upgrade: 'ausbauen',
-    level: 'Stufe',
+    level: 'Level',
     waits: 'beginnt in',
     language: 'Deutsch',
     other: 'English',

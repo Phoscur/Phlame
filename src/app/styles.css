@@ -17,6 +17,7 @@
   --color-paid: light-dark(#e8e4cf, #352d2b);
   --color-hover: light-dark(#d3e5e0, #30484f);
   --color-veil: light-dark(#00000080, #000000a6);
+  --color-halo: light-dark(#fffef6, #080d12);
 
   --color-ink: light-dark(#192f37, #f1f1e5);
   --color-muted: light-dark(#475b62, #b6c2c5);
@@ -72,7 +73,7 @@
   @media (width < 1024px) {
     :root[data-menu='open'] body,
     :root:has(dialog[open]) body {
-      overflow: hidden; /* the menu, or the details, fill the screen */
+      overflow: hidden; /* the menu, or a dialog, fills the screen */
     }
   }
   :focus-visible {
@@ -767,21 +768,41 @@
 .queue-progress {
   background: var(--tone);
 }
-/* The calm ground under the text of a card or a slot. It is dark by night and by day, and so are its colours. */
-.building-calm,
+/* The calm ground under the text of a slot. It is dark by night and by day, and so are its colours. */
 .queue-calm {
   --calm: 88%;
   color-scheme: dark;
-}
-.queue-calm {
   position: absolute;
   color: var(--color-ink);
   background: color-mix(in srgb, var(--color-panel) var(--calm), transparent);
 }
-.building-calm {
-  padding-top: 0.5rem;
-  background: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--color-panel) var(--calm), transparent) 0.5rem
-  );
+/* Text that stands on a scene, whatever that shows. A ring of sixteen shadows is a round outline;
+   a stroke would grow spikes at the corners of the letters. */
+.outlined {
+  text-shadow:
+    2px 0 var(--color-halo),
+    1.8px 0.8px var(--color-halo),
+    1.4px 1.4px var(--color-halo),
+    0.8px 1.8px var(--color-halo),
+    0 2px var(--color-halo),
+    -0.8px 1.8px var(--color-halo),
+    -1.4px 1.4px var(--color-halo),
+    -1.8px 0.8px var(--color-halo),
+    -2px 0 var(--color-halo),
+    -1.8px -0.8px var(--color-halo),
+    -1.4px -1.4px var(--color-halo),
+    -0.8px -1.8px var(--color-halo),
+    0 -2px var(--color-halo),
+    0.8px -1.8px var(--color-halo),
+    1.4px -1.4px var(--color-halo),
+    1.8px -0.8px var(--color-halo),
+    0 0 5px var(--color-halo);
+}
+/* browsers take the shadow of the text around it away from a button */
+.outlined button {
+  text-shadow: inherit;
+}
+.outlined svg {
+  filter: drop-shadow(0 0 1px var(--color-halo)) drop-shadow(0 0 1px var(--color-halo))
+    drop-shadow(0 0 2px var(--color-halo)) drop-shadow(0 0 2px var(--color-halo));
 }
