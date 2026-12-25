@@ -91,13 +91,19 @@ test('the button of the next level keeps the focus over a click and a tick', asy
   await expect(next).toBeFocused();
 });
 
-test('a wait shows only while the stock is too small', async ({ page }) => {
+test('the button says when the level would be done, and marks a stock that is too small', async ({
+  page,
+}) => {
   await arrive(page, 390);
-  const wait = rows(page).locator('.building-wait');
-  await expect(wait).toHaveCount(0);
+  const done = rows(page).locator('.building-done');
+  const short = rows(page).locator('.building-done.text-short');
+  await expect(short).toHaveCount(0);
+  await expect(done.first()).toHaveText('40s');
   await own(page, 0);
-  await expect(wait).toHaveCount(4);
-  await expect(wait.first()).toHaveText(/^\s*Could start in\s+(\d+[hms] ?)+$/);
+  await expect(short).toHaveCount(4);
+  await expect(done.first()).toHaveText(/^(\d+[hms] ?)+$/);
+  await expect(done.first()).not.toHaveText('40s');
+  await expect(rows(page).locator('.building-price .building-time').first()).toContainText('40s');
 });
 
 test('two cards stand in a row of 744 px, and one on a phone, filled by their pictures', async ({
@@ -162,7 +168,7 @@ for (const width of [390, 320]) {
   test(`no row spills over at ${width} px, in German and with a wait`, async ({ page }) => {
     await arrive(page, width, 'de');
     await own(page, 0);
-    await expect(rows(page).locator('.building-wait')).toHaveCount(4);
+    await expect(rows(page).locator('.building-done.text-short')).toHaveCount(4);
     await rowOf(page, 'Metallmine').locator('.phlame-grade-btn').click();
     await expect(rowOf(page, 'Metallmine')).toContainText('Level 1 → 2');
     expect(await spilling(page)).toEqual([]);

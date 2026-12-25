@@ -72,7 +72,11 @@ table and computes each pair by night and by day. A pair that is not here is not
 | `edge`                                        | `ground`, `panel`, `queue`, `paid`          | 3:1      |
 | `focus`                                       | `ground`, `panel`, `queue`, `paid`, `hover` | 3:1      |
 
-Text on the picture cannot be computed. It stays in the dark sky at the top left of it.
+Text on a picture has no ground that could be computed. It brings its own: the class `outlined` lays an
+outline of `halo` around the letters, 2 px wide and even on all sides, which fades out into a short
+shadow. The text is readable on whatever lies behind it, without a box that hides the picture. A button
+that holds such text takes the outline over. The name of a planet needs none, because it stays in the
+dark sky at the top left of its picture.
 
 ## Layout and menu
 
@@ -130,18 +134,18 @@ A tick redraws only what is different, so it takes away neither the focus nor an
 ## Building cards and scenes
 
 A card is a scene with its name, its level and the price written on it, and the button of the next
-level. The button says which level that is and how long it takes to build. If an order given now
-would not start at once, the time until it would stands with the price. The engine plays the whole
-queue for that, so stock that the orders ahead will take does not count.
+level. The price is all that the level takes: resources and, below them, the build time. The button says
+which level that is and in what time it would be done if it were ordered now. That counts the wait for
+the queue and for the stock, for which the engine plays the whole queue. While the stock is too small
+the time stands in `short`, and the fold says what is missing.
 
 - A card is 196 px high and has no frame. Two stand in a row where the list has 720 px or more, one
   where it has less. Both look the same.
 - The number of the level stands at the top left and the price at the top right, one resource below
   the other. The name stands at the bottom left in one line, and the button at the bottom right,
   144 by 56 px on every card.
-- Text has no box, so the scene shows behind it. Around its letters lies an outline of `halo`, 2.5 px
-  wide, that fades out into a shadow. It keeps the text readable on whatever the scene holds, by night
-  and by day. Only the button has a box: `panel` with the outline `edge`.
+- Text has no box, so the scene shows behind it, and is [`outlined`](#allowed-pairs). Only the button has
+  a box: `panel` with the outline `edge`.
 - A name is 18 px high, and 14 px where the list has less than 360 px.
 - One scene of 744 px serves every width. A wider card shows more land to both sides, and the building
   stands in the 324 px in the middle, which every phone shows.

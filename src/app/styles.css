@@ -780,24 +780,23 @@
    a stroke would grow spikes at the corners of the letters. */
 .outlined {
   text-shadow:
-    2.5px 0 var(--color-halo),
-    2.3px 1px var(--color-halo),
-    1.8px 1.8px var(--color-halo),
-    1px 2.3px var(--color-halo),
-    0 2.5px var(--color-halo),
-    -1px 2.3px var(--color-halo),
-    -1.8px 1.8px var(--color-halo),
-    -2.3px 1px var(--color-halo),
-    -2.5px 0 var(--color-halo),
-    -2.3px -1px var(--color-halo),
-    -1.8px -1.8px var(--color-halo),
-    -1px -2.3px var(--color-halo),
-    0 -2.5px var(--color-halo),
-    1px -2.3px var(--color-halo),
-    1.8px -1.8px var(--color-halo),
-    2.3px -1px var(--color-halo),
-    0 0 6px var(--color-halo),
-    0 0 12px var(--color-halo);
+    2px 0 var(--color-halo),
+    1.8px 0.8px var(--color-halo),
+    1.4px 1.4px var(--color-halo),
+    0.8px 1.8px var(--color-halo),
+    0 2px var(--color-halo),
+    -0.8px 1.8px var(--color-halo),
+    -1.4px 1.4px var(--color-halo),
+    -1.8px 0.8px var(--color-halo),
+    -2px 0 var(--color-halo),
+    -1.8px -0.8px var(--color-halo),
+    -1.4px -1.4px var(--color-halo),
+    -0.8px -1.8px var(--color-halo),
+    0 -2px var(--color-halo),
+    0.8px -1.8px var(--color-halo),
+    1.4px -1.4px var(--color-halo),
+    1.8px -0.8px var(--color-halo),
+    0 0 5px var(--color-halo);
 }
 /* browsers take the shadow of the text around it away from a button */
 .outlined button {

@@ -10,7 +10,7 @@ import { buildingOrders, nextLevel, orderedLevel } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 import { ResourceTypes } from './engine/resources';
 import type { I18n } from './i18n';
-import { ChevronIcon, ClockIcon, HourglassIcon, LevelUpIcon, ResourceIcon } from './icons.svg';
+import { ClockIcon, HourglassIcon, LevelUpIcon, ResourceIcon } from './icons.svg';
 import { isFull, nameOfResource, written } from './resources.element';
 
 const names = {
@@ -128,23 +128,14 @@ interface RowProps {
 }
 
 const NextPrice = ({ t, planet, type }: RowProps) => {
-  const { cost, startsIn, lacksStock } = nextLevel(planet, type);
+  const { cost, duration: build } = nextLevel(planet, type);
   return (
     <p class="building-price outlined absolute right-2.5 top-2 flex flex-col font-mono text-sm leading-[1.125rem] font-semibold tabular-nums">
       <Cost t={t} cost={cost} className="building-cost flex flex-col" />
-      {startsIn > 0 && (
-        <span
-          class={`${lacksStock ? 'text-short' : ''} building-wait inline-flex items-center justify-between gap-1`}
-        >
-          {lacksStock ? (
-            <HourglassIcon className="size-4 shrink-0" />
-          ) : (
-            <ChevronIcon className="size-4 shrink-0" />
-          )}
-          <span class="sr-only">{t('building.wait')}</span>{' '}
-          {startsIn === Infinity ? t('building.wait.never') : duration(inSeconds(startsIn))}
-        </span>
-      )}
+      <span class="building-time inline-flex items-center justify-between gap-1">
+        <ClockIcon className="size-4 shrink-0" />
+        <span class="sr-only">{t('building.time')}</span> {duration(inSeconds(build))}
+      </span>
     </p>
   );
 };
@@ -152,7 +143,10 @@ const NextPrice = ({ t, planet, type }: RowProps) => {
 const NextLevelButton = ({ t, planet, type }: RowProps) => {
   const ordered = orderedLevel(planet, type);
   const full = isQueueFull(planet);
-  const time = duration(inSeconds(nextLevel(planet, type).duration));
+  const { duration: build, startsIn, lacksStock } = nextLevel(planet, type);
+  const never = startsIn === Infinity;
+  const done = never ? t('building.wait.never') : duration(inSeconds(startsIn + build));
+  const until = never ? done : `${t('building.done')} ${done}`;
   const order = t(
     ordered === 0 ? 'building.build.to' : 'building.upgrade.to',
     nameOfBuilding(t, type),
@@ -166,7 +160,7 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
       data-planet={planet.id}
       aria-disabled={full ? 'true' : 'false'}
       aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
-      aria-description={`${t('building.time')} ${time}`}
+      aria-description={lacksStock ? `${t('building.queue.short')}. ${until}` : until}
       class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-14 w-36 shrink-0 items-center gap-2.5 whitespace-nowrap rounded bg-panel px-3 text-left ring-1 ring-inset max-narrow:w-32 max-narrow:gap-1.5 max-narrow:px-2`}
     >
       <LevelUpIcon className="size-6 shrink-0" />
@@ -174,13 +168,15 @@ const NextLevelButton = ({ t, planet, type }: RowProps) => {
         <span class="font-semibold leading-5">
           {t('building.level')} {ordered + 1}
         </span>
-        <span class="building-time inline-flex items-center gap-1 text-sm leading-[1.125rem] text-muted">
-          {full ? (
-            t('building.queue.full.short')
-          ) : (
+        <span
+          class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
+        >
+          {full && t('building.queue.full.short')}
+          {!full && never && done}
+          {!full && !never && (
             <>
-              <ClockIcon className="size-4 shrink-0" />
-              <span class="font-mono">{time}</span>
+              <HourglassIcon className="size-4 shrink-0" />
+              <span class="font-mono">{done}</span>
             </>
           )}
         </span>

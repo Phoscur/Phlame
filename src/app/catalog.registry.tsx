@@ -279,7 +279,7 @@ const icons = {
   energy: () => <ResourceIcon type={EnergyTypes.Electricity} className="size-10" />,
   'full store': () => <FullStoreIcon className="size-10 text-short" />,
   'build time': () => <ClockIcon className="size-10" />,
-  wait: () => <HourglassIcon className="size-10 text-short" />,
+  'until it is done': () => <HourglassIcon className="size-10 text-short" />,
   'next level': () => <LevelUpIcon className="size-10" />,
   downgrade: () => <LevelDownIcon className="size-10" />,
   destroy: () => <DestroyIcon className="size-10" />,
