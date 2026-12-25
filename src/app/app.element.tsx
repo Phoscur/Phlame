@@ -21,6 +21,8 @@ export interface AppProps {
   sessionLost?: boolean;
   /** whether this deployment shows the time slider (time-slider.ts) */
   timeSlider?: boolean;
+  /** the engine runs in this page already, so the markup hands no save over */
+  hydrated?: boolean;
 }
 
 export function App({
@@ -32,6 +34,7 @@ export function App({
   environment,
   sessionLost,
   timeSlider,
+  hydrated,
 }: AppProps) {
   return (
     <>
@@ -50,7 +53,7 @@ export function App({
               </div>
             )}
             <debug-ctx class="contents">
-              <game-ctx class="contents">{gameToJSX(t, empire)}</game-ctx>
+              <game-ctx class="contents">{gameToJSX(t, empire, null, { hydrated })}</game-ctx>
             </debug-ctx>
           </main>
         </zeit-ctx>
@@ -99,7 +102,9 @@ export class AppElement extends HTMLElement {
   #drawGame(empire: EmpireEntity) {
     const { game } = this;
     if (this.#drawn?.game !== game) this.#drawn = { game, root: createRoot(game) };
-    this.#drawn.root.render(gameToJSX(this.#i18n().translate, empire, this.#details));
+    this.#drawn.root.render(
+      gameToJSX(this.#i18n().translate, empire, this.#details, { hydrated: true }),
+    );
   }
 
   #handleGrade = async (e: Event) => {
@@ -229,6 +234,7 @@ export class AppElement extends HTMLElement {
         environment={environment}
         sessionLost={this.querySelector('.session-lost') !== null}
         timeSlider={this.querySelector('ph-tick-slider') !== null}
+        hydrated
       />,
       this,
     );

@@ -76,8 +76,8 @@ export class EmpireService {
   }
 
   setupFromJSON(json: EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>) {
-    // client re-renders re-hydrate the same empire from its fast-forwarded state (empire-ctx
-    // reconnects): that is no new snapshot, it must not move the frontier
+    // the same empire handed over again, fast-forwarded, is no new snapshot: it must not move
+    // the frontier
     if (this.#loaded?.id !== json.id) this.#loaded = json;
     return this.setup(this.#engine().createEmpire(json));
   }

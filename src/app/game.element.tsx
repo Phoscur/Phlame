@@ -66,18 +66,20 @@ const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: nu
   </ph-ctx>
 );
 
+/** what a page without an engine needs to start one: only its first markup carries it */
+const saveOf = (empire: Empire<ResourceIdentifier, PhelopmentIdentifier>) => {
+  const { entities, log } = empire.toJSON();
+  return { entities: JSON.stringify(entities), log: JSON.stringify(log) };
+};
+
 export const gameToJSX = (
   t: I18n,
   empire: Empire<ResourceIdentifier, PhelopmentIdentifier>,
   details: OpenDetails = null,
+  { hydrated = false } = {},
 ) => (
   <>
-    <empire-ctx
-      class="contents"
-      id={empire.id}
-      entities={JSON.stringify(empire.toJSON().entities)}
-      log={JSON.stringify(empire.toJSON().log)}
-    >
+    <empire-ctx class="contents" id={empire.id} {...(hydrated ? {} : saveOf(empire))}>
       {empire.entities.length > 1
         ? planetsToJSX(
             t,

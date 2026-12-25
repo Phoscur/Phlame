@@ -8,6 +8,7 @@ export class EmpireElement extends HTMLElement {
   #service = inject(EmpireService);
 
   connectedCallback() {
+    if (!this.hasAttribute('entities')) return;
     const logger = this.#logger();
     const engine = this.#service();
 
