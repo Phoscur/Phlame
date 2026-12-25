@@ -97,7 +97,7 @@ test('a refused or cancelled import leaves the stored save as it was', async ({
   richer.empire.entities[0].stock.resources[0].amount += 1;
   const refused: [string, RegExp][] = [
     ['{}', /not a Phlame save/],
-    [text.replaceAll(universe, 'deadbeef'), /another universe/],
+    [JSON.stringify(richer).replaceAll(universe, 'deadbeef'), /another universe/],
     [JSON.stringify(richer), /replaying the orders/],
   ];
   for (const [file, message] of refused) {
