@@ -38,8 +38,15 @@ import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
 import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
+import { TechnologyPicture } from './technology.element';
 import { emptyEmpire } from './engine/universe';
-import { phelopments, phormulae, type PhelopmentIdentifier } from './engine/phelopments';
+import {
+  defaultTechnologies,
+  phelopments,
+  phormulae,
+  requirements,
+  type PhelopmentIdentifier,
+} from './engine/phelopments';
 import {
   CrystallineResource,
   EnergyTypes,
@@ -298,6 +305,15 @@ const icons = {
   'next in line': () => <ChevronIcon className="size-10" />,
 };
 
+const EmblemSpecimen = ({ type, level }: { type: PhelopmentIdentifier; level: number }) => (
+  <div class="w-60 text-sm text-muted">
+    <div class="technology-scene relative h-28 overflow-hidden rounded-lg">
+      <TechnologyPicture type={type} level={level} researching={level === 1} />
+    </div>
+    {level === 1 ? '1, the next one under way' : level}
+  </div>
+);
+
 function levelsToShow(type: DrawnBuilding) {
   const highest = highestDrawnLevel(type);
   return [...[1, 5, 10, 20, 30].filter((level) => level < highest), highest];
@@ -479,6 +495,19 @@ export const catalog: readonly CatalogEntry[] = [
     ]),
   },
   {
+    title: 'Technology emblems',
+    states: defaultTechnologies.map(({ type }) => ({
+      name: type,
+      draw: () => (
+        <div class="flex flex-wrap gap-3">
+          {[0, 1, 5, requirements[type]!.highestLevel].map((level) => (
+            <EmblemSpecimen type={type} level={level} />
+          ))}
+        </div>
+      ),
+    })),
+  },
+  {
     title: 'Unfolded building card',
     states: [
       { name: 'affordable', type: 'mine-metallic', planet: freshPlanet },
@@ -494,7 +523,7 @@ export const catalog: readonly CatalogEntry[] = [
         const card = { t, planet: planet(), type: id };
         const { level } = card.planet.phelopments.find((phelopment) => phelopment.type === id)!;
         return (
-          <ul class="buildingList @container max-w-lg">
+          <ul class="cards @container max-w-lg">
             <BuildingCard {...card} level={level} fold={<BuildingFold {...card} />} />
           </ul>
         );

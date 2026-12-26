@@ -1,21 +1,28 @@
 import { drawBuilding, focusOf, highestDrawnLevel, isDrawn } from './building.drawings';
 import { duration, inSeconds, nameOfBuilding } from './building.element';
 import type { PhlameEntity } from './engine';
-import { plannedOrders, type PlannedOrder } from './engine/next-level';
+import { plannedOrders, type PlannedOrder, researchOf } from './engine/next-level';
+import { isTechnology } from './engine/phelopments';
 import type { I18n } from './i18n';
 import { ChevronIcon, ClockIcon, CrossIcon, HourglassIcon } from './icons.svg';
+import { TechnologyPicture } from './technology.element';
 
 const time = (ticks: number) => duration(inSeconds(ticks));
 
+function wordForWork({ type, grade }: PlannedOrder) {
+  if (isTechnology(type)) return 'research.runs';
+  return grade === 'up' ? 'building.queue.builds' : 'building.queue.downgrades';
+}
+
 /** what an order does or waits for, and the time until that ends */
 function Status({ t, order }: { t: I18n; order: PlannedOrder }) {
-  const { grade, started, lacksStock, startsIn, left } = order;
+  const { started, lacksStock, startsIn, left } = order;
   const icon = 'size-4 shrink-0';
   if (started)
     return (
       <>
         <ClockIcon className={`${icon} text-accent`} />
-        {t(grade === 'up' ? 'building.queue.builds' : 'building.queue.downgrades')}
+        {t(wordForWork(order))}
         <span class="ml-auto font-mono">{time(left)}</span>
       </>
     );
@@ -141,9 +148,12 @@ const Slot = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
         aria-expanded="false"
         aria-controls={detailOf(planet, order)}
         aria-label={nameOfOrder(t, order)}
-        class="queue-slot font-mono text-sm tabular-nums"
+        class="queue-slot font-mono text-sm tabular-nums max-narrow:text-xs"
       >
         <Crop type={type} level={level} />
+        {isTechnology(type) && (
+          <TechnologyPicture type={type} level={level - 1} researching={started} />
+        )}
         <span class="queue-level queue-calm top-0 right-0 rounded-bl px-1 leading-4 font-semibold">
           {grade === 'down' && '↓'}
           {level}
@@ -199,65 +209,103 @@ const Detail = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
   );
 };
 
-interface QueueProps {
-  t: I18n;
-  planet: PhlameEntity;
+interface Queue {
+  title: 'building.queue' | 'research.queue';
   orders: PlannedOrder[];
+  slots: number;
 }
 
-const Strip = ({ t, planet, orders }: QueueProps) => (
-  <div class="@4xl:hidden">
-    <ol
-      aria-label={`${t('building.queue')}, ${t('building.queue.count', orders.length, planet.queueSlots)}`}
-      class="queue-strip"
-    >
-      {orders.map((order) => (
-        <Slot key={order.id} t={t} planet={planet} order={order} />
-      ))}
-      {Array.from({ length: Math.max(0, planet.queueSlots - orders.length) }, (_, index) => (
-        <li
-          key={`free-${index}`}
-          aria-hidden="true"
-          class="queue-free h-14 rounded-md border border-dashed border-rule"
-        ></li>
-      ))}
-    </ol>
-    <div>
-      {orders.map((order) => (
-        <Detail key={order.id} t={t} planet={planet} order={order} />
-      ))}
-    </div>
-  </div>
+interface QueueProps {
+  t: I18n;
+  /** the planet the queue is shown on: it orders, and what it cancels is cancelled for all */
+  planet: PhlameEntity;
+  queue: Queue;
+}
+
+const Strip = ({ t, planet, queue: { title, orders, slots } }: QueueProps) => (
+  <ol
+    aria-label={`${t(title)}, ${t('building.queue.count', orders.length, slots)}`}
+    class={title === 'research.queue' ? 'research-strip' : 'queue-strip'}
+  >
+    {orders.map((order) => (
+      <Slot key={order.id} t={t} planet={planet} order={order} />
+    ))}
+    {Array.from({ length: Math.max(0, slots - orders.length) }, (_, index) => (
+      <li
+        key={`free-${index}`}
+        aria-hidden="true"
+        class="queue-free h-14 rounded-md border border-dashed border-rule"
+      ></li>
+    ))}
+  </ol>
 );
 
-/** a strip of slots in a narrow place, a list beside the buildings in a wide one */
+const List = ({ t, planet, queue: { title, orders, slots } }: QueueProps) => (
+  <section aria-label={t(title)} class="queue-list">
+    <div class="mb-2 flex items-center gap-3 border-b border-ink pb-2">
+      <h2 tabindex={-1} class="font-display text-2xl font-bold">
+        {t(title)}
+      </h2>
+      <span class="queue-count whitespace-nowrap font-mono text-sm text-muted">
+        {orders.length} / {slots}
+      </span>
+    </div>
+    <ol
+      class={`${orders.length > 0 ? 'flex' : 'hidden'} ${title === 'research.queue' ? 'researchQueue' : 'buildingQueue'} flex-col gap-2`}
+    >
+      {orders.map((order, index) => (
+        <Order key={order.id} t={t} planet={planet} order={order} position={index + 1} />
+      ))}
+    </ol>
+  </section>
+);
+
+function queuesOf(planet: PhlameEntity): Queue[] {
+  const queueOf = (title: Queue['title'], home: PhlameEntity) => ({
+    title,
+    orders: plannedOrders(home),
+    slots: home.queueSlots,
+  });
+  const research = researchOf(planet);
+  return [
+    queueOf('building.queue', planet),
+    ...(research ? [queueOf('research.queue', research)] : []),
+  ];
+}
+
+/** one row of slots in a narrow place, lists beside the buildings in a wide one */
 export const queueToJSX = (t: I18n, planet: PhlameEntity) => {
-  const orders = plannedOrders(planet);
+  const queues = queuesOf(planet);
   return (
-    <section aria-label={t('building.queue')}>
-      <Strip t={t} planet={planet} orders={orders} />
-      <div class="hidden @4xl:block">
-        <div class="mb-2 flex items-center gap-3 border-b border-ink pb-2">
-          <h2 tabindex={-1} class="font-display text-2xl font-bold">
-            {t('building.queue')}
-          </h2>
-          <span class="queue-count whitespace-nowrap font-mono text-sm text-muted">
-            {planet.upcoming.length} / {planet.queueSlots}
-          </span>
-        </div>
-        <ol class={`${orders.length > 0 ? 'flex' : 'hidden'} buildingQueue flex-col gap-2`}>
-          {orders.map((order, index) => (
-            <Order key={order.id} t={t} planet={planet} order={order} position={index + 1} />
+    <>
+      <div class="@4xl:hidden">
+        <div class="queue-row">
+          {queues.map((queue) => (
+            <Strip key={queue.title} t={t} planet={planet} queue={queue} />
           ))}
-        </ol>
+        </div>
+        <div>
+          {queues.flatMap(({ orders }) =>
+            orders.map((order) => <Detail key={order.id} t={t} planet={planet} order={order} />),
+          )}
+        </div>
       </div>
-    </section>
+      <div class="hidden space-y-6 @4xl:block">
+        {queues.map((queue) => (
+          <List key={queue.title} t={t} planet={planet} queue={queue} />
+        ))}
+      </div>
+    </>
   );
 };
+
+const headingOf = (control: Element) => control.closest('.queue-list')?.querySelector('h2');
 
 /** opens one order of the strip at a time, and keeps the focus in the queue when its control goes */
 export class QueueElement extends HTMLElement {
   #lastFocused?: Element;
+  /** the heading of the list that has the focus */
+  #heading?: HTMLElement | null;
   /** the place in the strip of the order that has the focus */
   #place = -1;
   #changed = new MutationObserver(() => this.#keepFocus());
@@ -308,12 +356,13 @@ export class QueueElement extends HTMLElement {
     const next = wasInStrip
       ? (slots[Math.min(this.#place, slots.length - 1)] ??
         this.closest('ph-planet')?.querySelector<HTMLElement>('[data-link-target=buildings] h2'))
-      : this.querySelector('h2');
+      : this.#heading;
     next?.focus({ preventScroll: true });
   }
 
   #remember(focused: Element) {
     this.#lastFocused = focused;
+    this.#heading = headingOf(focused);
     const slot = this.#slotOf(focused);
     this.#place = slot ? this.#slots.indexOf(slot) : -1;
   }
@@ -340,7 +389,7 @@ export class QueueElement extends HTMLElement {
     const target = event.target as Element;
     const slot = this.#slotOf(target);
     // its button goes with the order, and the next one must not be cancelled by accident
-    if (target.closest('.phlame-cancel-btn')) (slot ?? this.querySelector('h2')!).focus();
+    if (target.closest('.phlame-cancel-btn')) (slot ?? headingOf(target)!).focus();
     else if (target.closest('.queue-slot')) {
       const wasOpen = slot!.getAttribute('aria-expanded') === 'true';
       // not every browser focuses a button that is clicked, and leaving it closes the line

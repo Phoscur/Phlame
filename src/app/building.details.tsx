@@ -1,7 +1,7 @@
 import { Cost, duration, foldId, inSeconds, isQueueFull, nameOfBuilding } from './building.element';
 import type { PhlameEntity } from './engine';
 import { downgrade, energyShare, nextLevel, orderedLevel, scaling } from './engine/next-level';
-import type { PhelopmentIdentifier } from './engine/phelopments';
+import { isTechnology, type PhelopmentIdentifier } from './engine/phelopments';
 import { EnergyTypes, type ResourceIdentifier } from './engine/resources';
 import type { I18n } from './i18n';
 import { ClockIcon, DestroyIcon, LevelDownIcon, ResourceIcon } from './icons.svg';
@@ -13,6 +13,7 @@ const about = {
   'mine-liquid': 'building.about.mine-liquid',
   'power-solar': 'building.about.power-solar',
   lab: 'building.about.lab',
+  'tech-energy': 'building.about.tech-energy',
 } as const;
 
 interface DetailsProps {
@@ -55,7 +56,9 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
             {ahead.length > 0 && (
               <th scope="col" class={head}>
                 <ClockIcon className="inline size-4" />
-                <span class="sr-only">{t('building.time')}</span>
+                <span class="sr-only">
+                  {t(isTechnology(type) ? 'research.time' : 'building.time')}
+                </span>
               </th>
             )}
             {yields.map(([resource, rate]) => (
@@ -126,8 +129,8 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
 /** the way down; the one that takes the building away asks once more */
 const Down = ({ t, planet, type }: DetailsProps) => {
   const ordered = orderedLevel(planet, type);
-  if (ordered === 0) return null;
-  const full = isQueueFull(planet);
+  if (ordered === 0 || isTechnology(type)) return null;
+  const full = isQueueFull(planet, type);
   const order = { 'data-type': type, 'data-direction': 'down', 'data-planet': planet.id };
   const { cost, duration: build } = downgrade(planet, type);
   const word = t(ordered === 1 ? 'building.action.destroy' : 'building.action.downgrade');
@@ -225,7 +228,7 @@ export const nameButtonOf = (card: Element) => card.querySelector<HTMLElement>('
 
 /** the clicks in a fold that change only what it shows and no order */
 export function clickedInFold(target: Element) {
-  const card = target.closest('.buildingList > li');
+  const card = target.closest('.cards > li');
   const ask = card?.querySelector('.building-ask');
   const asks = (asked: boolean) => ask?.setAttribute('aria-expanded', `${asked}`);
   if (!card) return;

@@ -6,12 +6,21 @@ import {
   type DrawnBuilding,
 } from './building.drawings';
 import type { PhlameEntity } from './engine';
-import { buildingOrders, type NextLevel, nextLevel, orderedLevel } from './engine/next-level';
-import type { PhelopmentIdentifier } from './engine/phelopments';
+import {
+  gradeOrders,
+  homeOf,
+  levelOf,
+  type NextLevel,
+  nextLevel,
+  orderedLevel,
+  unmetFor,
+} from './engine/next-level';
+import { isTechnology, type PhelopmentIdentifier } from './engine/phelopments';
 import { ResourceTypes } from './engine/resources';
 import type { I18n } from './i18n';
-import { ClockIcon, HourglassIcon, LevelUpIcon, ResourceIcon } from './icons.svg';
+import { ClockIcon, HourglassIcon, LevelUpIcon, LockIcon, ResourceIcon } from './icons.svg';
 import { isFull, nameOfResource, written } from './resources.element';
+import { TechnologyPicture } from './technology.element';
 
 const names = {
   'mine-metallic': 'building.mine-metallic',
@@ -20,6 +29,7 @@ const names = {
   'power-solar': 'building.power-solar',
   'power-fusion': 'building.power-fusion',
   lab: 'building.lab',
+  'tech-energy': 'building.tech-energy',
 } as const;
 
 export function nameOfBuilding(t: I18n, type: string) {
@@ -44,7 +54,7 @@ function yieldsNothing(planet: PhlameEntity, type: PhelopmentIdentifier) {
 
 export function buildingState(planet: PhlameEntity, type: PhelopmentIdentifier): BuildingState {
   const building = planet.phelopments.find((phelopment) => phelopment.type === type);
-  const orders = buildingOrders(planet).filter((order) => order.type === type);
+  const orders = gradeOrders(planet).filter((order) => order.type === type);
   if (orders.some(({ id }) => hasStarted(planet, id))) return 'building';
   if (!building?.level) return orders.length > 0 ? 'planned' : 'unbuilt';
   if (building.speed === 0) return 'halted';
@@ -97,11 +107,10 @@ export const inSeconds = (ticks: number) => ticks * secondsPerTick;
 
 /** the lower level a building is on its way to, while an order to downgrade it runs */
 export function downTo(planet: PhlameEntity, type: PhelopmentIdentifier) {
-  const runs = buildingOrders(planet).some(
+  const runs = gradeOrders(planet).some(
     (order) => order.type === type && order.grade === 'down' && hasStarted(planet, order.id),
   );
-  const level = planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0;
-  return runs ? level - 1 : undefined;
+  return runs ? levelOf(planet, type) - 1 : undefined;
 }
 
 type Price = NextLevel['cost'];
@@ -119,7 +128,22 @@ export const Cost = ({ t, cost, className }: { t: I18n; cost: Price; className: 
 );
 
 /** a button stays focusable then, so it says `aria-disabled` and the click is ignored */
-export const isQueueFull = (planet: PhlameEntity) => planet.upcoming.length >= planet.queueSlots;
+export function isQueueFull(planet: PhlameEntity, type: PhelopmentIdentifier) {
+  const { upcoming, queueSlots } = homeOf(planet, type);
+  return upcoming.length >= queueSlots;
+}
+
+/** why no order can be given now, in a word; undefined when one can */
+export function refusal(t: I18n, planet: PhlameEntity, type: PhelopmentIdentifier) {
+  if (unmetFor(planet, type).length > 0) return t('building.locked');
+  if (!isQueueFull(planet, type)) return undefined;
+  return t(isTechnology(type) ? 'research.busy' : 'building.queue.full.short');
+}
+
+function wordForOrder(type: PhelopmentIdentifier, ordered: number) {
+  if (isTechnology(type)) return 'research.to';
+  return ordered === 0 ? 'building.build.to' : 'building.upgrade.to';
+}
 
 interface RowProps {
   t: I18n;
@@ -132,13 +156,16 @@ interface NextProps extends RowProps {
   next: NextLevel;
 }
 
-const NextPrice = ({ t, next: { cost, duration: build } }: NextProps) => {
+const NextPrice = ({ t, type, next: { cost, duration: build } }: NextProps) => {
   return (
     <p class="building-price outlined absolute right-2.5 top-2 flex flex-col font-mono text-sm leading-[1.125rem] font-semibold tabular-nums">
       <Cost t={t} cost={cost} className="building-cost flex flex-col" />
       <span class="building-time inline-flex items-center justify-between gap-1">
         <ClockIcon className="size-4 shrink-0" />
-        <span class="sr-only">{t('building.time')}</span> {duration(inSeconds(build))}
+        <span class="sr-only">
+          {t(isTechnology(type) ? 'research.time' : 'building.time')}
+        </span>{' '}
+        {duration(inSeconds(build))}
       </span>
     </p>
   );
@@ -146,38 +173,36 @@ const NextPrice = ({ t, next: { cost, duration: build } }: NextProps) => {
 
 const NextLevelButton = ({ t, planet, type, next }: NextProps) => {
   const ordered = orderedLevel(planet, type);
-  const full = isQueueFull(planet);
+  const refused = refusal(t, planet, type);
+  const isLocked = unmetFor(planet, type).length > 0;
   const { duration: build, startsIn, lacksStock } = next;
   const never = startsIn === Infinity;
   const done = never ? t('building.wait.never') : duration(inSeconds(startsIn + build));
   const until = never ? done : `${t('building.done')} ${done}`;
-  const order = t(
-    ordered === 0 ? 'building.build.to' : 'building.upgrade.to',
-    nameOfBuilding(t, type),
-    ordered + 1,
-  );
+  const order = t(wordForOrder(type, ordered), nameOfBuilding(t, type), ordered + 1);
+  const Icon = isLocked ? LockIcon : LevelUpIcon;
   return (
     <button
       type="button"
       data-type={type}
       data-direction="up"
       data-planet={planet.id}
-      aria-disabled={full ? 'true' : 'false'}
-      aria-label={full ? `${t('building.queue.full.short')}: ${order}` : order}
+      aria-disabled={refused ? 'true' : 'false'}
+      aria-label={refused ? `${refused}: ${order}` : order}
       aria-description={lacksStock ? `${t('building.queue.short')}. ${until}` : until}
-      class={`${full ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-11 w-[7.75rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-panel px-1.5 text-left ring-1 ring-inset`}
+      class={`${refused ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-11 w-[7.75rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-panel px-1.5 text-left ring-1 ring-inset`}
     >
-      <LevelUpIcon className="size-6 shrink-0" />
+      <Icon className="size-6 shrink-0" />
       <span class="grid">
         <span class="font-semibold leading-5">
           {t('building.level')} {ordered + 1}
         </span>
         <span
-          class={`${lacksStock && !full ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
+          class={`${lacksStock && !refused ? 'text-short' : 'text-muted'} building-done inline-flex items-center gap-1 text-sm leading-[1.125rem]`}
         >
-          {full && t('building.queue.full.short')}
-          {!full && never && done}
-          {!full && !never && (
+          {refused}
+          {!refused && never && done}
+          {!refused && !never && (
             <>
               <HourglassIcon className="size-4 shrink-0" />
               <span class="font-mono">{done}</span>
@@ -186,6 +211,21 @@ const NextLevelButton = ({ t, planet, type, next }: NextProps) => {
         </span>
       </span>
     </button>
+  );
+};
+
+/** what has to stand first */
+const Needs = ({ t, planet, type }: Omit<RowProps, 'level'>) => {
+  const unmet = unmetFor(planet, type);
+  if (unmet.length === 0) return null;
+  const list = unmet.map(({ type, level }) => `${nameOfBuilding(t, `${type}`)} ${level}`);
+  return (
+    <p class="building-needs outlined flex flex-wrap gap-x-2 text-sm leading-5 text-short">
+      <span class="sr-only">{t('building.needs')}</span>
+      {list.map((need) => (
+        <span class="whitespace-nowrap">{need}</span>
+      ))}
+    </p>
   );
 };
 
@@ -205,9 +245,12 @@ export function BuildingCard({ fold, ...props }: CardProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
   const next = nextLevel(planet, type);
+  const height = isTechnology(type) ? 'technology-scene min-h-32' : 'min-h-[12.25rem]';
   return (
     <li class="overflow-hidden rounded-lg bg-panel" style={`--beat:${beatOf(planet.id + type)}`}>
-      <div class="building-scene relative isolate flex min-h-[12.25rem] flex-col justify-end overflow-hidden">
+      <div
+        class={`${height} building-scene relative isolate flex flex-col justify-end overflow-hidden`}
+      >
         <span data-type={type} class="building-open absolute inset-0 -z-10 cursor-pointer">
           {isDrawn(type) && (
             <BuildingPicture
@@ -218,19 +261,25 @@ export function BuildingCard({ fold, ...props }: CardProps) {
               downTo={downTo(planet, type)}
             />
           )}
+          {isTechnology(type) && (
+            <TechnologyPicture type={type} level={level} researching={ordered > level} />
+          )}
         </span>
         <div class="flex items-end justify-between gap-2 p-2">
-          <h3 class="building-name outlined min-w-0 font-display text-lg leading-6 max-narrow:text-sm">
-            <button
-              type="button"
-              data-type={type}
-              aria-expanded={fold ? 'true' : 'false'}
-              aria-controls={fold ? foldId(planet, type) : undefined}
-              class="building-open max-w-full rounded text-left hover:underline"
-            >
-              {nameOfBuilding(t, type)}
-            </button>
-          </h3>{' '}
+          <div class="min-w-0">
+            <Needs t={t} planet={planet} type={type} />
+            <h3 class="building-name outlined font-display text-lg leading-6 max-narrow:text-sm">
+              <button
+                type="button"
+                data-type={type}
+                aria-expanded={fold ? 'true' : 'false'}
+                aria-controls={fold ? foldId(planet, type) : undefined}
+                class="building-open max-w-full rounded text-left hover:underline"
+              >
+                {nameOfBuilding(t, type)}
+              </button>
+            </h3>
+          </div>{' '}
           <p class="building-level outlined absolute left-2 top-2 font-display text-2xl leading-7">
             <span class="sr-only">{t('building.level')} </span>
             {level}
@@ -241,7 +290,7 @@ export function BuildingCard({ fold, ...props }: CardProps) {
             <NextLevelButton {...props} next={next} />
           ) : (
             <p class="building-complete outlined flex min-h-11 shrink-0 items-end whitespace-nowrap font-semibold leading-6">
-              {t('building.complete')}
+              {t(isTechnology(type) ? 'research.complete' : 'building.complete')}
             </p>
           )}
         </div>

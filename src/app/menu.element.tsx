@@ -51,6 +51,11 @@ export const Menu = ({ t, language, timeSlider }: MenuProps) => (
             {t('nav.buildings')}
           </a>
         </li>
+        <li>
+          <a href="#technologies" class={link}>
+            {t('nav.technologies')}
+          </a>
+        </li>
       </ul>
       <app-i18n-select language={language} class="block border-t border-rule pt-4">
         <LanguageSelect currentLanguage={language} />

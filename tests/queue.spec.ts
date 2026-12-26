@@ -33,7 +33,7 @@ test('on a wide screen the queue is a column beside the buildings', async ({ pag
   await arrive(page, 1280);
   const alone = (await list(page).boundingBox())!;
   await expect(queue(page)).toBeVisible();
-  await expect(queue(page)).toHaveText(/^\s*Build queue\s*0 \/ 5\s*$/);
+  await expect(queue(page)).toHaveText(/^\s*Build queue\s*0 \/ 5\s*Research\s*0 \/ 1\s*$/);
   await expect(queue(page).getByRole('button')).toHaveCount(0);
   await build(page, 0, 3, 2);
 
@@ -313,7 +313,7 @@ test('after a cancel no other order holds the focus', async ({ page }) => {
   await queue(page).getByRole('button', { name: 'Cancel Metal Mine, level 2' }).focus();
   await page.keyboard.press('Enter');
   await expect(orders(page)).toHaveCount(1);
-  await expect(queue(page).getByRole('heading')).toBeFocused();
+  await expect(queue(page).getByRole('heading', { name: 'Build queue' })).toBeFocused();
 });
 
 test('every slot and its line fit at 320 px, in German', async ({ page }) => {
@@ -343,6 +343,44 @@ test('every slot and its line fit at 320 px, in German', async ({ page }) => {
   const tops = await slots(page).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
   expect(new Set(tops).size).toBe(1);
   expect(await wider(page)).toBe(0);
+});
+
+test('a research waits for its laboratory, then takes the place beside the build queue', async ({
+  page,
+}) => {
+  await arrive(page, 320);
+  const next = page.locator('.technologyList .phlame-grade-btn');
+  await expect(next).toHaveAccessibleName('locked: Research Energy Technology, level 1');
+  await page.locator('.buildingList .phlame-grade-btn[data-type=lab]').click();
+  await expect(slots(page)).toHaveCount(1);
+  await page.clock.fastForward(40 * tick);
+  await expect(next).toHaveAccessibleName('Research Energy Technology, level 1');
+
+  await next.click();
+  const research = page.locator('.research-strip').getByRole('button');
+  await expect(research).toHaveAccessibleName(/^Energy Technology to level 1, starts now$/);
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await build(page, 0);
+  const [mine, energy] = [await slots(page).first().boundingBox(), await research.boundingBox()];
+  expect(energy!.y).toBe(mine!.y);
+  expect(await wider(page)).toBe(0);
+
+  await research.click();
+  await cancel(page).click();
+  await expect(research).toHaveCount(0);
+  await expect(slots(page)).toHaveCount(1);
+  await next.click();
+  await page.clock.fastForward(60 * tick);
+  await expect(page.locator('.technologyList .building-level')).toHaveText('Level 1');
+});
+
+test('on a wide screen the research stands below the build queue', async ({ page }) => {
+  await arrive(page, 1280);
+  const headings = queue(page).getByRole('heading');
+  await expect(headings).toHaveText(['Build queue', 'Research']);
+  const [build, research] = await Promise.all((await headings.all()).map((h) => h.boundingBox()));
+  expect(research!.x).toBe(build!.x);
+  expect(research!.y).toBeGreaterThan(build!.y);
 });
 
 test('a focused cancel stays with its order when the one before is done', async ({ page }) => {

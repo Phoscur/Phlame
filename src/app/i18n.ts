@@ -38,6 +38,7 @@ const buildings = {
   'building.power-solar': 'Solar Plant',
   'building.power-fusion': 'Fusion Plant',
   'building.lab': 'Laboratory',
+  'building.tech-energy': 'Energy Technology',
 } as const;
 
 export type BuildingEntry = keyof typeof buildings;
@@ -56,6 +57,15 @@ const basic = {
       'Turns light into energy. When it is short, every mine yields less.',
     'building.about.lab':
       'Examines what fell from the sky. Every technology needs one, the later ones a higher level.',
+    'building.about.tech-energy':
+      'How energy is made, stored and moved. A stronger kind of plant will build on it.',
+    'building.needs': 'Needs first:',
+    'building.locked': 'locked',
+    'research.queue': 'Research',
+    'research.busy': 'busy',
+    'research.runs': 'Researching',
+    'research.time': 'Research time',
+    'research.complete': 'Complete',
     'building.energy.demand': 'Energy demand',
     'building.energy.supply': 'Energy supply',
     'building.short.never': 'At the present rates it never gets there.',
@@ -87,6 +97,7 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planets',
     'nav.buildings': 'Buildings',
+    'nav.technologies': 'Technologies',
     'session.lost.hint':
       'Your session could not be loaded. Use Menu → Logout to start a fresh one.',
     'save.logout.description':
@@ -142,6 +153,15 @@ const basic = {
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.about.lab':
       'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, die späteren eine höhere Stufe.',
+    'building.about.tech-energy':
+      'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
+    'building.needs': 'Braucht zuerst:',
+    'building.locked': 'gesperrt',
+    'research.queue': 'Forschung',
+    'research.busy': 'belegt',
+    'research.runs': 'Forscht',
+    'research.time': 'Forschungszeit',
+    'research.complete': 'Ausgeforscht',
     'building.energy.demand': 'Energiebedarf',
     'building.energy.supply': 'Energieertrag',
     'building.short.never': 'Bei gleicher Produktion reicht es nie.',
@@ -173,6 +193,7 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planeten',
     'nav.buildings': 'Gebäude',
+    'nav.technologies': 'Technologien',
     'session.lost.hint':
       'Deine Session konnte nicht geladen werden. Über Menü → Ausloggen kannst du eine neue starten.',
     'save.logout.description':
@@ -209,6 +230,7 @@ const basic = {
     'building.power-solar': 'Solarkraftwerk',
     'building.power-fusion': 'Fusionskraftwerk',
     'building.lab': 'Labor',
+    'building.tech-energy': 'Energietechnik',
     'building.queue': 'Bauliste',
     'building.queue.builds': 'Im Bau',
     'building.queue.downgrades': 'Im Rückbau',
@@ -250,6 +272,7 @@ const composite = {
     'building.build.to': (_t: BasicIndex, name = '', level = 0) => `Build ${name}, level ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `Upgrade ${name} to level ${level}`,
+    'research.to': (_t: BasicIndex, name = '', level = 0) => `Research ${name}, level ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
     'building.cost': (_t: BasicIndex, resource = '') => `Cost in ${resource.toLowerCase()}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
@@ -283,6 +306,7 @@ const composite = {
     'building.build.to': (_t: BasicIndex, name = '', level = 0) => `${name} bauen, Stufe ${level}`,
     'building.upgrade.to': (_t: BasicIndex, name = '', level = 0) =>
       `${name} auf Stufe ${level} ausbauen`,
+    'research.to': (_t: BasicIndex, name = '', level = 0) => `${name} erforschen, Stufe ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
     'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>

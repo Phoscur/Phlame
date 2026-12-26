@@ -175,4 +175,18 @@ describe('Sandbox (console/MCP)', () => {
     sandbox.grade('mine-metallic', 'up', undefined, 5);
     expect(sandbox.replayCheck().ok).toBe(true);
   });
+
+  it('researches once the laboratory stands, and replays it', () => {
+    const sandbox = Sandbox.create('research');
+    expect(() => sandbox.grade('tech-energy', 'up')).toThrow('lab');
+
+    sandbox.grade('lab', 'up');
+    sandbox.advance(100);
+    const { duration } = sandbox.grade('tech-energy', 'up');
+    expect(sandbox.upcoming()).toHaveLength(1);
+    sandbox.advance(duration);
+
+    expect(sandbox.state()).toContain('Technologies: tech-energy L1');
+    expect(sandbox.replayCheck().ok).toBe(true);
+  });
 });

@@ -50,7 +50,7 @@ shows them all.
 | `crystalline`      | crystal                                                    |
 | `liquid`           | liquid                                                     |
 | `energy`           | energy                                                     |
-| `research`         | the laboratory and what is researched in it                |
+| `research`         | the laboratory, the technologies and the place of research |
 | `on-picture`       | text on the picture of the planet, which is always dark    |
 | `on-picture-muted` | secondary text on that picture                             |
 
@@ -213,6 +213,25 @@ scales, what is missing, and the way down.
   focus on "Keep it".
 - A full build queue takes no orders and says so. The buttons stay reachable (`aria-disabled`), so the
   focus does not fall off the page.
+
+## Technologies
+
+- They stand in a list of their own below the buildings, on every planet, because the whole empire has
+  them.
+- A technology is a round emblem on a chart, where a building is a place. The ring has one notch for
+  each level. The researched ones are lit in `research`, the one under way in `accent`.
+- Its card has the parts of a building card in the same places, and is lower. There is no way down.
+- What has to stand first is written above the name, in `short`. The button then shows a lock and stays
+  reachable. A building that depends on something does the same.
+
+## The research
+
+- The empire researches one thing at a time (`researchSlots`), and every planet shows it.
+- In a wide place the research has a heading and a list of its own below the build queue.
+- In a narrow place it is one more slot at the end of the strip, set apart by a wider gap. While
+  nothing is ordered at all, the strip takes no room.
+- An order in it looks and behaves like one in the build queue. It says "Researching" instead of
+  "Building".
 
 ## The build queue
 
