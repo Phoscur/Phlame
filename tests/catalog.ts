@@ -9,6 +9,7 @@ export const components = [
   'Stock',
   'Building pictures',
   'Technology emblems',
+  'Technology cards',
   'Unfolded building card',
   'Icons',
   'Colour tokens',

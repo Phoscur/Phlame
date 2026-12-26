@@ -42,6 +42,12 @@ const buildings = {
   'building.nanites': 'Nanite Factory',
   'building.tech-energy': 'Energy Technology',
   'building.tech-computer': 'Computer Technology',
+  'building.tech-laser': 'Laser Technology',
+  'building.tech-ion': 'Ion Technology',
+  'building.tech-shielding': 'Shielding Technology',
+  'building.tech-plasma': 'Plasma Technology',
+  'building.tech-hyperspace': 'Hyperspace Technology',
+  'building.tech-network': 'Research Network',
 } as const;
 
 export type BuildingEntry = keyof typeof buildings;
@@ -72,8 +78,28 @@ const basic = {
     'building.about.power-fusion':
       'Burns liquid for a lot of energy, and the more, the better energy is understood. Without liquid it stands still.',
     'research.speed': 'Research',
+    'research.short.tech-energy': 'Energy',
+    'research.short.tech-computer': 'Computer',
+    'research.short.tech-laser': 'Laser',
+    'research.short.tech-ion': 'Ions',
+    'research.short.tech-shielding': 'Shielding',
+    'research.short.tech-plasma': 'Plasma',
+    'research.short.tech-hyperspace': 'Hyperspace',
+    'research.short.tech-network': 'Network',
     'building.about.tech-energy':
-      'How energy is made, stored and moved. A stronger kind of plant will build on it.',
+      'How energy is made, stored and moved. Every fusion plant of the empire yields more with it.',
+    'building.about.tech-laser':
+      'Light that keeps together over any distance. Ions and plasma are held in place with it.',
+    'building.about.tech-ion':
+      'Atoms that lost a part of themselves, and can be steered since. Plasma is made of them.',
+    'building.about.tech-shielding':
+      'A field that lets nothing through. No one gets into hyperspace without one.',
+    'building.about.tech-plasma':
+      'Hotter than any rock can bear. The mines of every planet bring up more with it.',
+    'building.about.tech-hyperspace':
+      'A shorter way between two places than the straight one. News takes it as well.',
+    'building.about.tech-network':
+      'Joins laboratories. With each level, the highest one of another planet helps with every research that it could do itself.',
     'building.needs': 'Needs first:',
     'building.locked': 'locked',
     'research.queue': 'Research',
@@ -181,8 +207,28 @@ const basic = {
     'building.about.power-fusion':
       'Verbrennt Flüssiges für viel Energie, umso mehr, je weiter die Energietechnik ist. Ist nichts mehr da, steht das Kraftwerk still.',
     'research.speed': 'Tempo',
+    'research.short.tech-energy': 'Energie',
+    'research.short.tech-computer': 'Computer',
+    'research.short.tech-laser': 'Laser',
+    'research.short.tech-ion': 'Ionen',
+    'research.short.tech-shielding': 'Schilde',
+    'research.short.tech-plasma': 'Plasma',
+    'research.short.tech-hyperspace': 'Hyperraum',
+    'research.short.tech-network': 'Netz',
     'building.about.tech-energy':
-      'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
+      'Wie man Energie gewinnt, speichert und bewegt. Jedes Fusionskraftwerk des Reichs liefert damit mehr.',
+    'building.about.tech-laser':
+      'Licht, das über jede Entfernung zusammenbleibt. Ionen und Plasma hält man damit fest.',
+    'building.about.tech-ion':
+      'Atome, denen ein Teil fehlt und die sich seitdem lenken lassen. Aus ihnen besteht Plasma.',
+    'building.about.tech-shielding':
+      'Ein Feld, das nichts durchlässt. Ohne eines kommt niemand in den Hyperraum.',
+    'building.about.tech-plasma':
+      'Heißer, als Fels es aushält. Damit fördern die Minen aller Planeten mehr.',
+    'building.about.tech-hyperspace':
+      'Ein kürzerer Weg zwischen zwei Orten als der gerade. Auch Nachrichten nehmen ihn.',
+    'building.about.tech-network':
+      'Verbindet Labore. Mit jeder Stufe hilft das höchste eines weiteren Planeten bei allem, was es selbst erforschen könnte.',
     'building.needs': 'Braucht zuerst:',
     'building.locked': 'gesperrt',
     'research.queue': 'Forschung',
@@ -263,6 +309,12 @@ const basic = {
     'building.nanites': 'Nanitenfabrik',
     'building.tech-energy': 'Energietechnik',
     'building.tech-computer': 'Computertechnik',
+    'building.tech-laser': 'Lasertechnik',
+    'building.tech-ion': 'Ionentechnik',
+    'building.tech-shielding': 'Schildtechnik',
+    'building.tech-plasma': 'Plasmatechnik',
+    'building.tech-hyperspace': 'Hyperraumtechnik',
+    'building.tech-network': 'Forschungsnetz',
     'building.queue': 'Bauliste',
     'building.queue.builds': 'Im Bau',
     'building.queue.downgrades': 'Im Rückbau',
@@ -310,6 +362,7 @@ const composite = {
     'building.consumption': (_t: BasicIndex, resource = '') => `${resource} burnt per tick`,
     'building.fuel.lasts': (_t: BasicIndex, resource = '', time = '') =>
       `Burns more than comes in (${resource}): in ${time} it stands still.`,
+    'research.boosts': (_t: BasicIndex, boosts = '') => `Each level: ${boosts}`,
     'building.cost': (_t: BasicIndex, resource = '') => `Cost in ${resource.toLowerCase()}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `Cancel ${name}, level ${level}`,
@@ -348,6 +401,7 @@ const composite = {
     'building.consumption': (_t: BasicIndex, resource = '') => `${resource} verbraucht je Tick`,
     'building.fuel.lasts': (_t: BasicIndex, resource = '', time = '') =>
       `Verbraucht mehr, als nachkommt (${resource}): Steht in ${time} still.`,
+    'research.boosts': (_t: BasicIndex, boosts = '') => `Je Stufe: ${boosts}`,
     'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `${name}, Stufe ${level} abbrechen`,

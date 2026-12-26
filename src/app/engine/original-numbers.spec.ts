@@ -15,6 +15,12 @@ const prices: [PhelopmentIdentifier, number[], number][] = [
   ['nanites', [1_000_000, 500_000, 100_000], 2],
   ['tech-energy', [0, 800, 400], 2],
   ['tech-computer', [0, 400, 600], 2],
+  ['tech-laser', [200, 100, 0], 2],
+  ['tech-ion', [1000, 300, 100], 2],
+  ['tech-shielding', [200, 600, 0], 2],
+  ['tech-plasma', [2000, 4000, 1000], 2],
+  ['tech-hyperspace', [0, 4000, 2000], 2],
+  ['tech-network', [240_000, 400_000, 160_000], 2],
 ];
 
 const grown = { lab: 1, 'mine-liquid': 5, 'tech-energy': 3 };

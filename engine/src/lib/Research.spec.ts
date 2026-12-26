@@ -306,6 +306,91 @@ describe('the time of a research', () => {
   });
 });
 
+describe('a network of laboratories', () => {
+  const [NETWORK, DEEP] = [123, 114];
+  const asking = (type: number, lab: number) =>
+    new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+      type,
+      ResourceCollection.fromArray<Resources>([new SaltyResource(100)]),
+      2,
+      [{ type: LAB, level: lab }],
+      5,
+    );
+  const linkedRules = rules
+    .withRequirements({
+      ...requirements,
+      [ENERGY]: cheap,
+      [NETWORK]: asking(NETWORK, 1),
+      [DEEP]: asking(DEEP, 3),
+    })
+    .with({
+      researchTime: {
+        divisor: 1,
+        untimed: [],
+        speed: { [LAB]: Phormula.linear(1, 1) },
+        network: { technology: NETWORK, laboratory: LAB },
+      },
+    });
+  const timeWith = (links: number, laboratories: number[], type = ENERGY) => {
+    const planets = laboratories.map(
+      (level, i) =>
+        new Phlame<Resources, PhelopmentIdentifier>(
+          `P${i}`,
+          new Economy(`P${i}`, stockOf(5000), [new Phelopment(LAB, level)], linkedRules),
+        ),
+    );
+    const technologies = [ENERGY, NETWORK, DEEP].map(
+      (technology) =>
+        new Phelopment<Resources, PhelopmentIdentifier>(
+          technology,
+          technology === NETWORK ? links : 0,
+        ),
+    );
+    const research = new Phlame<Resources, PhelopmentIdentifier>(
+      'E',
+      new Economy('E', stockOf(0), technologies, linkedRules),
+    );
+    const empire = new Empire<Resources, PhelopmentIdentifier>('E', planets, [], research);
+    return empire.research!.estimate(type, 'up', planets[0])!.duration;
+  };
+
+  it('adds the highest others to the one that pays, one for each level', () => {
+    expect([0, 1, 2, 3, 4].map((links) => timeWith(links, [1, 2, 7, 4]))).toEqual(
+      [1, 1 + 7, 1 + 7 + 4, 1 + 7 + 4 + 2, 1 + 7 + 4 + 2].map((sum) => Math.floor(200 / (1 + sum))),
+    );
+  });
+
+  it('leaves out a laboratory that could not research this itself', () => {
+    expect(timeWith(2, [3, 2, 4], DEEP)).toBe(Math.floor(200 / (1 + 3 + 4)));
+    expect(timeWith(2, [3, 2, 1], DEEP)).toBe(Math.floor(200 / (1 + 3)));
+  });
+});
+
+describe('a technology that raises what is produced', () => {
+  const TANK = 12;
+  const boosted = rules
+    .withProsumptions({
+      [MINE]: { salties: Phormula.linear(0, 100), energy: Phormula.linear(0, -100) },
+      [POWER]: { energy: Phormula.linear(0, 100) },
+      [TANK]: { salties: Phormula.linear(0, -10) },
+    })
+    .with({ productionBoosts: { [ENERGY]: { salties: Phormula.linear(1, 0.1) } } });
+  const ratesKnowing = (level: number) => {
+    const built = [new Phelopment(MINE, 1), new Phelopment(POWER, 1), new Phelopment(TANK, 1)];
+    const economy = new Economy('P', stockOf(5000), built, boosted, [{ type: ENERGY, level }]);
+    const rates = new Map(economy.resources.productionTable.map(([type, rate]) => [type, rate]));
+    return [rates.get('salties'), rates.get('energy')];
+  };
+
+  it('counts for its resource alone, and not for what is consumed', () => {
+    expect([0, 1, 5].map(ratesKnowing)).toEqual([
+      [90, 0],
+      [100, 0],
+      [140, 0],
+    ]);
+  });
+});
+
 describe('what an empire knows', () => {
   const PLANT = 12;
   const universe = new Universe<Resources, PhelopmentIdentifier>(

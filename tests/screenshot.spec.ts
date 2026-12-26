@@ -107,6 +107,7 @@ for (const title of [
   'Unfolded building card',
   'Building pictures',
   'Technology emblems',
+  'Technology cards',
 ] as const) {
   for (const width of [390, 1280]) {
     test(`capture every state of ${title} at ${width} px`, async ({ page }) => {

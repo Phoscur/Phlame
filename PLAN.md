@@ -351,7 +351,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       there is nothing to burn, until the player sets it again.
 - [x] The player sets the output of a mine or a power plant, from 0 to 100 % in tens
       ([ADR 0029](docs/decisions/0029-the-player-sets-the-output.md)).
-- [ ] More technologies. One of them adds up the laboratory levels of several planets.
+- [x] Laser, ion, shielding, plasma and hyperspace technology and the research network, with the numbers
+      of the original ([ADR 0031](docs/decisions/0031-technologies-that-work-everywhere.md)). Plasma
+      raises what the mines give, the network adds up the laboratory levels of several planets.
+- [ ] The technologies of ships: weapons, armour, espionage, drives, astrophysics. They wait for ships.
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
 - [x] The nanite factory, up to level 8: each level halves the build times. It needs robotics 10 and the
@@ -370,7 +373,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
       UGamela-era buildings and numbers. The live buildings and technologies already carry them. It
       stays frozen, so every new balance is measured against it with the same build lists.
-      Still missing, besides more technologies:
+      Still missing, besides the technologies of ships:
   - [ ] Storages, which limit how much of a resource a planet keeps.
   - [ ] A hangar that builds ships with cargo space.
   - [ ] The space on a planet, and what expands it.

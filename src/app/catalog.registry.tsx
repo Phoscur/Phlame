@@ -38,6 +38,8 @@ import { planetToJSX } from './planet.element';
 import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
+import { empireWith, type Levels } from './engine/fixtures/rich-empire';
+import { levelOf } from './engine/next-level';
 import { emptyEmpire } from './engine/universe';
 import {
   defaultTechnologies,
@@ -90,7 +92,6 @@ const t = useTranslations('en');
 const fixtureTick = 0;
 const fixtureTimeMS = Date.UTC(2026, 0, 1, 12, 0, 0);
 
-type Levels = Partial<Record<Exclude<PhelopmentIdentifier, 'null'>, number>>;
 type Amounts = readonly [metallic: number, crystalline: number, liquid: number];
 
 const startLevels: Levels = {
@@ -302,6 +303,42 @@ const stocks = {
 const regulated = (type: PhelopmentIdentifier, speed: number) => () =>
   stocks.thousands().regulate(type, speed);
 
+const midway: Levels = {
+  lab: 7,
+  'tech-energy': 8,
+  'tech-computer': 4,
+  'tech-laser': 10,
+  'tech-ion': 5,
+  'tech-shielding': 5,
+  'tech-plasma': 3,
+};
+interface TechnologyCardsProps {
+  levels: Levels;
+  /** shows this one alone, folded out */
+  unfolded?: PhelopmentIdentifier;
+}
+
+const TechnologyCards = ({ levels, unfolded }: TechnologyCardsProps) => {
+  const { planet } = empireWith(levels);
+  return (
+    <div class={`@container ${unfolded ? 'w-lg' : 'w-3xl'} max-w-full`}>
+      <ul class="cards grid items-start gap-3 @min-[45rem]:grid-cols-2">
+        {defaultTechnologies
+          .filter(({ type }) => !unfolded || type === unfolded)
+          .map(({ type }) => {
+            const card = { t, planet, type };
+            return (
+              <BuildingCard
+                {...card}
+                level={levelOf(planet, type)}
+                fold={unfolded && <BuildingFold {...card} />}
+              />
+            );
+          })}
+      </ul>
+    </div>
+  );
+};
 const icons = {
   metal: () => <ResourceIcon type={ResourceTypes.Metallic} className="size-10" />,
   crystal: () => <ResourceIcon type={ResourceTypes.Crystalline} className="size-10" />,
@@ -522,6 +559,15 @@ export const catalog: readonly CatalogEntry[] = [
         </div>
       ),
     })),
+  },
+  {
+    title: 'Technology cards',
+    states: [
+      { name: 'before the first', levels: { lab: 0 } },
+      { name: 'midway', levels: midway },
+      { name: 'raises the mines', levels: midway, unfolded: 'tech-plasma' as const },
+      { name: 'links laboratories', levels: midway, unfolded: 'tech-network' as const },
+    ].map(({ name, ...shown }) => ({ name, draw: () => <TechnologyCards {...shown} /> })),
   },
   {
     title: 'Unfolded building card',

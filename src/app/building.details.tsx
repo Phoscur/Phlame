@@ -2,6 +2,7 @@ import { SPEEDS } from '@phlame/engine';
 import { Cost, duration, foldId, inSeconds, isQueueFull, nameOfBuilding } from './building.element';
 import type { PhlameEntity } from './engine';
 import {
+  boostsOf,
   downgrade,
   energyShare,
   nextLevel,
@@ -26,6 +27,12 @@ const about = {
   nanites: 'building.about.nanites',
   'tech-energy': 'building.about.tech-energy',
   'tech-computer': 'building.about.tech-computer',
+  'tech-laser': 'building.about.tech-laser',
+  'tech-ion': 'building.about.tech-ion',
+  'tech-shielding': 'building.about.tech-shielding',
+  'tech-plasma': 'building.about.tech-plasma',
+  'tech-hyperspace': 'building.about.tech-hyperspace',
+  'tech-network': 'building.about.tech-network',
 } as const;
 
 interface DetailsProps {
@@ -45,6 +52,19 @@ function nameOfRate(t: I18n, type: ResourceIdentifier, rate: number) {
   }
   return t(rate < 0 ? 'building.energy.demand' : 'building.energy.supply');
 }
+
+/** what the mines of every planet give more with each level */
+const Boosts = ({ t, type }: DetailsProps) => {
+  const share = new Intl.NumberFormat(t('number.locale'), {
+    style: 'percent',
+    maximumFractionDigits: 2,
+  });
+  const boosts = boostsOf(type).map(
+    ([resource, more]) => `${nameOfResource(t, resource)} +${share.format(more)}`,
+  );
+  if (boosts.length === 0) return null;
+  return <p class="building-boosts mb-2">{t('research.boosts', boosts.join(', '))}</p>;
+};
 
 /** how the building scales: what the next levels take, and what they give and use in a tick */
 const Scaling = ({ t, planet, type }: DetailsProps) => {
@@ -278,6 +298,7 @@ export const BuildingFold = (props: DetailsProps) => {
       {type in about && (
         <p class="building-about mb-2 text-muted">{t(about[type as keyof typeof about])}</p>
       )}
+      <Boosts {...props} />
       <Scaling {...props} />
       <Output {...props} />
       <Shortages {...props} />

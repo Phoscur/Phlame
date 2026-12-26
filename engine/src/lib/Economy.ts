@@ -43,6 +43,9 @@ export interface Estimate<ResourceType extends ResourceIdentifier> {
 const speedWith = (speeds: SpeedLookup<PhelopmentIdentifier>, built: Built) =>
   built.reduce((speed, { type, level }) => speed * (speeds[type]?.at(level) ?? 1), 1);
 
+const levelIn = (built: Built, type: PhelopmentIdentifier) =>
+  built.find((phelopment) => phelopment.type === type)?.level ?? 0;
+
 /**
  * Economy is the sum of production and consumption of resources and energy
  * for a set of phelopment prosumers
@@ -81,11 +84,10 @@ export class Economy<
   ): Prosumer<ResourceType> {
     const prosumption = this.phormulae.prosumptionFor(phelopment.type);
     const energyTypes = this.phormulae.energyTypes;
-    const levelOf = (type: PhelopmentIdentifier) =>
-      this.knowledge.find((technology) => technology.type === type)?.level ?? 0;
     const processes = Object.keys(prosumption).map((type) => {
       const phormula = prosumption[type as ResourceType]!; // keys are never undefined
-      const rate = phormula.at(phelopment.level, levelOf);
+      const base = phormula.at(phelopment.level, (helper) => levelIn(this.knowledge, helper));
+      const rate = base > 0 ? base * this.boostOf(type) : base;
       // energy isn't stocked (balanced, not stored) - build its placeholder from the
       // rules; only the rules-aware Economy knows which types are energy (ADR 0014)
       const stocked = energyTypes.includes(type)
@@ -102,6 +104,15 @@ export class Economy<
       phelopment.type,
       ResourceProcessCollection.fromArray<ResourceType>(processes),
       phelopment.speed,
+    );
+  }
+
+  /** how many times as much of a resource is produced, with all that the empire knows */
+  private boostOf(resource: ResourceIdentifier): number {
+    const { productionBoosts } = this.phormulae;
+    return this.knowledge.reduce(
+      (boost, { type, level }) => boost * (productionBoosts[type]?.[resource]?.at(level) ?? 1),
+      1,
     );
   }
 
@@ -141,11 +152,13 @@ export class Economy<
    * What the next grade of a phelopment takes; undefined when there is none of that type, and for
    * an upgrade from its highest level
    * @param payer what stands on the planet that pays for a research; left out for a building
+   * @param others what stands on each of the other planets, whose laboratories may help
    */
   estimate(
     type: PhelopmentIdentifier,
     grade: Grade,
     payer?: Built,
+    others: readonly Built[] = [],
   ): Estimate<ResourceType> | undefined {
     const phelopment = this.phelopments.find((p) => p.type === type);
     if (!phelopment) return undefined;
@@ -154,7 +167,9 @@ export class Economy<
     const ticksUntilAffordable = () => this.ticksUntilAffordable(cost);
     return {
       cost,
-      duration: payer ? this.researchTime(cost, payer) : this.buildTime(cost),
+      duration: payer
+        ? this.researchTime(cost, this.linked(type, payer, others))
+        : this.buildTime(cost),
       get wait() {
         return ticksUntilAffordable();
       },
@@ -181,6 +196,27 @@ export class Economy<
   protected researchTime(costs: ResourceCollection<ResourceType>, payer: Built): TimeUnit {
     const { divisor, untimed, speed } = this.phormulae.researchTime;
     return this.timeFor(costs, divisor * speedWith(speed, payer), untimed);
+  }
+
+  /**
+   * What stands on the planet that pays, its laboratory with the levels of those that the network
+   * links to it: the highest that could research this themselves
+   */
+  private linked(type: PhelopmentIdentifier, payer: Built, others: readonly Built[]): Built {
+    const { network } = this.phormulae.researchTime;
+    const links = network ? levelIn(this.phelopments, network.technology) : 0;
+    if (!network || links === 0) return payer;
+    const { laboratory } = network;
+    const asked = levelIn(this.phormulae.requirementFor(type).dependencies, laboratory);
+    const help = others
+      .map((built) => levelIn(built, laboratory))
+      .filter((level) => level >= asked)
+      .sort((a, b) => b - a)
+      .slice(0, links)
+      .reduce((sum, level) => sum + level, 0);
+    return payer.map((built) =>
+      built.type === laboratory ? { type: laboratory, level: built.level + help } : built,
+    );
   }
 
   private timeFor(

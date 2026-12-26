@@ -66,6 +66,7 @@ describe('Phormulae', () => {
       prosumptions: {
         mine: { gold: { kind: 'polynomial', coefficient: 30, exponent: 1.1 } },
       },
+      productionBoosts: {},
     });
   });
 

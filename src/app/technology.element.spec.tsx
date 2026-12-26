@@ -84,6 +84,14 @@ describe('the card of a technology', () => {
     expect(button(page).textContent).toContain('locked');
   });
 
+  it('names the technologies that it needs by one word each', () => {
+    const page = pageOf(empireWith());
+    const needs = [...page.querySelectorAll('.technologyList .building-needs')].map((list) =>
+      [...list.querySelectorAll('span:not(.sr-only)')].map((need) => need.textContent),
+    );
+    expect(needs).toContainEqual(['Laboratory 4', 'Energy 8', 'Laser 10', 'Ions 5']);
+  });
+
   it('orders the first level once it stands', () => {
     const page = pageOf(empireWith());
 
