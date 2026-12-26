@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { elements } from './elements';
 import { catalog, facelessElements, missingFromCatalog } from './catalog.registry';
+import { defaultPhelopments } from './engine/phelopments';
 
 const definedTags = elements.map(([tag]) => tag);
 
@@ -52,7 +53,9 @@ describe('catalog registry', () => {
     expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(forms.length);
     expect(html['queue waiting for resources']).toMatch(/Lacks stock.*no income/s);
     expect(html['level 0']).not.toContain('data-direction="down"');
-    expect(html['highest level'].match(/building-complete/g)).toHaveLength(5);
+    expect(html['highest level'].match(/building-complete/g)).toHaveLength(
+      defaultPhelopments.length,
+    );
     expect(html['highest level']).not.toContain('data-direction="up"');
   });
 

@@ -23,6 +23,16 @@ describe('Phormula', () => {
     expect(slots.toString()).to.eql('Phormula[5]');
   });
 
+  it('grows by the same amount, or by the same factor, with each level', () => {
+    const robots = Phormula.linear(1, 1);
+    const nanites = Phormula.power(2);
+    expect([0, 1, 9].map((level) => robots.at(level))).to.eql([1, 2, 10]);
+    expect([0, 1, 9].map((level) => nanites.at(level))).to.eql([1, 2, 512]);
+    expect(`${robots} ${nanites}`).to.eql('Phormula[1+1*lvl] Phormula[2^lvl]');
+    for (const phormula of [robots, Phormula.linear(3, 2), nanites])
+      expect(Phormula.fromJSON(phormula.toJSON())).to.eql(phormula);
+  });
+
   it('should serialize canonically and round-trip', () => {
     const polynomial = Phormula.polynomial(20, 1.2);
     expect(polynomial.toJSON()).to.eql({ kind: 'polynomial', coefficient: 20, exponent: 1.2 });

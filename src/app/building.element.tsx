@@ -29,6 +29,7 @@ const names = {
   'power-solar': 'building.power-solar',
   'power-fusion': 'building.power-fusion',
   lab: 'building.lab',
+  robotics: 'building.robotics',
   'tech-energy': 'building.tech-energy',
 } as const;
 

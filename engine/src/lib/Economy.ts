@@ -153,12 +153,21 @@ export class Economy<
     return Math.max(1, Math.floor(this.phormulae.queueSlots.at(0)));
   }
 
+  /** how many times as fast it builds as without anything that speeds it up */
+  get buildSpeed(): number {
+    return this.phelopments.reduce(
+      (speed, { type, level }) => speed * (this.phormulae.buildSpeed[type]?.at(level) ?? 1),
+      1,
+    );
+  }
+
   protected buildTime(costs: ResourceCollection<ResourceType>): TimeUnit {
     return Math.max(
       this.phormulae.minBuildTime,
       Math.floor(
         costs.map((resource) => resource.amount).reduce((sum, amount) => sum + amount, 0) /
-          this.phormulae.buildTimeDivisor,
+          this.phormulae.buildTimeDivisor /
+          this.buildSpeed,
       ),
     );
   }

@@ -38,6 +38,7 @@ const buildings = {
   'building.power-solar': 'Solar Plant',
   'building.power-fusion': 'Fusion Plant',
   'building.lab': 'Laboratory',
+  'building.robotics': 'Robotics Factory',
   'building.tech-energy': 'Energy Technology',
 } as const;
 
@@ -57,6 +58,9 @@ const basic = {
       'Turns light into energy. When it is short, every mine yields less.',
     'building.about.lab':
       'Examines what fell from the sky. Every technology needs one, the later ones a higher level.',
+    'building.about.robotics':
+      'Makes robots that build. The more there are, the faster every building of this planet goes up.',
+    'building.speed': 'Building',
     'building.about.tech-energy':
       'How energy is made, stored and moved. A stronger kind of plant will build on it.',
     'building.needs': 'Needs first:',
@@ -153,6 +157,9 @@ const basic = {
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.about.lab':
       'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, die späteren eine höhere Stufe.',
+    'building.about.robotics':
+      'Stellt Roboter her, die bauen. Je mehr es sind, desto schneller wächst jedes Gebäude hier.',
+    'building.speed': 'Bautempo',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
     'building.needs': 'Braucht zuerst:',
@@ -230,6 +237,7 @@ const basic = {
     'building.power-solar': 'Solarkraftwerk',
     'building.power-fusion': 'Fusionskraftwerk',
     'building.lab': 'Labor',
+    'building.robotics': 'Roboterfabrik',
     'building.tech-energy': 'Energietechnik',
     'building.queue': 'Bauliste',
     'building.queue.builds': 'Im Bau',

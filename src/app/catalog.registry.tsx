@@ -6,7 +6,6 @@ import {
   type Grade,
   Phlame,
   Phormula,
-  Phormulae,
   ResourceCollection,
   Stock,
 } from '@phlame/engine';
@@ -100,6 +99,7 @@ const startLevels: Levels = {
   'mine-liquid': 0,
   'power-solar': 1,
   lab: 0,
+  robotics: 0,
 };
 const levelZero: Levels = {
   'mine-metallic': 0,
@@ -107,6 +107,7 @@ const levelZero: Levels = {
   'mine-liquid': 0,
   'power-solar': 0,
   lab: 0,
+  robotics: 0,
 };
 
 const collected = ([metallic, crystalline, liquid]: Amounts) =>
@@ -116,18 +117,7 @@ const collected = ([metallic, crystalline, liquid]: Amounts) =>
     new LiquidResource(liquid),
   ]);
 
-const withQueueSlots = (slots: number) =>
-  new Phormulae(
-    phormulae.resourceTypes,
-    phormulae.energyTypes,
-    phormulae.buildTimeDivisor,
-    phormulae.downgradeCostDivisor,
-    phormulae.rebalancingExponent,
-    phormulae.minBuildTime,
-    Phormula.constant(slots),
-    phormulae.requirements,
-    phormulae.prosumptions,
-  );
+const withQueueSlots = (slots: number) => phormulae.with({ queueSlots: Phormula.constant(slots) });
 
 function planetFixture(
   id: string,
@@ -189,6 +179,7 @@ const planets = {
       'mine-liquid': 35,
       'power-solar': 40,
       lab: 12,
+      robotics: 12,
     }),
   'energy deficit': () =>
     planetFixture('catalog-deficit', [10000, 10000, 10000], {
@@ -516,6 +507,7 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
       { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
       { name: 'yields nothing', type: 'lab', planet: freshPlanet },
+      { name: 'builds faster', type: 'robotics', planet: freshPlanet },
     ].map(({ name, type, planet }) => ({
       name,
       draw: () => {

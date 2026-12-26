@@ -29,6 +29,11 @@ export type RequirementLookup<
   [Type in PhelopmentType]?: PhelopmentRequirement<ResourceType, PhelopmentType>;
 };
 
+/** how many times as fast a planet builds with a phelopment at its level */
+export type SpeedLookup<PhelopmentType extends PhelopmentIdentifier> = {
+  [Type in PhelopmentType]?: Phormula;
+};
+
 export interface PhormulaeJSON {
   resourceTypes: ResourceIdentifier[];
   energyTypes: ResourceIdentifier[];
@@ -38,6 +43,7 @@ export interface PhormulaeJSON {
   minBuildTime: number;
   queueSlots: PhormulaJSON;
   researchSlots: PhormulaJSON;
+  buildSpeed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
   requirements: Partial<Record<PhelopmentIdentifier, PhelopmentRequirementJSON>>;
   prosumptions: Partial<
     Record<PhelopmentIdentifier, Partial<Record<ResourceIdentifier, PhormulaJSON>>>
@@ -56,6 +62,7 @@ type Rules = Pick<
   | 'requirements'
   | 'prosumptions'
   | 'researchSlots'
+  | 'buildSpeed'
 >;
 
 /**
@@ -87,6 +94,8 @@ export class Phormulae {
     readonly prosumptions: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
     /** how many researches an empire may order at a time, the running one included */
     readonly researchSlots: Phormula = Phormula.constant(1),
+    /** what shortens the build times of a planet (ADR 0027); several multiply */
+    readonly buildSpeed: SpeedLookup<PhelopmentIdentifier> = {},
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -111,6 +120,7 @@ export class Phormulae {
       rules.requirements,
       rules.prosumptions,
       rules.researchSlots,
+      rules.buildSpeed,
     );
   }
 
@@ -200,6 +210,9 @@ export class Phormulae {
       minBuildTime,
       queueSlots: this.queueSlots.toJSON(),
       researchSlots: this.researchSlots.toJSON(),
+      buildSpeed: Object.fromEntries(
+        Object.entries(this.buildSpeed).map(([type, phormula]) => [type, phormula?.toJSON()]),
+      ),
       requirements: Object.fromEntries(
         Object.entries(this.requirements).map(([type, requirement]) => [
           type,

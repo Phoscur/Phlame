@@ -82,6 +82,7 @@ describe('a save from before a building was added', () => {
       'mine-crystalline': 1,
       'power-solar': 1,
       lab: 0,
+      robotics: 0,
     });
   });
 

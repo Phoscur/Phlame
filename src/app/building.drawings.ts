@@ -1502,10 +1502,19 @@ const solarPlant: Draw = (level, state) => {
   return { riches, site, parts, mast: [4, 172], moving: shimmer + rays };
 };
 
+/** for a building that is drawn in units of the scene, so that what is round stays round */
+const inUnitsOfScene = ({ y, scaleY }: Frame) => ({
+  drawn: (art: string) =>
+    `<g transform="scale(${1 / SCALE_X} ${1 / scaleY}) translate(${-FRAME_X} ${-y})">${art}</g>`,
+  spot: (left: number, top: number, width: number, height: number): Spot => [
+    round((left - FRAME_X) / SCALE_X),
+    round((top - y) / scaleY),
+    round(width / SCALE_X),
+    round(height / scaleY),
+  ],
+});
+
 const labFrame: Frame = { y: -16.6, scaleY: 0.7 };
-/** the lab is drawn in units of the scene, so that its domes stay round */
-const inUnitsOfScene = ({ y, scaleY }: Frame, art: string) =>
-  `<g transform="scale(${1 / SCALE_X} ${1 / scaleY}) translate(${-FRAME_X} ${-y})">${art}</g>`;
 const labLand = landscape({
   moon: [352, 29, 14],
   far: 'M0 80L44 78L58 58L128 56L144 76L214 80L240 66L304 64L322 78L424 80L450 56L474 50L566 50L584 68L648 72L666 58L744 56',
@@ -1523,13 +1532,7 @@ const labLand = landscape({
     grain(53, 34, [4, 736], [118, 190], 0.05),
 });
 const lab: Draw = (_level, state) => {
-  const drawn = (art: string) => inUnitsOfScene(labFrame, art);
-  const spot = (x: number, y: number, width: number, height: number): Spot => [
-    round((x - FRAME_X) / SCALE_X),
-    round((y - labFrame.y) / labFrame.scaleY),
-    round(width / SCALE_X),
-    round(height / labFrame.scaleY),
-  ];
+  const { drawn, spot } = inUnitsOfScene(labFrame);
   const lit = state !== 'halted';
   const glow = (x: number, y: number, r: number) => (lit ? disc('gl', x, y, r) : '');
 
@@ -1685,6 +1688,135 @@ const lab: Draw = (_level, state) => {
   return { riches, site, parts, mast: [22, 192], moving: glowing };
 };
 
+const factoryFrame: Frame = { y: -16.6, scaleY: 0.7 };
+const roboticsLand = landscape({
+  moon: [318, 29, 13],
+  far: 'M0 74L60 74L82 58L176 58L196 76L300 78L330 60L392 58L410 76L520 78L548 52L640 52L664 72L744 72',
+  folds: 'M82 58l-7 17M176 58l6 16M330 60l-6 17M392 58l5 15M548 52l-8 24M640 52l8 18M596 52l-4 14',
+  near: 'M0 98Q140 90 280 96T540 92T744 98',
+  ground:
+    soil('M0 114L150 110L270 116H560L620 110L744 114') +
+    path('f', 'M270 116H560M286 126H548M300 140H536') +
+    grain(71, 34, [4, 736], [122, 190], 0),
+});
+
+/** an arm on a rail that lifts to the right, or mirrored to the left */
+const robotArm = (x: number, y: number, facing: 1 | -1) =>
+  path('b', `M${x - 6} ${y}h12v-5h-12z`) +
+  path('pipe', `M${x} ${y - 5}L${x - 5 * facing} ${y - 24}L${x + 13 * facing} ${y - 35}`) +
+  path('pipein', `M${x} ${y - 5}L${x - 5 * facing} ${y - 24}L${x + 13 * facing} ${y - 35}`) +
+  disc('b', x - 5 * facing, y - 24, 3) +
+  disc('b', x + 13 * facing, y - 35, 2.4) +
+  path('l', `M${x + 13 * facing} ${y - 33}v7m-3 0h6`);
+
+const roboticsFactory: Draw = (_level, state) => {
+  const { drawn, spot } = inUnitsOfScene(factoryFrame);
+  const windows = (from: number, count: number, y: number) =>
+    times(count, (i) => windowPane(state, from + i * 10, y, 6, 5));
+  const hall = (x: number, top: number, width: number) =>
+    path('b', `M${x} 116V${top}H${x + width}V116z`) +
+    path('s', `M${x} 116V${top}H${x + 7}V116z`) +
+    beam(`M${x - 3} ${top}H${x + width + 3}`);
+  const sheds = (x: number, top: number, count: number) =>
+    times(
+      count,
+      (i) => path('b', `M${x + i * 16} ${top}v-12l16 12z`) + path('l', `M${x + i * 16} ${top}v-12`),
+    );
+
+  const scrap =
+    path('b', 'M352 116l7-9h13l6 9z') +
+    path('d', 'M359 107l5 9M372 107l-6 9') +
+    path('b', 'M382 116v-6h9v6z') +
+    litFacet(366, 112);
+  const riches = drawn(scrap + path('o', 'M340 116l4-13l7 4M344 103l-5-4'));
+  const site =
+    drawn(scrap + path('ghostline', 'M330 116V92H398V116z')) +
+    survey(100, 188) +
+    flagPeg(118, 190) +
+    flagPeg(190, 190);
+
+  const parts: Part[] = [
+    [
+      1,
+      spot(330, 90, 68, 26),
+      drawn(
+        hall(330, 92, 68) +
+          path('hole', 'M342 116V101H362V116z') +
+          path('d', 'M342 105H362M342 109H362') +
+          windows(368, 3, 99),
+      ),
+    ],
+    [1, null, drawn(robotArm(416, 116, 1))],
+    [2, spot(312, 98, 10, 18), drawn(lampPost(314, 116, 17))],
+    [3, spot(330, 78, 64, 14), drawn(sheds(330, 91, 4))],
+    [
+      4,
+      spot(430, 104, 90, 12),
+      drawn(
+        path('b', 'M430 106H520V111H430z') +
+          path('d', 'M438 111V116M456 111V116M474 111V116M492 111V116M510 111V116') +
+          path('w', 'M440 106v-6h8v6zM464 106v-6h8v6zM488 106v-6h8v6z'),
+      ),
+    ],
+    [
+      5,
+      spot(276, 86, 36, 30),
+      drawn(hall(276, 88, 32) + windows(286, 2, 95) + windows(286, 2, 105)),
+    ],
+    [6, spot(462, 78, 34, 24), drawn(robotArm(480, 106, -1))],
+    [
+      7,
+      spot(404, 56, 16, 60),
+      drawn(
+        path('o', 'M400 116V60M408 116V60') +
+          path('d', 'M400 108l8-10M400 98l8-10M400 88l8-10M400 78l8-10') +
+          path('b', 'M395 60V50H413V60z') +
+          windowPane(state, 399, 52, 10, 5),
+      ),
+    ],
+    [
+      8,
+      spot(280, 74, 24, 12),
+      drawn(path('b', 'M282 88v-10h7v10zM296 88v-10h7v10z') + path('l', 'M281 78h9M295 78h9')),
+    ],
+    [
+      9,
+      spot(524, 80, 34, 36),
+      drawn(
+        hall(524, 82, 34) +
+          path('hole', 'M532 116V96a9 9 0 0 1 18 0V116z') +
+          path('l', 'M532 116V96a9 9 0 0 1 18 0V116'),
+      ),
+    ],
+    [10, spot(526, 68, 32, 14), drawn(sheds(525, 81, 2))],
+    [
+      11,
+      spot(356, 52, 14, 26),
+      drawn(path('o', 'M362 79V52M356 60h12M358 66h8') + disc('w', 362, 51, 2.4)),
+    ],
+    [
+      12,
+      spot(414, 60, 110, 10),
+      drawn(
+        beam('M413 62H526') +
+          path('o', 'M526 62V80') +
+          path('d', 'M420 66l8-4l8 4l8-4l8 4l8-4l8 4l8-4l8 4l8-4l8 4l8-4l8 4') +
+          path('b', 'M450 62h12v6h-12z') +
+          path('l', 'M456 68v10m-4 0h8'),
+      ),
+    ],
+  ];
+  const sparks: Box = [420, 82, 22, 22];
+  const welding = layer(
+    'gleam',
+    'sparks',
+    sparks,
+    sparks,
+    path('l', 'M430 92l7-6M431 94l9 1M430 96l6 6M427 97l-1 6M425 91l-3-5'),
+  );
+  return { riches, site, parts, mast: [22, 192], moving: welding };
+};
+
 const near = (x: number): Focus => ({ x, y: 36, zoom: 0.44 });
 const whole = (x: number): Focus => ({ x, y: 16, zoom: 0.35 });
 const low = (x: number): Focus => ({ x, y: 58, zoom: 0.52 });
@@ -1719,6 +1851,13 @@ const drawings = {
     land: labLand,
     focus: (level) => (level < 4 ? low(360) : near(330)),
     draw: lab,
+    highest: 12,
+  },
+  robotics: {
+    frame: factoryFrame,
+    land: roboticsLand,
+    focus: (level) => (level < 4 ? low(368) : near(388)),
+    draw: roboticsFactory,
     highest: 12,
   },
 } satisfies Record<string, Scene>;

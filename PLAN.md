@@ -346,8 +346,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
       the first. It has no effect of its own.
 - [ ] More technologies, and the fusion plant, which needs the energy technology.
-- [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs
-      resources that are then missing elsewhere.
+- [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
+      ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
+- [ ] More special buildings, better assets/building images. Building faster costs resources that are
+      then missing elsewhere.
 - [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets
       another condition, picks exactly one, for example for mines, for research or for energy. The
       pick rules the others out, which is what makes it a strategy. Open: whether it is final, and

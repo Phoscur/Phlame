@@ -32,6 +32,7 @@ const highestLevels = {
   'mine-liquid': 35,
   'power-solar': 40,
   lab: 12,
+  robotics: 12,
   'tech-energy': 12,
 };
 
@@ -87,6 +88,17 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     [],
     highestLevels.lab,
   ),
+  robotics: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    'robotics',
+    ResourceCollection.fromArray<Resources>([
+      new MetallicResource(400),
+      new CrystallineResource(120),
+      new LiquidResource(200),
+    ]),
+    2,
+    [],
+    highestLevels.robotics,
+  ),
   'tech-energy': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'tech-energy',
     ResourceCollection.fromArray<Resources>([
@@ -119,7 +131,13 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
     [EnergyTypes.Electricity]: Phormula.polynomial(20),
   },
   lab: {},
+  robotics: {},
   'tech-energy': {},
+};
+
+/** ADR 0027 */
+const buildSpeed = {
+  robotics: Phormula.linear(1, 1),
 };
 
 /**
@@ -128,7 +146,8 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
  */
 export const phormulae = resourcePhormulae
   .withRequirements(requirements)
-  .withProsumptions(prosumptions);
+  .withProsumptions(prosumptions)
+  .with({ buildSpeed });
 
 export const phelopments = {
   null: (level?: number, speed?: number) => new Phelopment('null', level, speed),
@@ -139,6 +158,7 @@ export const phelopments = {
   'mine-liquid': (level?: number, speed?: number) => new Phelopment('mine-liquid', level, speed),
   'power-solar': (level?: number, speed?: number) => new Phelopment('power-solar', level, speed),
   lab: (level?: number, speed?: number) => new Phelopment('lab', level, speed),
+  robotics: (level?: number, speed?: number) => new Phelopment('robotics', level, speed),
   'tech-energy': (level?: number, speed?: number) => new Phelopment('tech-energy', level, speed),
 } as const;
 
@@ -151,6 +171,7 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments['mine-liquid'](0),
   phelopments['power-solar'](1),
   phelopments.lab(0),
+  phelopments.robotics(0),
 ];
 /** what an empire can research, before it has */
 export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] = [
@@ -198,9 +219,7 @@ export class PhelopmentFactory {
  *   12: new PhelopmentRequirement(12, ResourceCollection.fromArray<Resources>([
  *     new MetallicResource(48), new CrystallineResource(24)]), 1.8,
  *     [{ type: 3, level: 5 }, { type: 113, level: 3 }]),
- *   // build phelopments faster! TODO time-reducing factors — robots factor=1/(1+level)
- *   14: new PhelopmentRequirement(14, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(400), new CrystallineResource(120), new LiquidResource(200)]), 2, []),
+ *   // robots are live, 14 below
  *   // nanites factor=1/2^level
  *   15: new PhelopmentRequirement(15, ResourceCollection.fromArray<Resources>([
  *     new MetallicResource(1000000), new CrystallineResource(500000), new LiquidResource(100000)]),

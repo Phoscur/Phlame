@@ -1,6 +1,13 @@
 import { Cost, duration, foldId, inSeconds, isQueueFull, nameOfBuilding } from './building.element';
 import type { PhlameEntity } from './engine';
-import { downgrade, energyShare, nextLevel, orderedLevel, scaling } from './engine/next-level';
+import {
+  downgrade,
+  energyShare,
+  nextLevel,
+  orderedLevel,
+  scaling,
+  speedOf,
+} from './engine/next-level';
 import { isTechnology, type PhelopmentIdentifier } from './engine/phelopments';
 import { EnergyTypes, type ResourceIdentifier } from './engine/resources';
 import type { I18n } from './i18n';
@@ -13,6 +20,7 @@ const about = {
   'mine-liquid': 'building.about.mine-liquid',
   'power-solar': 'building.about.power-solar',
   lab: 'building.about.lab',
+  robotics: 'building.about.robotics',
   'tech-energy': 'building.about.tech-energy',
 } as const;
 
@@ -37,6 +45,7 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
   const [built, ...ahead] = scaling(planet, type, rowsAhead);
   const costs = ahead[0]?.cost?.asArray.map((resource) => resource.type) ?? [];
   const yields = (ahead[0] ?? built).rates;
+  const speedsUp = speedOf(type, 0) !== undefined;
   const head = 'whitespace-nowrap pb-1 pl-1.5 text-right font-normal max-narrow:pl-1';
   const cell = 'whitespace-nowrap py-1 pl-1.5 text-right font-mono max-narrow:pl-1';
   return (
@@ -72,6 +81,11 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
                 <span class="sr-only">{nameOfRate(t, resource, rate)}</span>
               </th>
             ))}
+            {speedsUp && (
+              <th scope="col" class={head}>
+                {t('building.speed')}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -91,6 +105,7 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
               {yields.map(([resource]) => (
                 <td class={cell}>{written(t, new Map(rates).get(resource) ?? 0)}</td>
               ))}
+              {speedsUp && <td class={cell}>×{speedOf(type, level)}</td>}
             </tr>
           ))}
         </tbody>
