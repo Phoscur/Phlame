@@ -19,6 +19,7 @@
     "tsc": "tsc -p tsconfig.spec.json --noEmit",
     "preview": "tsx --tsconfig tsconfig.app.json src/server",
     "preview:static": "vp preview --mode static --strictPort",
+    "pictures": "node tools/pictures/pictures.ts",
     "console": "tsx tools/console/main.ts",
     "strategies": "tsx tools/console/strategies.ts",
     "mcp": "tsx tools/mcp/server.ts",
