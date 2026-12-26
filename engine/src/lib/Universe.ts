@@ -1,6 +1,6 @@
 import type { ID } from './Action';
 import { Economy } from './Economy';
-import { Empire, type EmpireJSON, tickOf } from './Empire';
+import { Empire, type EmpireJSON, type Settlers, tickOf } from './Empire';
 import type { GenesisJSON, SaveJSON, SaveSettingsJSON } from './EmpireLog';
 import type { Phelopment, PhelopmentIdentifier } from './Phelopment';
 import { canonicalJSON, phingerprint } from './Phingerprint';
@@ -15,6 +15,8 @@ export interface Newborn<
 > {
   stock: Stock<ResourceType>;
   phelopments: Phelopment<ResourceType, PhelopmentType>[];
+  /** what a planet starts with that was founded later, where that differs (ADR 0034) */
+  colony?: Stock<ResourceType>;
   /** what an empire starts to know, and all it can research */
   technologies?: Phelopment<ResourceType, PhelopmentType>[];
 }
@@ -56,11 +58,27 @@ export class Universe<
     return { universe: this.phingerprint, seed, empire, planets, tick };
   }
 
-  planet(id: ID, tick?: TimeUnit): Phlame<ResourceType, PhelopmentType> {
-    const { stock, phelopments } = this.newborn;
+  planet(
+    id: ID,
+    tick?: TimeUnit,
+    stock = this.newborn.stock,
+  ): Phlame<ResourceType, PhelopmentType> {
+    const { phelopments } = this.newborn;
     // the economy is named like its planet, as in a planet revived from its JSON:
     // replay and snapshot are compared as text
     return new Phlame(id, new Economy(id, stock, phelopments, this.phormulae), [], tick);
+  }
+
+  /** what an empire of this universe founds planets with; undefined where the rules know no colonies */
+  get settlers(): Settlers<ResourceType, PhelopmentType> | undefined {
+    const { colonies } = this.phormulae;
+    if (!colonies) return undefined;
+    return {
+      technology: colonies.technology,
+      cost: colonies.cost as ResourceCollection<ResourceType>,
+      planetsAt: (level) => Math.floor(colonies.planets.at(level)),
+      found: (id, tick) => this.planet(id, tick, this.newborn.colony),
+    };
   }
 
   /**
@@ -79,6 +97,7 @@ export class Universe<
       genesis.planets.map((id) => this.planet(id, genesis.tick)),
       [],
       this.research(genesis),
+      this.settlers,
     );
   }
 

@@ -9,12 +9,13 @@ import { Empire } from '@phlame/engine';
 import { nameOfPlanet, planetToJSX, type OpenDetails } from './planet.element';
 import { planetsToJSX } from './planets.element';
 import { stockToJSX } from './resources.element';
-import type { PhlameEntity } from './engine';
+import type { EmpireEntity, PhlameEntity } from './engine';
 
 interface PlanetProps {
   t: I18n;
   planet: PhlameEntity;
   details: OpenDetails;
+  colonyCost: EmpireEntity['colonyCost'];
 }
 
 const stockOf = (t: I18n, planet: PhlameEntity) => (
@@ -28,21 +29,31 @@ const openedOn = (planet: PhlameEntity, details: OpenDetails) =>
   details?.planetId === planet.id ? details.type : undefined;
 
 /** the page itself scrolls */
-const OnlyPlanet = ({ t, planet, details }: PlanetProps) => (
+const OnlyPlanet = ({ t, planet, details, colonyCost }: PlanetProps) => (
   <ph-ctx id={planet.id} class="contents">
     <header class="sticky top-0 z-30 order-first bg-panel pb-1 pl-12 @4xl:pr-12">
       {stockOf(t, planet)}
     </header>
     <div class="order-last mx-auto w-full max-w-6xl p-3 @4xl:px-8 @4xl:py-5">
       <ph-planet>
-        {planetToJSX(t, planet, { linked: true, opened: openedOn(planet, details) })}
+        {planetToJSX(t, planet, {
+          linked: true,
+          opened: openedOn(planet, details),
+          colonyCost,
+        })}
       </ph-planet>
     </div>
   </ph-ctx>
 );
 
 /** each column scrolls by itself, so that its stock stays at its top */
-const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: number }) => (
+const PlanetColumn = ({
+  t,
+  planet,
+  details,
+  colonyCost,
+  number,
+}: PlanetProps & { number: number }) => (
   <ph-ctx
     id={planet.id}
     role="region"
@@ -60,6 +71,7 @@ const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: nu
           linked: number === 1,
           number,
           opened: openedOn(planet, details),
+          colonyCost,
         })}
       </ph-planet>
     </div>
@@ -89,10 +101,18 @@ export const gameToJSX = (
             t,
             empire.entities.map((planet, index) => nameOfPlanet(t, planet, index + 1)),
             empire.entities.map((planet, index) => (
-              <PlanetColumn t={t} planet={planet} details={details} number={index + 1} />
+              <PlanetColumn
+                t={t}
+                planet={planet}
+                details={details}
+                colonyCost={empire.colonyCost}
+                number={index + 1}
+              />
             )),
           )
-        : empire.entities.map((planet) => <OnlyPlanet t={t} planet={planet} details={details} />)}
+        : empire.entities.map((planet) => (
+            <OnlyPlanet t={t} planet={planet} details={details} colonyCost={empire.colonyCost} />
+          ))}
     </empire-ctx>
   </>
 );
@@ -114,5 +134,4 @@ export class GameContextElement extends HTMLElement {
     logger.log('GameElement connected!', service.current);
     // this is too early, service.current is not ready yet
   }*/
-  // TODO! we'll need to rerender when entities change - one entity or more entities at once?
 }

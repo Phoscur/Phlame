@@ -11,6 +11,7 @@ export const components = [
   'Technology emblems',
   'Technology cards',
   'Unfolded building card',
+  'Colony offer',
   'Icons',
   'Colour tokens',
   'Modal',

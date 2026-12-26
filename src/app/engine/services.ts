@@ -6,7 +6,7 @@ import type { Grade, LogEntryJSON, Command } from '@phlame/engine';
 import type { PhelopmentIdentifier } from './phelopments';
 import type { ResourceIdentifier } from './resources';
 import { type EmpireEntity, EngineFactory, type PhlameEntity } from './factory';
-import { actionID } from './ids';
+import { actionID, phlameID } from './ids';
 import { emptyEmpire, universe } from './universe';
 
 /**
@@ -131,6 +131,15 @@ export class EmpireService {
   /** @throws when the port refuses, for a name that is too long */
   async rename(planetId: ID, name: string) {
     await this.#command(planetId, { at: this.#zeit().tick, type: 'rename', payload: { name } });
+  }
+
+  /**
+   * @param planetId that pays
+   * @throws when the port refuses, without room or stock
+   */
+  async colonize(planetId: ID) {
+    const payload = { id: phlameID() };
+    await this.#command(planetId, { at: this.#zeit().tick, type: 'colonize', payload });
   }
 
   async #command(planetId: ID, command: Command) {

@@ -21,9 +21,15 @@ export const startingStock = new Stock<ResourceIdentifier>(
   ]),
 );
 
+/** what the original gives every planet; the first one here has more (ADR 0034) */
+export const colonyStock = new Stock<ResourceIdentifier>(
+  ResourceCollection.fromArray([new MetallicResource(500), new CrystallineResource(500)]),
+);
+
 /** the universe this version of the game plays in */
 export const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
   stock: startingStock,
+  colony: colonyStock,
   phelopments: defaultPhelopments,
   technologies: defaultTechnologies,
 });

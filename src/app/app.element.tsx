@@ -5,6 +5,7 @@ import { Zeitgeber } from './signals/zeitgeber';
 import { EmpireEntity, EmpireService } from './engine';
 import { gameToJSX } from './game.element';
 import type { OpenDetails, RegulateDetail, RenameDetail } from './planet.element';
+import type { ColonizeDetail } from './colony';
 import { Menu } from './menu.element';
 import { render } from 'hono/jsx/dom';
 import { createRoot, type Root } from 'hono/jsx/dom/client';
@@ -162,6 +163,17 @@ export class AppElement extends HTMLElement {
     }
   };
 
+  #handleColonize = async (e: Event) => {
+    this.#pending += 1;
+    try {
+      await this.#empire().colonize((e as CustomEvent<ColonizeDetail>).detail.planetId);
+    } catch (err) {
+      this.#logger().log('[ERROR] Failed to colonize', err);
+    } finally {
+      this.#pending -= 1;
+    }
+  };
+
   #handleDetails = (e: Event) => {
     this.#details = (e as CustomEvent<OpenDetails>).detail;
     this.#drawGame(this.#empire().current);
@@ -173,6 +185,7 @@ export class AppElement extends HTMLElement {
     this.addEventListener('phlame:cancel', this.#handleCancel);
     this.addEventListener('phlame:regulate', this.#handleRegulate);
     this.addEventListener('phlame:rename', this.#handleRename);
+    this.addEventListener('phlame:colonize', this.#handleColonize);
     const logger = this.#logger();
     const zeit = this.#zeit();
 
@@ -214,6 +227,7 @@ export class AppElement extends HTMLElement {
       this.removeEventListener('phlame:cancel', this.#handleCancel);
       this.removeEventListener('phlame:regulate', this.#handleRegulate);
       this.removeEventListener('phlame:rename', this.#handleRename);
+      this.removeEventListener('phlame:colonize', this.#handleColonize);
     };
     logger.log('AppElement connected!', this.environment);
   }

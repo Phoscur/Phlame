@@ -15,6 +15,8 @@ export type Command = {
   | { type: 'cancel'; payload: { action: string } }
   | { type: 'regulate'; payload: { phelopmentID: PhelopmentIdentifier; speed: number } }
   | { type: 'rename'; payload: { name: string } }
+  /** the id is that of the new planet */
+  | { type: 'colonize'; payload: { id: string } }
 );
 
 /** the rules say no to a command that is well-formed; nothing is logged then */
@@ -78,6 +80,24 @@ export const nameFrom = (typed: string) => typed.replace(/\s+/g, ' ').trim();
 export class NameTooLong extends CommandRefused {
   constructor(name: string) {
     super(`Cannot rename: [${name}] has more than ${LONGEST_NAME} letters`);
+  }
+}
+
+export class NoRoomForColony extends CommandRefused {
+  constructor(planets: number) {
+    super(`Cannot colonize: the empire knows how to hold ${planets} planets and no more`);
+  }
+}
+
+export class IdTaken extends CommandRefused {
+  constructor(id: string) {
+    super(`Cannot colonize: there is a [${id}] already`);
+  }
+}
+
+export class StockTooSmall extends CommandRefused {
+  constructor(planet: string, cost: string) {
+    super(`Planet [${planet}] cannot pay ${cost}`);
   }
 }
 

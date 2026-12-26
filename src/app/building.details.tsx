@@ -33,6 +33,7 @@ const about = {
   'tech-plasma': 'building.about.tech-plasma',
   'tech-hyperspace': 'building.about.tech-hyperspace',
   'tech-network': 'building.about.tech-network',
+  'tech-astrophysics': 'building.about.tech-astrophysics',
 } as const;
 
 interface DetailsProps {

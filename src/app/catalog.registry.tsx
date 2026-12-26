@@ -43,7 +43,7 @@ import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
 import { empireWith, type Levels } from './engine/fixtures/rich-empire';
 import { levelOf } from './engine/next-level';
-import { emptyEmpire } from './engine/universe';
+import { emptyEmpire, universe } from './engine/universe';
 import {
   defaultTechnologies,
   phelopments,
@@ -59,6 +59,7 @@ import {
   ResourceTypes,
   type ResourceIdentifier,
 } from './engine/resources';
+import { ColonyOffer } from './colony';
 import type { EmpireEntity, PhlameEntity } from './engine';
 import styles from './styles.css?raw';
 
@@ -612,6 +613,21 @@ export const catalog: readonly CatalogEntry[] = [
           </ul>
         );
       },
+    })),
+  },
+  {
+    title: 'Colony offer',
+    states: [
+      { name: 'affordable', planet: stocks['as wide as it gets'] },
+      { name: 'stock too small', planet: freshPlanet },
+      { name: 'never affordable', planet: stocks.zero },
+    ].map(({ name, planet }) => ({
+      name,
+      draw: () => (
+        <div class="@container w-screen max-w-full">
+          <ColonyOffer t={t} planet={planet()} cost={universe.settlers!.cost} />
+        </div>
+      ),
     })),
   },
   {

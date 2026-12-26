@@ -1,14 +1,17 @@
 import { BuildingFold, clickedInFold, nameButtonOf } from './building.details';
 import { BuildingCard } from './building.element';
+import { ColonyOffer, type ColonizeDetail } from './colony';
 import { queueToJSX } from './queue.element';
 import { LONGEST_NAME } from '@phlame/engine';
 import { I18n } from './i18n';
 import { CheckIcon, CrossIcon, PencilIcon } from './icons.svg';
-import { PhlameEntity } from './engine';
+import type { EmpireEntity, PhlameEntity } from './engine';
 import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
 interface PlanetOptions {
+  /** of one more planet, while the empire has room for it */
+  colonyCost?: EmpireEntity['colonyCost'];
   /** the building whose card is folded out */
   opened?: PhelopmentIdentifier;
   /** whether the links in the menu lead to this planet: an id may stand only once in the page */
@@ -132,7 +135,7 @@ const isIdle = (planet: PhlameEntity) =>
 export const planetToJSX = (
   t: I18n,
   planet: PhlameEntity,
-  { opened, linked = false, number }: PlanetOptions = {},
+  { opened, linked = false, number, colonyCost }: PlanetOptions = {},
 ) => {
   const research = researchOf(planet);
   return (
@@ -144,6 +147,7 @@ export const planetToJSX = (
       >
         <PlanetHeading t={t} planet={planet} number={number} />
       </div>
+      {colonyCost && <ColonyOffer t={t} planet={planet} cost={colonyCost} />}
       <div class="@container/planet mt-3 @4xl:mt-5">
         <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
           <ph-queue
@@ -284,6 +288,12 @@ export class PlanetElement extends HTMLElement {
         return;
       }
       if (target.closest('[aria-disabled=true]')) return;
+      const founder = target.closest<HTMLElement>('.colony-found');
+      if (founder) {
+        const detail: ColonizeDetail = { planetId: founder.dataset.planet! };
+        founder.dispatchEvent(new CustomEvent('phlame:colonize', { bubbles: true, detail }));
+        return;
+      }
       clickedInFold(target);
       const gradeBtn = target.closest('.phlame-grade-btn') as HTMLElement;
       if (gradeBtn) {

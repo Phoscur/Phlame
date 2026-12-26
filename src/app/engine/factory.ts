@@ -15,6 +15,7 @@ import {
   EmpireJSON,
 } from '@phlame/engine';
 import { ResourceFactory, type ResourceIdentifier } from './resources';
+import { universe } from './universe';
 import { PhelopmentFactory, phormulae, type PhelopmentIdentifier } from './phelopments';
 
 export type EmpireEntity = Empire<ResourceIdentifier, PhelopmentIdentifier>;
@@ -33,7 +34,7 @@ export class EngineFactory {
     // copied, so a loaded snapshot stays a pristine backup while the empire's log grows
     const entities = this.createEntities(json.entities);
     const research = json.research && this.createResearch(json.research, entities);
-    return new Empire(json.id, entities, [...(json.log ?? [])], research);
+    return new Empire(json.id, entities, [...(json.log ?? [])], research, universe.settlers);
   }
 
   /** its orders name the planet that pays, so the planets come first */
