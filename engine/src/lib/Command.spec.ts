@@ -1,6 +1,7 @@
 import { ActionTypes } from './Action';
 import { defaultPhelopments, phormulae, requirements, stock, type Resources } from './examples';
 import {
+  DependenciesUnmet,
   HighestLevelReached,
   NotCancellable,
   NothingToDowngrade,
@@ -200,6 +201,69 @@ describe('commanding an empire', () => {
       expect(JSON.stringify(moved.empire)).toBe(JSON.stringify(save.empire));
       expect(raised.owns(moved)).toBe(true);
       expect(limitedTo(HIGHEST - 1).adopt(save)).toBeUndefined();
+    });
+  });
+
+  describe('with dependencies', () => {
+    const [MINE, POWER, NEEDED] = [2, 4, 3];
+    const { costs, costFactor } = requirements[POWER]!;
+    const dependent = (level: number) =>
+      new Universe<Resources, PhelopmentIdentifier>(
+        phormulae.withRequirements({
+          ...requirements,
+          [POWER]: new PhelopmentRequirement(POWER, costs, costFactor, [{ type: MINE, level }]),
+        }),
+        { stock, phelopments: defaultPhelopments },
+      );
+    const rules = dependent(NEEDED);
+    const start = () => rules.birth(rules.genesis('E', ['P1'], BIRTH));
+    const upgradePower: Command = {
+      type: 'update',
+      payload: { id: 'power', phelopmentID: POWER, grade: 'up' },
+    };
+
+    it('refuses an upgrade until they are met, by the orders that wait at the latest', () => {
+      const empire = start();
+      empire.command('P1', upgrade('first'), BIRTH);
+      expect(empire.entity('P1').unmet(POWER)).toEqual([{ type: MINE, level: NEEDED }]);
+
+      const refusal = refusalOf(() => empire.command('P1', upgradePower, BIRTH));
+      expect(refusal).toBeInstanceOf(DependenciesUnmet);
+      expect(refusal.message).toBe('Cannot upgrade [4]: it needs [2] at level 3');
+      expect(empire.log).toHaveLength(1);
+
+      empire.command('P1', upgrade('second'), BIRTH);
+      expect(empire.command('P1', upgradePower, BIRTH).payload).toMatchObject({ id: 'power' });
+    });
+
+    it('takes a downgrade all the same', () => {
+      const payload = { id: 'down', phelopmentID: POWER, grade: 'down' } as const;
+      expect(start().command('P1', { type: 'update', payload }, BIRTH).payload).toEqual(payload);
+    });
+
+    it('refuses to cancel what a later order depends on', () => {
+      const empire = start();
+      for (const id of ['first', 'second']) empire.command('P1', upgrade(id), BIRTH);
+      expect(empire.entity('P1').isNeeded('second')).toBe(false);
+      empire.command('P1', upgradePower, BIRTH);
+
+      expect(refusalOf(() => empire.command('P1', cancel('second'), BIRTH))).toBeInstanceOf(
+        NotCancellable,
+      );
+      expect(empire.command('P1', cancel('power'), BIRTH).type).toBe(ActionTypes.CANCEL);
+    });
+
+    it('never asks a log for them, so that raising one keeps every save', () => {
+      const genesis = rules.genesis('E', ['P1'], BIRTH);
+      const empire = rules.birth(genesis);
+      for (const id of ['first', 'second']) empire.command('P1', upgrade(id), BIRTH);
+      empire.command('P1', upgradePower, BIRTH);
+      empire.update(BIRTH + 500);
+      const text = JSON.stringify(rules.save(genesis, { timewarp: false }, empire));
+      const save = JSON.parse(text) as ReturnType<typeof rules.save>;
+
+      const moved = dependent(NEEDED + 5).adopt(save)!;
+      expect(JSON.stringify(moved.empire)).toBe(JSON.stringify(save.empire));
     });
   });
 

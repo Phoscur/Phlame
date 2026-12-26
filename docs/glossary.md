@@ -31,7 +31,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **Phormulae** — a universe's formula collection (plural of Phormula): the game rules as data (type registries, tuning constants, requirements, prosumption Phormulae — ADR 0014/0015); its canonical JSON is hashed into the universe **Phingerprint** (ADR 0011). Injected explicitly into every Economy — no global.
 - **Estimate** — what one up- or downgrade costs, how long it builds and how long the stock needs until it is affordable (`Economy.estimate`); a forecast, never stored. "Quote" is kept free for the prices of a later trade.
 - **Phelopment** — the engine name (ADR 0016) for a leveled prosuming capability of a Phlame: pure state (type + level + speed, exactly its JSON, ADR 0015); the Economy computes its costs, build times and Prosumer from the Phormulae. On a planet the player sees it as a _building_, on an empire as _tech/research_, later on a fleet as a _module_ — the real words live in i18n, not the engine.
-- **PhelopmentRequirement** — costs (`base * costFactor^level`), build time, dependencies and the highest level for up/downgrades (ADR 0024).
+- **PhelopmentRequirement** — costs (`base * costFactor^level`), build time and the highest level for up/downgrades (ADR 0024), and dependencies: the levels of other phelopments that a command for an upgrade is refused without. A replay does not ask for them.
 - **Ph naming convention** — Ph replaces an F or V sound: Phlame←flame, Phormulae←formulae, Phelopment←de**v**elopment, Phingerprint←fingerprint, Phanx←thanks (ADR 0016).
 - **tumbles, salties, blubbs** — nonsense resource types used as fixtures in engine unit tests (no game meaning).
 

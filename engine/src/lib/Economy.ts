@@ -10,6 +10,7 @@ import {
   type ResourceIdentifier,
 } from './resources';
 import { Phelopment, type PhelopmentIdentifier, type PhelopmentJSON } from './Phelopment';
+import type { Dependency } from './PhelopmentRequirement';
 import { Phormulae } from './Phormulae';
 import { ProsumerCollection } from './resources/ProsumerCollection';
 import type { StockJSON } from './resources/Stock';
@@ -115,6 +116,14 @@ export class Economy<
   /** the level no upgrade leads beyond, Infinity where the rules know none */
   highestLevel(type: PhelopmentIdentifier): number {
     return this.phormulae.requirements[type]?.highestLevel ?? Infinity;
+  }
+
+  /** what an upgrade needs beside its cost, and the levels do not reach */
+  unmet(
+    type: PhelopmentIdentifier,
+    levelOf: (type: PhelopmentIdentifier) => number,
+  ): Dependency<PhelopmentIdentifier>[] {
+    return this.phormulae.requirements[type]?.unmet(levelOf) ?? [];
   }
 
   /**
