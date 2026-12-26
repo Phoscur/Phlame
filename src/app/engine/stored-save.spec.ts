@@ -22,6 +22,8 @@ for (const { phelopments } of moved.empire.entities) {
   const newborn = universe.planet('newborn').toJSON().phelopments;
   phelopments.push(...newborn.filter(({ type }) => !known.includes(type)));
 }
+const { research } = universe.birth(moved.genesis).update(moved.empire.entities[0].tick).toJSON();
+moved.empire.research = research;
 const movedText = JSON.stringify(moved);
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 

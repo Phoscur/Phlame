@@ -14,6 +14,7 @@ import {
   type TimeUnit,
 } from '@phlame/engine';
 // deliberately NOT the app barrel (it exports DOM custom elements) - config modules only
+import { homeOf, researchOf } from '../../src/app/engine/next-level';
 import type { PhelopmentIdentifier } from '../../src/app/engine/phelopments';
 import type { ResourceIdentifier } from '../../src/app/engine/resources';
 import { universe } from '../../src/app/engine/universe';
@@ -32,6 +33,18 @@ export interface PhelopmentRow {
 }
 
 const SAVE_FOLDER = join('data', 'console');
+
+function queued(home: PhlameEntity, runs: string): string[] {
+  const orders = home.upcoming.map((a) => {
+    const { id, phelopmentID, grade } = a.consequence.payload;
+    // consequence.at is the orderedAt tick; progress is an echo (ADR 0018)
+    const start = home.startOf(String(id));
+    const status = start === undefined ? 'waiting' : `${runs} since ${start}`;
+    return `[${String(id)}] ${String(phelopmentID)} ${String(grade)} ordered@${a.consequence.at} (${status})`;
+  });
+  if (orders.length === 0) return [];
+  return [`  queued (${orders.length}/${home.queueSlots}): ${orders.join(', ')}`];
+}
 
 /**
  * Sandbox - the MCP-agnostic core shared by the console REPL and the MCP server
@@ -147,12 +160,12 @@ export class Sandbox {
         seq: this.empire.seq,
         tick: queueAt,
         type: ActionTypes.UPDATE,
-        concerns: [planet.id],
+        concerns: [...new Set([homeOf(planet, type as PhelopmentIdentifier).id, planet.id])],
         payload,
       });
     } else {
       // commands enter through the empire's trusted log (ADR 0012)
-      this.empire.enqueue(ActionTypes.UPDATE, payload, [planet], queueAt);
+      this.empire.command(planet.id, { type: ActionTypes.UPDATE, payload, at: queueAt }, queueAt);
     }
 
     return { id, at, duration, wait, cost: cost.prettyAmount };
@@ -174,7 +187,8 @@ export class Sandbox {
    */
   cancel(actionId: string, planetID?: string): boolean {
     const planet = this.planet(planetID);
-    if (!planet.upcoming.some((a) => a.consequence.payload['id'] === actionId)) {
+    const open = [...planet.upcoming, ...(researchOf(planet)?.upcoming ?? [])];
+    if (!open.some((a) => a.consequence.payload['id'] === actionId)) {
       return false;
     }
     this.empire.cancel(actionId, planet, this.currentTick);
@@ -183,8 +197,9 @@ export class Sandbox {
 
   list(planetID?: string): PhelopmentRow[] {
     const planet = this.planet(planetID);
-    return planet.phelopments.map(({ type, level, speed }) => {
-      const upgrade = planet.estimate(type, 'up');
+    const all = [...planet.phelopments, ...(researchOf(planet)?.phelopments ?? [])];
+    return all.map(({ type, level, speed }) => {
+      const upgrade = homeOf(planet, type).estimate(type, 'up');
       return {
         type,
         level,
@@ -200,19 +215,23 @@ export class Sandbox {
     type: string,
     direction: Grade,
   ): Estimate<ResourceIdentifier> {
-    const estimate = planet.estimate(type, direction);
-    if (!estimate && planet.phelopments.some((p) => p.type === type)) {
+    const home = homeOf(planet, type as PhelopmentIdentifier);
+    const estimate = home.estimate(type, direction);
+    if (!estimate && home.levelOf(type) !== undefined) {
       throw new Error(`${type} is at its highest level, ${planet.highestLevel(type)}`);
     }
     if (!estimate) {
       const have = planet.phelopments.map((p) => p.type).join(', ');
       throw new Error(`Unknown phelopment: ${type} (have: ${have})`);
     }
-    return estimate;
+    if (home === planet) return estimate;
+    const { startAt } = home.forecast(type, direction, planet)!;
+    return { cost: estimate.cost, duration: estimate.duration, wait: startAt - planet.lastTick };
   }
 
   upcoming(planetID?: string): Action<ActionType>[] {
-    return this.planet(planetID).upcoming;
+    const planet = this.planet(planetID);
+    return [...planet.upcoming, ...(researchOf(planet)?.upcoming ?? [])];
   }
 
   /** Render the sandbox's state as plain text (console + MCP text content) */
@@ -232,20 +251,12 @@ export class Sandbox {
       lines.push(
         `  phelopments: ${phelopments.map((p) => `${p.type} L${p.level}${p.speed < 100 ? ` @${p.speed}%` : ''}`).join(', ')}`,
       );
-      const queued = planet.upcoming;
-      if (queued.length) {
-        lines.push(
-          `  queued (${queued.length}/${planet.queueSlots}): ${queued
-            .map((a) => {
-              const actionId = String(a.consequence.payload.id);
-              // consequence.at is the orderedAt tick; build progress is an echo (ADR 0018)
-              const start = planet.startOf(actionId);
-              const status = start === undefined ? 'waiting' : `building since ${start}`;
-              return `[${actionId}] ${String(a.consequence.payload.phelopmentID)} ${String(a.consequence.payload.grade)} ordered@${a.consequence.at} (${status})`;
-            })
-            .join(', ')}`,
-        );
-      }
+      lines.push(...queued(planet, 'building'));
+    }
+    const { research } = this.empire;
+    if (research) {
+      const levels = research.phelopments.map(({ type, level }) => `${type} L${level}`);
+      lines.push(``, `Technologies: ${levels.join(', ')}`, ...queued(research, 'researching'));
     }
     return lines.join('\n');
   }

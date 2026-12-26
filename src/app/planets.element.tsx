@@ -24,7 +24,7 @@ export const planetsToJSX = (t: I18n, columns: Child[]) => (
   </ph-planets>
 );
 
-const linkTargets = ['planet', 'buildings'];
+const linkTargets = ['planet', 'buildings', 'technologies'];
 
 /** knows which planet is in view: the row marks it, and the links in the menu lead to it */
 export class PlanetsElement extends HTMLElement {
@@ -102,7 +102,8 @@ export class PlanetsElement extends HTMLElement {
     }
     for (const target of linkTargets) {
       this.querySelector(`#${target}`)?.removeAttribute('id');
-      column.querySelector(`[data-link-target=${target}]`)!.id = target;
+      const there = column.querySelector(`[data-link-target=${target}]`);
+      if (there) there.id = target;
     }
   }
 

@@ -342,8 +342,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 ## Milestone 2 — Gameplay depth
 
 - [x] The laboratory, up to level 12. It costs metal, crystal and liquid and yields nothing itself.
-- [ ] Tech/research: the commands ask for `PhelopmentRequirement.dependencies` now. Open:
-      tech-as-phelopment vs own entity (open question 5).
+- [x] Research: the empire is a Phlame whose phelopments are the technologies
+      ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
+      the first. It has no effect of its own.
+- [ ] More technologies, and the fusion plant, which needs the energy technology.
 - [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs
       resources that are then missing elsewhere.
 - [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets

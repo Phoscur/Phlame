@@ -3,6 +3,7 @@ import { BuildingCard } from './building.element';
 import { queueToJSX } from './queue.element';
 import { I18n } from './i18n';
 import { PhlameEntity } from './engine';
+import { researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
 interface PlanetOptions {
@@ -14,55 +15,86 @@ interface PlanetOptions {
   number?: number;
 }
 
+interface CardsProps {
+  t: I18n;
+  planet: PhlameEntity;
+  opened?: PhelopmentIdentifier;
+  /** whose phelopments these are: the planet itself, or the technologies of its empire */
+  home: PhlameEntity;
+  list: 'buildingList' | 'technologyList';
+}
+
+const Cards = ({ t, planet, opened, home, list }: CardsProps) => (
+  <ul class={`${list} cards mt-3 grid items-start gap-3 @min-[45rem]:grid-cols-2`}>
+    {home.phelopments.map(({ type, level }) => (
+      <BuildingCard
+        t={t}
+        planet={planet}
+        type={type}
+        level={level}
+        fold={type === opened && <BuildingFold t={t} planet={planet} type={type} />}
+      />
+    ))}
+  </ul>
+);
+
+const heading = 'border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl';
+
+/** in a narrow place the queues take room only once something is ordered */
+const isIdle = (planet: PhlameEntity) =>
+  planet.upcoming.length === 0 && !researchOf(planet)?.upcoming.length;
+
 export const planetToJSX = (
   t: I18n,
   planet: PhlameEntity,
   { opened, linked = false, number }: PlanetOptions = {},
-) => (
-  <>
-    <div
-      id={linked ? 'planet' : undefined}
-      data-link-target="planet"
-      class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
-    >
-      <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture @4xl:text-6xl">
-        {number === undefined ? t('nav.planet') : t('nav.planet.number', number)}
-      </h2>
-    </div>
-    <div class="@container/planet mt-3 @4xl:mt-5">
-      <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
-        <ph-queue
-          class={`${planet.upcoming.length > 0 ? 'block' : 'hidden @4xl:block'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
-        >
-          {queueToJSX(t, planet)}
-        </ph-queue>
-        <section
-          id={linked ? 'buildings' : undefined}
-          data-link-target="buildings"
-          class="@container min-w-0 @4xl:col-start-1 @4xl:row-start-1"
-        >
-          <h2
-            tabindex={-1}
-            class="border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl"
-          >
-            {t('nav.buildings')}
-          </h2>
-          <ul class="buildingList mt-3 grid items-start gap-3 @min-[45rem]:grid-cols-2">
-            {planet.phelopments.map(({ type, level }) => (
-              <BuildingCard
-                t={t}
-                planet={planet}
-                type={type}
-                level={level}
-                fold={type === opened && <BuildingFold t={t} planet={planet} type={type} />}
-              />
-            ))}
-          </ul>
-        </section>
+) => {
+  const research = researchOf(planet);
+  return (
+    <>
+      <div
+        id={linked ? 'planet' : undefined}
+        data-link-target="planet"
+        class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
+      >
+        <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture @4xl:text-6xl">
+          {number === undefined ? t('nav.planet') : t('nav.planet.number', number)}
+        </h2>
       </div>
-    </div>
-  </>
-);
+      <div class="@container/planet mt-3 @4xl:mt-5">
+        <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
+          <ph-queue
+            class={`${isIdle(planet) ? 'hidden @4xl:block' : 'block'} min-w-0 @4xl:col-start-2 @4xl:row-start-1`}
+          >
+            {queueToJSX(t, planet)}
+          </ph-queue>
+          <div class="@container min-w-0 space-y-6 @4xl:col-start-1 @4xl:row-start-1">
+            <section id={linked ? 'buildings' : undefined} data-link-target="buildings">
+              <h2 tabindex={-1} class={heading}>
+                {t('nav.buildings')}
+              </h2>
+              <Cards t={t} planet={planet} opened={opened} home={planet} list="buildingList" />
+            </section>
+            {research && (
+              <section id={linked ? 'technologies' : undefined} data-link-target="technologies">
+                <h2 tabindex={-1} class={heading}>
+                  {t('nav.technologies')}
+                </h2>
+                <Cards
+                  t={t}
+                  planet={planet}
+                  opened={opened}
+                  home={research}
+                  list="technologyList"
+                />
+              </section>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
 
 /** the card that is folded out, null while none is */
 export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | null;
@@ -90,7 +122,7 @@ export class PlanetElement extends HTMLElement {
   };
 
   #foldOnEscape = ({ key, target }: KeyboardEvent) => {
-    const card = (target as Element).closest('.buildingList > li');
+    const card = (target as Element).closest('.cards > li');
     if (key !== 'Escape' || !card?.querySelector('.building-fold')) return;
     nameButtonOf(card).focus();
     this.#tellDetails();
@@ -103,7 +135,7 @@ export class PlanetElement extends HTMLElement {
   }
 
   connectedCallback() {
-    for (const card of this.querySelectorAll('.buildingList > li')) this.#seen.observe(card);
+    for (const card of this.querySelectorAll('.cards > li')) this.#seen.observe(card);
     this.addEventListener('focusin', this.#showWhole);
     this.addEventListener('keydown', this.#foldOnEscape);
     this.addEventListener('click', (e: Event) => {

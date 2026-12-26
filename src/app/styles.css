@@ -753,11 +753,110 @@
 :is(.phb, .queue-slot)[data-type='lab'] {
   --tone: var(--color-research);
 }
+/* A technology is a round emblem on a chart, where a building is a place. */
+.emblem,
+.queue-slot[data-type^='tech-'] {
+  --tone: var(--color-research);
+}
+:is(.emblem, .queue-slot)[data-type='tech-energy'] {
+  --tone: var(--color-energy);
+}
+.emblem {
+  --rim: color-mix(in oklab, var(--color-research) 60%, var(--color-panel));
+  display: block;
+}
+.emblem :is(path, circle, ellipse) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.emblem .plate {
+  fill: color-mix(in oklab, var(--color-research) 14%, var(--color-panel));
+  stroke: var(--rim);
+  stroke-width: 1.4;
+}
+.emblem .well {
+  fill: light-dark(var(--color-panel), var(--color-ground));
+  stroke: var(--rim);
+  stroke-width: 1.2;
+}
+.emblem .notch {
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+.emblem .lit {
+  stroke: var(--color-research);
+}
+.emblem .unlit {
+  stroke: var(--color-rule);
+  opacity: 0.7;
+}
+.emblem .next {
+  stroke: var(--color-accent);
+}
+.emblem .orbit {
+  stroke: color-mix(in oklab, var(--tone) 70%, var(--color-edge));
+  stroke-width: 1.6;
+}
+.emblem .bead {
+  fill: var(--color-accent);
+}
+.emblem .shape {
+  fill: color-mix(in oklab, var(--tone) 42%, var(--color-panel));
+  stroke: var(--tone);
+  stroke-width: 2;
+}
+.emblem .edge {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+.technology-scene,
+.queue-slot[data-type^='tech-'] {
+  background: var(--color-queue);
+}
+.technology-scene .chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-edge);
+  opacity: 0.3;
+}
+.technology-scene .emblem {
+  position: absolute;
+  top: 0.375rem;
+  left: calc(50% - 5.4rem);
+  width: 5.75rem;
+}
+.queue-slot .chart {
+  display: none;
+}
+.queue-slot .emblem {
+  position: absolute;
+  top: 0.1rem;
+  left: 0.2rem;
+  width: 2.3rem;
+}
 /* The queue in a narrow place: a slot shows the same scene as the card, cropped to the building. */
-.queue-strip {
+.queue-row {
+  display: flex;
+  gap: clamp(0.375rem, 2cqw, 0.625rem);
+}
+.queue-strip,
+.research-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
   gap: 0.25rem;
+}
+.queue-strip {
+  flex: 5;
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+}
+.research-strip {
+  flex: 1;
+  align-content: start;
+}
+.research-strip .queue-free {
+  border-color: color-mix(in oklab, var(--color-research) 45%, var(--color-panel));
 }
 .queue-slot {
   --tone: var(--color-edge);

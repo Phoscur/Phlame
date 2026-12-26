@@ -32,6 +32,7 @@ const highestLevels = {
   'mine-liquid': 35,
   'power-solar': 40,
   lab: 12,
+  'tech-energy': 12,
 };
 
 export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
@@ -86,6 +87,16 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     [],
     highestLevels.lab,
   ),
+  'tech-energy': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    'tech-energy',
+    ResourceCollection.fromArray<Resources>([
+      new CrystallineResource(800),
+      new LiquidResource(400),
+    ]),
+    2,
+    [{ type: 'lab', level: 1 }],
+    highestLevels['tech-energy'],
+  ),
 };
 
 export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = {
@@ -108,6 +119,7 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
     [EnergyTypes.Electricity]: Phormula.polynomial(20),
   },
   lab: {},
+  'tech-energy': {},
 };
 
 /**
@@ -127,6 +139,7 @@ export const phelopments = {
   'mine-liquid': (level?: number, speed?: number) => new Phelopment('mine-liquid', level, speed),
   'power-solar': (level?: number, speed?: number) => new Phelopment('power-solar', level, speed),
   lab: (level?: number, speed?: number) => new Phelopment('lab', level, speed),
+  'tech-energy': (level?: number, speed?: number) => new Phelopment('tech-energy', level, speed),
 } as const;
 
 // TODO time to get PhelopmentID type as keyof phelopments
@@ -139,6 +152,14 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments['power-solar'](1),
   phelopments.lab(0),
 ];
+/** what an empire can research, before it has */
+export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] = [
+  phelopments['tech-energy'](0),
+];
+
+export const isTechnology = (type: string) =>
+  defaultTechnologies.some((technology) => technology.type === type);
+
 export const emptyStock = new Stock<ResourceTypes>(zeroResources);
 
 export class PhelopmentFactory {
@@ -157,8 +178,8 @@ export class PhelopmentFactory {
  * grow into: proper string names still missing (numeric ids below), tech dependencies,
  * special phelopments (faster phelopment), and conversion of the formulas to Phormula
  * descriptors (ADR 0015). See PLAN.md M0/M2. Fusion (12) needs mine-liquid L5 + energy-tech
- * L3; nanites (15) need robots (14) L10 + tech 108 L10; techs (109 computer, 113 energy)
- * live on the Empire per "everything is a Phlame" (ADR 0012).
+ * L3; nanites (15) need robots (14) L10 + tech 108 L10; tech 109 (computer)
+ * lives on the Empire per "everything is a Phlame" (ADR 0012/0026).
  *
  * export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
  *   // Metallic mine
@@ -188,9 +209,7 @@ export class PhelopmentFactory {
  *   // tech (above 100) — computer
  *   109: new PhelopmentRequirement(113, ResourceCollection.fromArray<Resources>([
  *     new CrystallineResource(800), new LiquidResource(400)]), 2, [{ type: 31, level: 4 }]),
- *   // energy tech
- *   113: new PhelopmentRequirement(113, ResourceCollection.fromArray<Resources>([
- *     new CrystallineResource(800), new LiquidResource(400)]), 2, [{ type: 31, level: 1 }]),
+ *   // energy tech is live, 113 above
  *   // TODO remaining phelopments, tech and fleet (ids above 200)
  * };
  *

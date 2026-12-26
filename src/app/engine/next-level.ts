@@ -1,6 +1,6 @@
 import { ActionTypes, Economy, type Grade, ResourceCollection, Stock } from '@phlame/engine';
 import type { PhlameEntity } from './factory';
-import { phelopments, phormulae, type PhelopmentIdentifier } from './phelopments';
+import { isTechnology, phelopments, phormulae, type PhelopmentIdentifier } from './phelopments';
 import { EnergyTypes, resources, type ResourceIdentifier } from './resources';
 
 export interface NextLevel {
@@ -16,9 +16,24 @@ export interface NextLevel {
   lacksStock: boolean;
 }
 
-/** the building orders of a planet, the oldest first */
-export const buildingOrders = (planet: PhlameEntity) =>
-  planet.queue
+/** the technologies of the empire a planet belongs to; undefined for one that is on its own */
+export const researchOf = (planet: PhlameEntity) =>
+  planet.crew.find(({ phelopments }) => phelopments.some(({ type }) => isTechnology(type)));
+
+/** where a phelopment stands and its orders wait, seen from the planet that pays for them */
+export const homeOf = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
+  (isTechnology(type) && researchOf(planet)) || planet;
+
+/** what has to stand before this planet can order the next level */
+export const unmetFor = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
+  homeOf(planet, type).unmet(type, isTechnology(type) ? planet : researchOf(planet));
+
+export const levelOf = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
+  homeOf(planet, type).levelOf(type) ?? 0;
+
+/** the orders of a planet, or of the research of an empire, the oldest first */
+export const gradeOrders = (home: PhlameEntity) =>
+  home.queue
     .filter(({ action }) => action.type === ActionTypes.UPDATE)
     .map(({ action, startAt, completeAt }) => {
       const { id, phelopmentID, grade } = action.consequence.payload as {
@@ -47,15 +62,15 @@ export interface PlannedOrder {
   cancellable: boolean;
 }
 
-/** the build queue as the engine expects it to go, the oldest order first */
-export function plannedOrders(planet: PhlameEntity): PlannedOrder[] {
-  const now = planet.lastTick;
-  const levels = new Map<string, number>(planet.phelopments.map((p) => [p.type, p.level]));
+/** a queue as the engine expects it to go, the oldest order first */
+export function plannedOrders(home: PhlameEntity): PlannedOrder[] {
+  const now = home.lastTick;
+  const levels = new Map<string, number>(home.phelopments.map((p) => [p.type, p.level]));
   let turn = now;
-  return buildingOrders(planet).map(({ id, type, grade, startAt, completeAt }) => {
+  return gradeOrders(home).map(({ id, type, grade, startAt, completeAt }) => {
     const level = (levels.get(type) ?? 0) + (grade === 'up' ? 1 : -1);
     levels.set(type, level);
-    const started = planet.startOf(id) !== undefined;
+    const started = home.startOf(id) !== undefined;
     const lacksStock = !started && startAt > turn;
     turn = completeAt;
     return {
@@ -65,7 +80,7 @@ export function plannedOrders(planet: PhlameEntity): PlannedOrder[] {
       level,
       started,
       lacksStock,
-      cancellable: !started && !planet.isNeeded(id),
+      cancellable: !started && !home.isNeeded(id),
       progress: started ? (now - startAt) / (completeAt - startAt) : 0,
       startsIn: started ? 0 : startAt - now,
       left: completeAt - now,
@@ -73,14 +88,9 @@ export function plannedOrders(planet: PhlameEntity): PlannedOrder[] {
   });
 }
 
-/** the level a building has once every order for it is done */
+/** the level a phelopment has once every order for it is done */
 export const orderedLevel = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
-  buildingOrders(planet)
-    .filter((order) => order.type === type)
-    .reduce(
-      (level, { grade }) => level + (grade === 'up' ? 1 : -1),
-      planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0,
-    );
+  homeOf(planet, type).orderedLevel(type) ?? 0;
 
 function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
   const stocked = planet.productionTable
@@ -112,14 +122,18 @@ export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): Nex
     type,
     amount: amount - (stock.getByType(type)?.amount ?? 0),
   }));
+  const home = homeOf(planet, type);
   const now = planet.lastTick;
-  const turn = planet.queue.at(-1)?.completeAt ?? now;
-  const { startAt } = planet.forecast(type, 'up')!;
+  const turn = home.queue.at(-1)?.completeAt ?? now;
+  const { startAt } = home.forecast(type, 'up', planet)!;
+  const paysAlready = planet.crew.some(({ upcoming }) =>
+    upcoming.some(({ concerns }) => concerns.id === planet.id),
+  );
   return {
     level: ordered + 1,
     cost,
     duration,
-    missing: planet.upcoming.length > 0 ? [] : missing,
+    missing: paysAlready ? [] : missing,
     startsIn: startAt - now,
     lacksStock: startAt > turn || startAt === Infinity,
   };
@@ -153,7 +167,7 @@ export function scaling(
   type: PhelopmentIdentifier,
   ahead: number,
 ): LevelRow[] {
-  const built = planet.phelopments.find((phelopment) => phelopment.type === type)?.level ?? 0;
+  const built = levelOf(planet, type);
   const ordered = orderedLevel(planet, type);
   const next = Array.from({ length: ahead }, (_, i) => ordered + 1 + i).flatMap((level) => {
     const upgrade = upgradeFrom(planet, type, level - 1);

@@ -1,6 +1,11 @@
 import { type ID, ResourceCollection, Stock, Universe } from '@phlame/engine';
 import type { EmpireEntity } from './factory';
-import { defaultPhelopments, phormulae, type PhelopmentIdentifier } from './phelopments';
+import {
+  defaultPhelopments,
+  defaultTechnologies,
+  phormulae,
+  type PhelopmentIdentifier,
+} from './phelopments';
 import {
   CrystallineResource,
   LiquidResource,
@@ -20,6 +25,7 @@ export const startingStock = new Stock<ResourceIdentifier>(
 export const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
   stock: startingStock,
   phelopments: defaultPhelopments,
+  technologies: defaultTechnologies,
 });
 
 /** a stand-in to show while there is no save */

@@ -63,6 +63,12 @@ export const LevelUpIcon = ({ className }: Icon) => (
   </svg>
 );
 
+export const LockIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M4.5 9h11v8h-11zM7 9V6.5a3 3 0 0 1 6 0V9M10 12v2" />
+  </svg>
+);
+
 export const LevelDownIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
     <path d="M10 4v12M5 11l5 5l5-5" />
