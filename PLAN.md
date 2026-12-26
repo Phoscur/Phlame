@@ -413,6 +413,14 @@ landed.
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [x] Colours by role, each with a night and a day value, and the player's choice
       between them ([design guide](docs/design-guide.md)).
+- [ ] Idea: **a save that cannot move along offers a fork.** Rules that change more than they add
+      refuse the saves they have touched ([ADR 0023](docs/decisions/0023-saves-move-along-when-rules-add.md)).
+      The player then meets a dialog with two ways on: start anew here, or fork the game on GitHub
+      and stay on the old version, for a while or for good. A fork already gets its own site
+      ([README](README.md)), and the save goes there as a file. This is where a player enters the
+      open source game: the fork is theirs, rules included. Needs a tag for each set of rules, so that
+      the fork starts at the version that still reads the save. Open: how few steps GitHub lets the
+      way have, and what the dialog says to someone without an account.
 - [ ] Polish: i18n completeness, e2e core flows.
 
 ## Matches — two players before multiplayer
@@ -653,6 +661,11 @@ Collected here, then drawn together in one round, before anything is built.
 - **What happens when the player presses a button?** The central question of the round. Effects
   belong to it: what answers the press at once, what shows that the building has begun, and what
   shows that it is done. No effects are built before the round.
+- **Night and day become two worlds.** The player keeps choosing between dark and light, and the two
+  grow apart into scenarios of their own: day is solarpunk, night is cyberpunk. Scenes, emblems,
+  ornaments and words can all follow. Open: whether a scenario stays a matter of the page, which can
+  change at any time, or also has its own buildings and rules. In that case it belongs to the
+  universe and is chosen at the start.
 - **Scenes to look around in.** The moon hangs in nearly the same place on every card, so the four
   scenes look like one stage. They could be views of one landscape: the player looks around, or walks
   on, from card to card. The moon then has one place in the sky, and horizon, light and perspective
