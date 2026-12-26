@@ -1,17 +1,34 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-/** one component after the other, so that the length of the whole catalog does not matter */
-export async function eachComponent(
-  page: Page,
-  look: (entry: Locator, title: string) => Promise<unknown>,
-) {
-  const picker = page.getByRole('combobox', { name: 'Component' });
-  const titles = (await picker.locator('option').allTextContents()).slice(1);
-  expect(titles.length).toBeGreaterThan(0);
-  for (const title of titles) {
-    await picker.selectOption({ label: title });
-    const entry = page.locator('.catalog-entry').filter({ visible: true });
-    await expect(entry.getByRole('heading', { name: title, exact: true, level: 2 })).toBeVisible();
-    await look(entry, title);
-  }
+/** as the catalog lists them; `the catalog shows every registry entry` holds the two together */
+export const components = [
+  'Game page',
+  'Several planets',
+  'Planet panel',
+  'Queue of orders',
+  'Stock',
+  'Building pictures',
+  'Technology emblems',
+  'Unfolded building card',
+  'Icons',
+  'Colour tokens',
+  'Modal',
+  'Side menu',
+  'Language and appearance',
+  'Session entries',
+  'Clock',
+  'Percent',
+  'Tick',
+  'Light of the tick',
+  'Tick slider',
+] as const;
+
+export const componentPicker = (page: Page) => page.getByRole('combobox', { name: 'Component' });
+
+/** shows one component alone */
+export async function showComponent(page: Page, title: (typeof components)[number]) {
+  await componentPicker(page).selectOption({ label: title });
+  const entry = page.locator('.catalog-entry').filter({ visible: true });
+  await expect(entry.getByRole('heading', { name: title, exact: true, level: 2 })).toBeVisible();
+  return entry;
 }
