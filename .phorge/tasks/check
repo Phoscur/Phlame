@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Lint, types and the unit tests of the game and its engine, on Node 24 without
+# Docker. Every step runs, and the last lines say each one's exit code.
+set -uo pipefail
+export NO_COLOR=1 CI=true
+# npm keeps its downloads where the host names a directory that outlives the run.
+if [ -n "${PHRUSTER_CACHE:-}" ]; then export npm_config_cache="$PHRUSTER_CACHE/npm"; fi
+
+steps=() failed=0
+step() {
+  local name="$1" start=$SECONDS code
+  shift
+  echo "==> $name"
+  "$@" 2>&1
+  code=$?
+  steps+=("$name=$code $((SECONDS - start))s")
+  [ "$code" -eq 0 ] || failed=1
+  return "$code"
+}
+engine() { (cd engine && npx vitest run); }
+
+step install npm ci --ignore-scripts --prefer-offline --no-audit --no-fund || exit 1
+step lint npm run lint
+step tsc npm run tsc
+step game npx vp test run
+step engine engine
+
+echo "==> check on node $(node --version): exit code and seconds"
+printf '%s\n' "${steps[@]}"
+exit "$failed"
