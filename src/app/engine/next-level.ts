@@ -105,8 +105,21 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
   );
 }
 
+/** with one phelopment at a level, and the others as they stand once every order is done */
+const economyWith = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
+  economyOf(
+    planet,
+    homeOf(planet, type).phelopments.map((other) =>
+      phelopments[other.type](other.type === type ? level : orderedLevel(planet, other.type)),
+    ),
+  );
+
 const upgradeFrom = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
-  economyOf(planet, [phelopments[type](level)]).estimate(type, 'up');
+  economyWith(planet, type, level).estimate(type, 'up');
+
+/** how many times as fast the planet builds with it at a level; undefined when it changes nothing */
+export const speedOf = (type: PhelopmentIdentifier, level: number) =>
+  phormulae.buildSpeed[type]?.at(level);
 
 /**
  * What the next free level of a building takes, counted from the orders that already wait.
@@ -141,9 +154,10 @@ export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): Nex
 
 /** what one level down takes, counted from the orders that already wait */
 export function downgrade(planet: PhlameEntity, type: PhelopmentIdentifier) {
-  const { cost, duration } = economyOf(planet, [
-    phelopments[type](orderedLevel(planet, type)),
-  ]).estimate(type, 'down')!;
+  const { cost, duration } = economyWith(planet, type, orderedLevel(planet, type)).estimate(
+    type,
+    'down',
+  )!;
   return { cost, duration };
 }
 

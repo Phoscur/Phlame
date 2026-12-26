@@ -61,7 +61,7 @@ describe('Phingerprint', () => {
     });
     it('is stable for the base rules (golden value guards against algorithm drift)', () => {
       // changed 2026-07: queueSlots joined the rules - new rules, new universe (ADR 0011)
-      expect(new Phormulae().phingerprint).toBe('887c794e');
+      expect(new Phormulae().phingerprint).toBe('b3e71c4f');
     });
   });
 });

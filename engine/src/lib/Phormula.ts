@@ -1,7 +1,9 @@
 export type PhormulaJSON =
   | { kind: 'zero' }
   | { kind: 'constant'; value: number }
-  | { kind: 'polynomial'; coefficient: number; exponent: number };
+  | { kind: 'polynomial'; coefficient: number; exponent: number }
+  | { kind: 'linear'; start: number; step: number }
+  | { kind: 'power'; base: number };
 
 export type PhormulaKind = PhormulaJSON['kind'];
 
@@ -39,6 +41,16 @@ export class Phormula {
     return new Phormula('polynomial', coefficient, exponent);
   }
 
+  /** `start` at level 0 and `step` more with each level, kept as exponent and coefficient */
+  static linear(start: number, step: number): Phormula {
+    return new Phormula('linear', step, start);
+  }
+
+  /** 1 at level 0 and `base` times as much with each level, kept as coefficient */
+  static power(base: number): Phormula {
+    return new Phormula('power', base);
+  }
+
   static fromJSON(json: PhormulaJSON): Phormula {
     switch (json.kind) {
       case 'zero':
@@ -47,6 +59,10 @@ export class Phormula {
         return Phormula.constant(json.value);
       case 'polynomial':
         return Phormula.polynomial(json.coefficient, json.exponent);
+      case 'linear':
+        return Phormula.linear(json.start, json.step);
+      case 'power':
+        return Phormula.power(json.base);
     }
   }
 
@@ -62,6 +78,10 @@ export class Phormula {
         return this.coefficient;
       case 'polynomial':
         return this.coefficient * level * level ** this.exponent;
+      case 'linear':
+        return this.exponent + this.coefficient * level;
+      case 'power':
+        return this.coefficient ** level;
     }
   }
 
@@ -73,6 +93,10 @@ export class Phormula {
         return `Phormula[${this.coefficient}]`;
       case 'polynomial':
         return `Phormula[${this.coefficient}*lvl^(1+${this.exponent})]`;
+      case 'linear':
+        return `Phormula[${this.exponent}+${this.coefficient}*lvl]`;
+      case 'power':
+        return `Phormula[${this.coefficient}^lvl]`;
     }
   }
 
@@ -86,6 +110,10 @@ export class Phormula {
         const { kind, coefficient, exponent } = this;
         return { kind, coefficient, exponent };
       }
+      case 'linear':
+        return { kind: this.kind, start: this.exponent, step: this.coefficient };
+      case 'power':
+        return { kind: this.kind, base: this.coefficient };
     }
   }
 }

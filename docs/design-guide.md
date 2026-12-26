@@ -51,6 +51,7 @@ shows them all.
 | `liquid`           | liquid                                                     |
 | `energy`           | energy                                                     |
 | `research`         | the laboratory, the technologies and the place of research |
+| `industry`         | the factories, which make buildings go up faster           |
 | `on-picture`       | text on the picture of the planet, which is always dark    |
 | `on-picture-muted` | secondary text on that picture                             |
 
@@ -68,6 +69,7 @@ table and computes each pair by night and by day. A pair that is not here is not
 | `accent`, `short`                             | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `metallic`, `crystalline`, `liquid`, `energy` | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `research`                                    | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
+| `industry`                                    | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `ink`, `short`                                | `halo`                                      | 4.5:1    |
 | `metallic`, `crystalline`, `liquid`           | `halo`                                      | 3:1      |
 | `on-action`                                   | `action`                                    | 4.5:1    |

@@ -69,17 +69,10 @@ const add = (a: Amounts, b: Amounts, times = 1): Amounts => [
 
 /** today's rules with builds that take a fraction of the time; the floor falls with them */
 export const buildingFaster = (times: number) =>
-  new Phormulae(
-    phormulae.resourceTypes,
-    phormulae.energyTypes,
-    phormulae.buildTimeDivisor * times,
-    phormulae.downgradeCostDivisor,
-    phormulae.rebalancingExponent,
-    Math.max(1, Math.floor(phormulae.minBuildTime / times)),
-    phormulae.queueSlots,
-    phormulae.requirements,
-    phormulae.prosumptions,
-  );
+  phormulae.with({
+    buildTimeDivisor: phormulae.buildTimeDivisor * times,
+    minBuildTime: Math.max(1, Math.floor(phormulae.minBuildTime / times)),
+  });
 
 /** what an officer is good at: the yield of one building, or the speed of all builds */
 export const officers = {

@@ -62,7 +62,8 @@ Game layer (`src/lib/`):
   the engine name for what a player sees as a building/tech/module); costs, build times
   and prosumption are computed by the Economy from the Phormulae
   (**PhelopmentRequirement**: `costs * costFactor^level` plus dependency list;
-  build time = cost sum / `buildTimeDivisor`).
+  build time = cost sum / `buildTimeDivisor` / what `buildSpeed` gives for the factories that stand,
+  ADR 0027).
 - **Economy** — Stock + Phelopments + its Phormulae, which it interprets
   (`prosumes(phelopment)`, `estimate(type, grade)`: cost, duration and wait); `tick(cycles)` loops: advance
   while rates stay valid, then apply `recalculationStrategy` (halt phelopments whose
