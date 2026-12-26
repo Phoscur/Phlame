@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { test as base, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { test as base, expect, type Page, type TestInfo } from '@playwright/test';
 /* The static build (`npm run build:static`) under a sub-path, from a plain file server:
  * playwright.config.ts builds and serves it. */
 import { staticGame as game } from '../playwright.config';
-import { eachComponent } from './catalog';
+import { components, showComponent } from './catalog';
 import { openMenu, speak } from './menu';
 
 const buildFolder = 'dist/static';
@@ -48,10 +48,6 @@ async function metal(page: Page) {
 async function picture(page: Page, testInfo: TestInfo, name: string) {
   const body = await page.screenshot({ fullPage: true });
   await testInfo.attach(name, { body, contentType: 'image/png' });
-}
-
-async function pictureOf(part: Locator, testInfo: TestInfo, name: string) {
-  await testInfo.attach(name, { body: await part.screenshot(), contentType: 'image/png' });
 }
 
 async function logout(page: Page) {
@@ -123,14 +119,12 @@ test('a player gets no time slider, the catalog shows it', async ({ page }) => {
   await expect(page.locator('ph-tick-slider').getByRole('slider')).toBeVisible();
 });
 
-test('the catalog ships beside the game', async ({ page }, testInfo) => {
+test('the catalog ships beside the game', async ({ page }) => {
   await page.goto(`${game}catalog.html`);
   await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Planet panel', exact: true })).toBeVisible();
   await expect(page.locator('app-modal[open] .modal')).toBeVisible();
-  await eachComponent(page, (entry, title) =>
-    pictureOf(entry, testInfo, `the catalog from static files, ${title}`),
-  );
+  for (const title of components) await showComponent(page, title);
 });
 
 test('a cancelled build stays cancelled after a reload', async ({ page }) => {
