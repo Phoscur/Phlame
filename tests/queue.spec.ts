@@ -349,7 +349,7 @@ test('a research waits for its laboratory, then takes the place beside the build
   page,
 }) => {
   await arrive(page, 320);
-  const next = page.locator('.technologyList .phlame-grade-btn');
+  const next = page.locator('.technologyList .phlame-grade-btn[data-type=tech-energy]');
   await expect(next).toHaveAccessibleName('locked: Research Energy Technology, level 1');
   await page.locator('.buildingList .phlame-grade-btn[data-type=lab]').click();
   await expect(slots(page)).toHaveCount(1);
@@ -371,7 +371,7 @@ test('a research waits for its laboratory, then takes the place beside the build
   await expect(slots(page)).toHaveCount(1);
   await next.click();
   await page.clock.fastForward(60 * tick);
-  await expect(page.locator('.technologyList .building-level')).toHaveText('Level 1');
+  await expect(page.locator('.technologyList .building-level').first()).toHaveText('Level 1');
 });
 
 test('on a wide screen the research stands below the build queue', async ({ page }) => {

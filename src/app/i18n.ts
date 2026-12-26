@@ -39,7 +39,9 @@ const buildings = {
   'building.power-fusion': 'Fusion Plant',
   'building.lab': 'Laboratory',
   'building.robotics': 'Robotics Factory',
+  'building.nanites': 'Nanite Factory',
   'building.tech-energy': 'Energy Technology',
+  'building.tech-computer': 'Computer Technology',
 } as const;
 
 export type BuildingEntry = keyof typeof buildings;
@@ -60,6 +62,10 @@ const basic = {
       'Examines what fell from the sky. Every technology needs one, the later ones a higher level.',
     'building.about.robotics':
       'Makes robots that build. The more there are, the faster every building of this planet goes up.',
+    'building.about.nanites':
+      'Makes machines too small to see. Every level halves the time that all building takes here.',
+    'building.about.tech-computer':
+      'Steers more at once than anyone could by hand. Machines too small to see need it.',
     'building.speed': 'Building',
     'building.about.tech-energy':
       'How energy is made, stored and moved. A stronger kind of plant will build on it.',
@@ -159,6 +165,10 @@ const basic = {
       'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, die späteren eine höhere Stufe.',
     'building.about.robotics':
       'Stellt Roboter her, die bauen. Je mehr es sind, desto schneller wächst jedes Gebäude hier.',
+    'building.about.nanites':
+      'Stellt Maschinen her, die niemand sieht. Jede Stufe halbiert die Zeit, die das Bauen hier dauert.',
+    'building.about.tech-computer':
+      'Steuert mehr zugleich, als es von Hand ginge. Maschinen, die niemand sieht, brauchen das.',
     'building.speed': 'Bautempo',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
@@ -238,7 +248,9 @@ const basic = {
     'building.power-fusion': 'Fusionskraftwerk',
     'building.lab': 'Labor',
     'building.robotics': 'Roboterfabrik',
+    'building.nanites': 'Nanitenfabrik',
     'building.tech-energy': 'Energietechnik',
+    'building.tech-computer': 'Computertechnik',
     'building.queue': 'Bauliste',
     'building.queue.builds': 'Im Bau',
     'building.queue.downgrades': 'Im Rückbau',

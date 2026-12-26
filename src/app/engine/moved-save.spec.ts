@@ -83,6 +83,7 @@ describe('a save from before a building was added', () => {
       'power-solar': 1,
       lab: 0,
       robotics: 0,
+      nanites: 0,
     });
   });
 

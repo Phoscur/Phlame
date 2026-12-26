@@ -100,6 +100,7 @@ const startLevels: Levels = {
   'power-solar': 1,
   lab: 0,
   robotics: 0,
+  nanites: 0,
 };
 const levelZero: Levels = {
   'mine-metallic': 0,
@@ -108,6 +109,7 @@ const levelZero: Levels = {
   'power-solar': 0,
   lab: 0,
   robotics: 0,
+  nanites: 0,
 };
 
 const collected = ([metallic, crystalline, liquid]: Amounts) =>
@@ -180,6 +182,7 @@ const planets = {
       'power-solar': 40,
       lab: 12,
       robotics: 12,
+      nanites: 8,
     }),
   'energy deficit': () =>
     planetFixture('catalog-deficit', [10000, 10000, 10000], {
