@@ -68,8 +68,12 @@ const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: nu
 
 /** what a page without an engine needs to start one: only its first markup carries it */
 const saveOf = (empire: Empire<ResourceIdentifier, PhelopmentIdentifier>) => {
-  const { entities, log } = empire.toJSON();
-  return { entities: JSON.stringify(entities), log: JSON.stringify(log) };
+  const { entities, log, research } = empire.toJSON();
+  return {
+    entities: JSON.stringify(entities),
+    log: JSON.stringify(log),
+    ...(research ? { research: JSON.stringify(research) } : {}),
+  };
 };
 
 export const gameToJSX = (

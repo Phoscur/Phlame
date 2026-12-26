@@ -1,4 +1,4 @@
-import { type TimeUnit, type ResourceIdentifier, type StockJSON } from './resources';
+import type { ResourceCollection, ResourceIdentifier, StockJSON, TimeUnit } from './resources';
 import type { Phelopment, PhelopmentIdentifier, PhelopmentJSON } from './Phelopment';
 import { Action, ActionType, ActionTypes, Entity, EventTypes, ID } from './Action';
 import type { ConsequenceJSON } from './EmpireLog';
@@ -39,12 +39,40 @@ export interface QueueEstimate {
   completeAt: TimeUnit;
 }
 
+/**
+ * Plays the queues of all up to a tick, from one event to the next; to Infinity, it plays as far as
+ * the stocks lead. At a tick, what is done is done first, then each takes from the stocks in turn.
+ */
+function play<ResourceType extends ResourceIdentifier, UnitType extends PhelopmentIdentifier>(
+  crew: readonly Phlame<ResourceType, UnitType>[],
+  tick: TimeUnit,
+) {
+  for (;;) {
+    const now = Math.min(...crew.map(({ lastTick }) => lastTick));
+    if (now >= tick) return;
+    const present = crew.filter(({ lastTick }) => lastTick === now);
+    for (const member of present) member.workQueue();
+    const events = crew.map((member) =>
+      member.lastTick > now ? member.lastTick : member.nextEvent,
+    );
+    const next = Math.min(tick, ...events);
+    if (next === Infinity) return;
+    for (const member of present) member.passUntil(next);
+  }
+}
+
 export class Phlame<
   ResourceType extends ResourceIdentifier,
   UnitType extends PhelopmentIdentifier,
 > implements Entity {
   private readonly echoesById = new Map<string, ConsequenceJSON>();
   private open: Action<ActionType>[];
+
+  /**
+   * All whose orders draw on the same stocks, in the order in which they take from them: time passes
+   * for them together. Only itself until an empire with technologies takes it in.
+   */
+  crew: readonly Phlame<ResourceType, UnitType>[] = [this];
 
   constructor(
     public readonly id: ID,
@@ -110,30 +138,56 @@ export class Phlame<
   }
 
   /**
-   * Estimate start/completion ticks for the open queue by simulating the
-   * Wartefunktion ahead (pure - economy ops return new instances, nothing mutates).
-   * Estimates self-correct as ticks pass, exactly like update() will play them.
+   * When the open commands start and complete if nobody orders anything more. It plays copies of
+   * the crew ahead the way update() will play it, so it knows what the others take from the stock.
    */
   get queue(): QueueEstimate[] {
-    return this.simulate(this.upcoming);
+    return this.foresee(this.open);
   }
 
   /**
    * When a command given now would start and complete, behind all that wait already.
    * Changes nothing and does not ask whether there is a free slot.
+   * @param payer whose stock pays for it, its own when left out
    * @returns undefined when there is no such phelopment, or no level above
    */
-  forecast(type: PhelopmentIdentifier, grade: Grade): QueueEstimate | undefined {
+  forecast(
+    type: PhelopmentIdentifier,
+    grade: Grade,
+    payer: Entity = this,
+  ): QueueEstimate | undefined {
     const action: Action<ActionType> = {
       type: ActionTypes.UPDATE,
-      concerns: this,
+      concerns: payer,
       consequence: {
         at: this.tick,
         type: ActionTypes.UPDATE,
-        payload: { id: undefined, phelopmentID: type, grade },
+        payload: { id: 'forecast', phelopmentID: type, grade },
       },
     };
-    return this.simulate([...this.upcoming, action]).find((e) => e.action === action);
+    return this.foresee([...this.open, action]).find((e) => e.action === action);
+  }
+
+  private foresee(commands: Action<ActionType>[]): QueueEstimate[] {
+    const copies = this.crew.map((member) =>
+      member.rehearsal(member === this ? commands : member.open),
+    );
+    for (const copy of copies) copy.crew = copies;
+    play(copies, Infinity);
+    const copy = copies[this.crew.indexOf(this)];
+    return commands
+      .filter((action) => copy.echoOf(actionID(action), 'completed')?.payload['event'] !== 'voided')
+      .map((action) => ({
+        action,
+        startAt: copy.startOf(actionID(action)) ?? Infinity,
+        completeAt: copy.echoOf(actionID(action), 'completed')?.at ?? Infinity,
+      }));
+  }
+
+  /** a copy that knows of its history only what still counts */
+  private rehearsal(commands: Action<ActionType>[]): Phlame<ResourceType, UnitType> {
+    const started = commands.flatMap((action) => this.echoOf(actionID(action), 'started') ?? []);
+    return new Phlame(this.id, this.economy, [...commands], this.tick, started);
   }
 
   /** the level of a phelopment once every open command is done; undefined when there is none */
@@ -146,9 +200,22 @@ export class Phlame<
       .reduce((level, { grade }) => level + STEP[grade], phelopment.level);
   }
 
-  /** what an upgrade ordered now would need first, once every open command is done */
-  unmet(type: PhelopmentIdentifier): Dependency<PhelopmentIdentifier>[] {
-    return this.economy.unmet(type, (needed) => this.orderedLevel(needed) ?? 0);
+  /**
+   * What an upgrade ordered now would need first, once every open command is done
+   * @param beside where the rest may stand; only what stands already counts there
+   */
+  unmet(
+    type: PhelopmentIdentifier,
+    beside?: Phlame<ResourceType, UnitType>,
+  ): Dependency<PhelopmentIdentifier>[] {
+    return this.economy.unmet(
+      type,
+      (needed) => this.orderedLevel(needed) ?? beside?.levelOf(needed) ?? 0,
+    );
+  }
+
+  levelOf(type: PhelopmentIdentifier): number | undefined {
+    return this.phelopments.find((phelopment) => phelopment.type === type)?.level;
   }
 
   /** the level no upgrade leads beyond, Infinity where the rules know none */
@@ -180,53 +247,6 @@ export class Phlame<
       const missing = this.economy.unmet(type, (needed) => levels.get(needed) ?? Infinity);
       return level <= this.highestLevel(type) && missing.length === 0;
     });
-  }
-
-  private simulate(commands: Action<ActionType>[]): QueueEstimate[] {
-    const estimates: QueueEstimate[] = [];
-    let eco = this.economy;
-    let tick = this.tick;
-    let blocked = false;
-    for (const action of commands) {
-      if (blocked) {
-        // FIFO: nothing behind an unaffordable command can start
-        estimates.push({ action, startAt: Infinity, completeAt: Infinity });
-        continue;
-      }
-      const { type, grade } = gradeOf(action);
-      const estimate = eco.estimate(type, grade);
-      if (!estimate) {
-        // unknown target: update() will void it, the queue moves past it
-        continue;
-      }
-
-      const started = this.echoOf(actionID(action), 'started');
-      let startAt: TimeUnit;
-      if (started) {
-        startAt = started.at; // costs are already fetched in the live economy
-      } else {
-        const { wait } = estimate;
-        if (wait === Infinity) {
-          estimates.push({ action, startAt: Infinity, completeAt: Infinity });
-          blocked = true;
-          continue;
-        }
-        startAt = tick + wait;
-        if (wait > 0) {
-          eco = eco.tick(wait);
-          tick = startAt;
-        }
-        eco = eco.fetch(estimate.cost);
-      }
-      const completeAt = startAt + estimate.duration;
-      estimates.push({ action, startAt, completeAt });
-      if (completeAt > tick) {
-        eco = eco.tick(completeAt - tick);
-        tick = completeAt;
-      }
-      eco = eco.graded(type, grade);
-    }
-    return estimates;
   }
 
   get lastTick(): TimeUnit {
@@ -283,64 +303,68 @@ export class Phlame<
   }
 
   /**
-   * Fast forward the economy to the target tick, working the FIFO build queue
+   * Fast forward to the target tick, together with the crew, working the FIFO queue
    * (Wartefunktion): wait until affordable, fetch the cost, build, apply the grade.
    * State transitions are appended as consequence echoes - the commands themselves
    * are never touched (ADR 0018).
    * @param tick target game cycle to update to
    */
   update(tick: TimeUnit) {
-    while (this.tick < tick) {
-      const [active] = this.upcoming;
-      if (!active) {
-        break;
-      }
-      const { type, grade } = gradeOf(active);
-      const estimate = this.economy.estimate(type, grade);
+    play(this.crew, tick);
+    return this;
+  }
+
+  /** whose stock a command is paid from: a research names the planet that ordered it (ADR 0025) */
+  private payerOf({ concerns }: Action<ActionType>): Phlame<ResourceType, UnitType> {
+    return this.crew.find(({ id }) => id === concerns.id) ?? this;
+  }
+
+  private estimateOf(command: Action<ActionType>) {
+    const { type, grade } = gradeOf(command);
+    return this.economy.estimate(type, grade);
+  }
+
+  /** all that can happen in the queue before time passes on */
+  workQueue() {
+    for (let [head] = this.open; head; [head] = this.open) {
+      if (this.startOf(actionID(head)) !== undefined) return;
+      const estimate = this.estimateOf(head);
       if (!estimate) {
         // unknown target: void the command (echoed, so the queue moves on)
-        this.echo(active, 'voided', this.tick);
+        this.echo(head, 'voided', this.tick);
         continue;
       }
-
-      const started = this.echoOf(actionID(active), 'started');
-      if (started) {
-        const completionTick = started.at + estimate.duration;
-        if (completionTick > tick) {
-          break; // still building past the target
-        }
-        const cycles = completionTick - this.tick;
-        if (cycles > 0) {
-          this.economy = this.economy.tick(cycles);
-          this.tick = completionTick;
-        }
-        this.economy = this.economy.graded(type, grade);
-        this.echo(active, 'completed', completionTick);
-        continue;
-      }
-
-      if (this.economy.resources.stock.isFetchable(estimate.cost)) {
-        this.economy = this.economy.fetch(estimate.cost);
-        this.echo(active, 'started', this.tick);
-        continue;
-      }
-
-      // Wartefunktion: wait for production to afford the cost
-      const waitTicks = estimate.wait;
-      const startTick = this.tick + waitTicks;
-      if (waitTicks === Infinity || startTick > tick) {
-        break; // keeps waiting (upcoming is echo-based, the command cannot expire)
-      }
-      this.economy = this.economy.tick(waitTicks);
-      this.tick = startTick;
-      // affordability is re-checked next iteration (production may be throttled)
+      if (!this.payerOf(head).pay(estimate.cost)) return;
+      this.echo(head, 'started', this.tick);
     }
+  }
 
-    if (tick > this.tick) {
-      this.economy = this.economy.tick(tick - this.tick);
-      this.tick = tick;
-    }
-    return this;
+  private pay(cost: ResourceCollection<ResourceType>): boolean {
+    if (!this.economy.stock.isFetchable(cost)) return false;
+    this.economy = this.economy.fetch(cost);
+    return true;
+  }
+
+  /** the tick at which something can happen in the queue, once it has been worked; Infinity for never */
+  get nextEvent(): TimeUnit {
+    const [head] = this.open;
+    const estimate = head && this.estimateOf(head);
+    if (!estimate) return Infinity;
+    const start = this.startOf(actionID(head));
+    if (start !== undefined) return start + estimate.duration;
+    // checked again there: production may be throttled on the way
+    return this.tick + this.payerOf(head).economy.ticksUntilAffordable(estimate.cost);
+  }
+
+  /** time passes, and what is done by then is done */
+  passUntil(tick: TimeUnit) {
+    this.economy = this.economy.tick(tick - this.tick);
+    this.tick = tick;
+    const [head] = this.open;
+    if (!head || this.startOf(actionID(head)) === undefined || this.nextEvent > tick) return;
+    const { type, grade } = gradeOf(head);
+    this.economy = this.economy.graded(type, grade);
+    this.echo(head, 'completed', tick);
   }
 
   toString(): string {

@@ -18,8 +18,10 @@ export class EmpireElement extends HTMLElement {
       const logStr = this.attributes.getNamedItem('log')?.value ?? '[]';
       const entities = JSON.parse(entitiesStr);
       const log = JSON.parse(logStr);
+      const researchStr = this.getAttribute('research');
+      const research = researchStr ? JSON.parse(researchStr) : undefined;
       logger.trace(`Empire[${id}] initializing...`, entities);
-      engine.setupFromJSON({ id, entities, log });
+      engine.setupFromJSON({ id, entities, log, research });
     } catch (ex) {
       console.error(ex);
     }

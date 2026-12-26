@@ -1,5 +1,6 @@
 import type { ResourceIdentifier, TimeUnit } from './resources';
 import type { PhelopmentIdentifier } from './Phelopment';
+import type { Dependency } from './PhelopmentRequirement';
 import { Phlame, PhlameJSON } from './Phlame';
 import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
@@ -7,6 +8,7 @@ import {
   type Command,
   DependenciesUnmet,
   HighestLevelReached,
+  KnowledgeStays,
   NotCancellable,
   NothingToDowngrade,
   TickObserved,
@@ -19,6 +21,8 @@ export interface EmpireJSON<
   id: ID;
   entities: PhlameJSON<ResourceType, PhelopmentType>[];
   log: LogEntryJSON[];
+  /** the technologies and their queue; left out in a universe without any */
+  research?: PhlameJSON<ResourceType, PhelopmentType>;
 }
 
 /** the tick a snapshot was taken at */
@@ -39,7 +43,16 @@ export class Empire<
     public id: ID,
     public entities: Phlame<ResourceType, PhelopmentType>[],
     public readonly log: LogEntryJSON[] = [],
-  ) {}
+    /**
+     * The empire as a Phlame of its own (ADR 0012/0026): its phelopments are the technologies, and
+     * what they cost is taken from the planet that orders them
+     */
+    public readonly research?: Phlame<ResourceType, PhelopmentType>,
+  ) {
+    if (!research) return;
+    const crew = [...entities, research];
+    for (const member of crew) member.crew = crew;
+  }
 
   toString(): string {
     return `${this.id} [${this.entities.join(', ')}]`;
@@ -50,6 +63,7 @@ export class Empire<
       id: this.id,
       entities: this.entities.map((e) => e.toJSON()),
       log: this.log,
+      ...(this.research ? { research: this.research.toJSON() } : {}),
     };
   }
 
@@ -83,27 +97,56 @@ export class Empire<
     this.refuseImpossible(planet, command);
     return command.type === 'cancel'
       ? this.cancel(command.payload.action, planet, at)
-      : this.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
+      : this.enqueue(
+          ActionTypes.UPDATE,
+          command.payload,
+          this.concernedBy(planet, this.isTechnology(command.payload.phelopmentID)),
+          at,
+        );
+  }
+
+  isTechnology(type: PhelopmentIdentifier): boolean {
+    return this.research?.levelOf(type) !== undefined;
+  }
+
+  /** a research concerns the empire, whose queue it joins, and the planet that pays (ADR 0025) */
+  private concernedBy(planet: Phlame<ResourceType, PhelopmentType>, isResearch: boolean) {
+    return isResearch ? [this.research!, planet] : [planet];
+  }
+
+  private isResearched(actionId: string): boolean {
+    return !!this.research?.upcoming.some((a) => a.consequence.payload['id'] === actionId);
+  }
+
+  /** what the rules ask before a planet may order an upgrade */
+  unmet(planetId: ID, type: PhelopmentIdentifier): Dependency<PhelopmentIdentifier>[] {
+    const planet = this.entity(planetId);
+    return this.isTechnology(type)
+      ? this.research!.unmet(type, planet)
+      : planet.unmet(type, this.research);
   }
 
   /** only for new commands: a log that holds such a command already replays as it was played */
   private refuseImpossible(planet: Phlame<ResourceType, PhelopmentType>, command: Command) {
     if (command.type === 'cancel') {
       const { action } = command.payload;
-      if (planet.isNeeded(action)) {
+      if (planet.isNeeded(action) || this.research?.isNeeded(action)) {
         throw new NotCancellable(action, 'a later order counts on it');
       }
       return;
     }
     const { phelopmentID, grade } = command.payload;
-    if (grade === 'down' && (planet.orderedLevel(phelopmentID) ?? 1) < 1) {
+    const isTechnology = this.isTechnology(phelopmentID);
+    const ordered = (isTechnology ? this.research! : planet).orderedLevel(phelopmentID);
+    if (grade === 'down' && isTechnology) throw new KnowledgeStays(phelopmentID);
+    if (grade === 'down' && (ordered ?? 1) < 1) {
       throw new NothingToDowngrade(phelopmentID);
     }
     const highest = planet.highestLevel(phelopmentID);
-    if (grade === 'up' && (planet.orderedLevel(phelopmentID) ?? 0) >= highest) {
+    if (grade === 'up' && (ordered ?? 0) >= highest) {
       throw new HighestLevelReached(phelopmentID, highest);
     }
-    const unmet = grade === 'up' ? planet.unmet(phelopmentID) : [];
+    const unmet = grade === 'up' ? this.unmet(planet.id, phelopmentID) : [];
     if (unmet.length > 0) throw new DependenciesUnmet(phelopmentID, unmet);
   }
 
@@ -142,28 +185,33 @@ export class Empire<
 
   /**
    * Cancel a waiting command: a command of its own in the log, naming the action it
-   * cancels - no log row is ever removed (ADR 0012)
+   * cancels - no log row is ever removed (ADR 0012). A planet may cancel a research as well.
    * @throws when the action is not queued or already building (refunds are M2)
    */
   cancel(
     actionId: string,
-    concerns: Phlame<ResourceType, PhelopmentType>,
+    planet: Phlame<ResourceType, PhelopmentType>,
     at: TimeUnit = this.lastTick,
   ): LogEntryJSON {
-    return this.enqueue(ActionTypes.CANCEL, { action: actionId }, [concerns], at);
+    const concerns = this.concernedBy(planet, this.isResearched(actionId));
+    return this.enqueue(ActionTypes.CANCEL, { action: actionId }, concerns, at);
   }
 
   /** rebuild the Action projection of a log entry into the concerned entities */
   protected project(entry: LogEntryJSON) {
-    for (const id of entry.concerns) {
-      const entity = this.entity(id);
+    const isResearch = this.research !== undefined && entry.concerns.includes(this.research.id);
+    const planets = entry.concerns
+      .filter((id) => !isResearch || id !== this.research!.id)
+      .map((id) => this.entity(id));
+    for (const planet of planets) {
+      const entity = isResearch ? this.research! : planet;
       if (entry.type === ActionTypes.CANCEL) {
         entity.cancel(String(entry.payload['action']));
         continue;
       }
       const action: Action<ActionType> = {
         type: entry.type,
-        concerns: entity,
+        concerns: planet,
         consequence: {
           at: entry.tick, // orderedAt
           type: entry.type,
@@ -220,6 +268,7 @@ export class Empire<
 
   /** all consequence echoes of the empire's entities (the verifiable echo, ADR 0018) */
   get echoes(): ConsequenceJSON[] {
-    return this.entities.flatMap((e) => e.echoes);
+    const all = this.research ? [...this.entities, this.research] : this.entities;
+    return all.flatMap((e) => e.echoes);
   }
 }

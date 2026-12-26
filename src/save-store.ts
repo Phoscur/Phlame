@@ -68,6 +68,7 @@ export const saveSchema = z.object({
     id: z.string(),
     entities: z.array(entitySchema),
     log: z.array(logEntrySchema),
+    research: entitySchema.optional(),
   }),
 }) satisfies z.ZodType<PhlameSave>;
 

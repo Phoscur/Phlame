@@ -37,11 +37,26 @@ export interface PhormulaeJSON {
   rebalancingExponent: number;
   minBuildTime: number;
   queueSlots: PhormulaJSON;
+  researchSlots: PhormulaJSON;
   requirements: Partial<Record<PhelopmentIdentifier, PhelopmentRequirementJSON>>;
   prosumptions: Partial<
     Record<PhelopmentIdentifier, Partial<Record<ResourceIdentifier, PhormulaJSON>>>
   >;
 }
+
+type Rules = Pick<
+  Phormulae,
+  | 'resourceTypes'
+  | 'energyTypes'
+  | 'buildTimeDivisor'
+  | 'downgradeCostDivisor'
+  | 'rebalancingExponent'
+  | 'minBuildTime'
+  | 'queueSlots'
+  | 'requirements'
+  | 'prosumptions'
+  | 'researchSlots'
+>;
 
 /**
  * Phormulae - the game rules as data (ADR 0014/0015); a universe's formula collection
@@ -70,6 +85,8 @@ export class Phormulae {
     readonly queueSlots: Phormula = Phormula.constant(5),
     readonly requirements: RequirementLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
     readonly prosumptions: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
+    /** how many researches an empire may order at a time, the running one included */
+    readonly researchSlots: Phormula = Phormula.constant(1),
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -80,53 +97,46 @@ export class Phormulae {
       : [BaseResources.Null, ...energyTypes];
   }
 
-  protected new(
-    resourceTypes: ResourceIdentifier[],
-    energyTypes: ResourceIdentifier[],
-    requirements: RequirementLookup<ResourceIdentifier, PhelopmentIdentifier>,
-    prosumptions: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier>,
-  ): Phormulae {
+  /** the same rules but for the ones that are named */
+  with(changes: Partial<Rules>): Phormulae {
+    const rules: Rules = { ...this, ...changes };
     return new Phormulae(
-      resourceTypes,
-      energyTypes,
-      this.buildTimeDivisor,
-      this.downgradeCostDivisor,
-      this.rebalancingExponent,
-      this.minBuildTime,
-      this.queueSlots,
-      requirements,
-      prosumptions,
+      rules.resourceTypes,
+      rules.energyTypes,
+      rules.buildTimeDivisor,
+      rules.downgradeCostDivisor,
+      rules.rebalancingExponent,
+      rules.minBuildTime,
+      rules.queueSlots,
+      rules.requirements,
+      rules.prosumptions,
+      rules.researchSlots,
     );
   }
 
   withResourceTypes(...types: ResourceIdentifier[]): Phormulae {
-    return this.new(
-      [...this.resourceTypes, ...types],
-      this.energyTypes,
-      this.requirements,
-      this.prosumptions,
-    );
+    return this.with({ resourceTypes: [...this.resourceTypes, ...types] });
   }
 
   withEnergyTypes(...types: ResourceIdentifier[]): Phormulae {
-    return this.new(
-      this.resourceTypes,
-      [...this.energyTypes, ...types],
-      this.requirements,
-      this.prosumptions,
-    );
+    return this.with({ energyTypes: [...this.energyTypes, ...types] });
   }
 
   withRequirements<R extends ResourceIdentifier, B extends PhelopmentIdentifier>(
     requirements: RequirementLookup<R, B>,
   ): Phormulae {
-    return this.new(this.resourceTypes, this.energyTypes, requirements, this.prosumptions);
+    return this.with({ requirements });
   }
 
   withProsumptions<R extends ResourceIdentifier, B extends PhelopmentIdentifier>(
     prosumptions: ProsumptionLookup<R, B>,
   ): Phormulae {
-    return this.new(this.resourceTypes, this.energyTypes, this.requirements, prosumptions);
+    return this.with({ prosumptions });
+  }
+
+  /** the rules as the empire's own queue of technologies goes by them (ADR 0026) */
+  get forResearch(): Phormulae {
+    return this.with({ queueSlots: this.researchSlots });
   }
 
   /**
@@ -189,6 +199,7 @@ export class Phormulae {
       rebalancingExponent,
       minBuildTime,
       queueSlots: this.queueSlots.toJSON(),
+      researchSlots: this.researchSlots.toJSON(),
       requirements: Object.fromEntries(
         Object.entries(this.requirements).map(([type, requirement]) => [
           type,

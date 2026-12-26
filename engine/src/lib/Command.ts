@@ -30,6 +30,12 @@ export class NothingToDowngrade extends CommandRefused {
   }
 }
 
+export class KnowledgeStays extends CommandRefused {
+  constructor(type: PhelopmentIdentifier) {
+    super(`Cannot downgrade [${type}]: what is researched stays`);
+  }
+}
+
 export class HighestLevelReached extends CommandRefused {
   constructor(type: PhelopmentIdentifier, level: number) {
     super(`Cannot upgrade [${type}]: its ordered level is the highest, ${level}`);

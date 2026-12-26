@@ -39,6 +39,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 
 - **Phlame** — (1) the project/game, (2) `@phlame/engine`, (3) _the_ entity class: a planet with id, Economy, actions and lastTick. Context decides.
 - **Empire** — a player's collection of Phlames; the unit that gets persisted per session.
+- **Research** — the technologies of an empire and their queue: a Phlame with the id of the empire and an empty stock (`Empire.research`, ADR 0026). A planet orders a research and pays for it.
 - **Economy** — Stock + Buildings of one Phlame; owns the tick fast-forward loop.
 - **Action / Consequence** — two separate append-only logs (ADR 0018): `actions[]` are the trusted, immutable _commands_ (hashed, shared, verified); `consequences[]` are the _verifiable echo_ — deterministically produced by `update()` (started/completed, correlated via `actionId`), never believed by a verifier, always recomputable. Replay regenerating the same consequences is the standing invariant check.
 - **Command** — what a player asks of one planet: upgrade, downgrade or cancel (`Command` in the engine). `Empire.command` appends it to the log or throws a `CommandRefused`; its _Action_ is the projection in the planet's queue.
