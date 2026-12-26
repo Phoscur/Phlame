@@ -1,20 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
-import { components, showComponent } from './catalog';
+import { components, previewWidths, showComponent, showWidth } from './catalog';
 import { arrive, visitPlanets } from './game';
 import { openMenu } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
- * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads exactly these files as the
+ * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads these files as the
  * `screens` artifact (.github/workflows/playwright.yml); in the containerized playwright
  * runner `screenshots/` is a mounted artifact sink.
  *
  *   npm run screenshot:docker
  */
-test.skip(
-  () => test.info().project.name !== 'chromium',
-  'one browser takes the pictures, or the three overwrite each other',
-);
 test.use({ viewport: { width: 1280, height: 720 } });
 
 test('capture home screen', async ({ page }) => {
@@ -81,18 +77,22 @@ for (const width of [390, 1280]) {
   });
 }
 
-test('capture the catalog and its open modal', async ({ page }) => {
-  await page.goto('/catalog.html');
-  await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
-  const openModal = page.locator('app-modal[open] .modal');
-  await expect(openModal).toBeVisible();
-  for (const title of components) {
-    const entry = await showComponent(page, title);
-    await entry.screenshot({ path: `screenshots/catalog/${title}.png` });
-  }
+for (const width of previewWidths)
+  for (const title of components)
+    test(`capture ${title} at ${width} px`, async ({ page }) => {
+      await page.goto('/catalog.html');
+      const entry = await showComponent(page, title);
+      await showWidth(page, width);
+      await entry.screenshot({
+        path: `screenshots/catalog/${title}-${width}.png`,
+        scale: 'css',
+      });
+    });
 
+test('capture the open modal of the catalog', async ({ page }) => {
+  await page.goto('/catalog.html');
   await showComponent(page, 'Modal');
   await expect(page.getByRole('heading', { name: 'Icons', exact: true })).toBeHidden();
-  await expect(openModal).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('app-modal[open] .modal')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'screenshots/modal.png' });
 });

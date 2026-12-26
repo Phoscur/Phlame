@@ -15,6 +15,10 @@ const baseURL = process.env.BASE_URL ?? 'http://localhost:4200';
 const staticBase = process.env.STATIC_BASE ?? '/Phlame/';
 export const staticGame = `http://localhost:4300${staticBase}`;
 
+/* One browser takes the pictures, or the three overwrite each other. The others leave the file out
+ * instead of skipping its tests, which would count when CI splits a browser's tests into halves. */
+const pictures = '**/screenshot.spec.ts';
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -47,11 +51,13 @@ export default defineConfig({
 
     {
       name: 'firefox',
+      testIgnore: pictures,
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      testIgnore: pictures,
       use: { ...devices['Desktop Safari'] },
     },
 
