@@ -11,10 +11,6 @@ import { openMenu } from './menu';
  *
  *   npm run screenshot:docker
  */
-test.skip(
-  () => test.info().project.name !== 'chromium',
-  'one browser takes the pictures, or the three overwrite each other',
-);
 test.use({ viewport: { width: 1280, height: 720 } });
 
 test('capture home screen', async ({ page }) => {
