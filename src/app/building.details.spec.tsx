@@ -239,3 +239,35 @@ describe('the output of a building', () => {
       expect(cardOf(planet, type).querySelector('.building-output'), type).toBeNull();
   });
 });
+
+describe('a plant that burns something', () => {
+  const plantOn = (liquid: number, mine = 0) => {
+    const built = [
+      phelopments['mine-liquid'](mine),
+      phelopments['power-solar'](20),
+      phelopments['power-fusion'](3),
+    ];
+    return planetWith(liquid, built);
+  };
+  const warning = (planet: PhlameEntity) =>
+    cardOf(planet, 'power-fusion').querySelector('.building-fuel-lasts')?.textContent;
+
+  it('says when its fuel is used up, to the tick at which it stands still', () => {
+    const planet = plantOn(1000);
+    const [, rate] = planet.productionTable.find(([type]) => type === 'liquid')!;
+    const ticks = Math.floor(1000 / -rate);
+    expect(warning(planet)).toBe(
+      `Burns more than comes in (Liquid): in ${duration(inSeconds(ticks))} it stands still.`,
+    );
+    planet.update(born + ticks);
+    expect(planet.speedOf('power-fusion')).toBe(100);
+    planet.update(born + ticks + 1);
+    expect(planet.speedOf('power-fusion')).toBe(0);
+    expect(warning(planet)).toBeUndefined();
+    expect(cardOf(planet, 'power-fusion').querySelector('.building-stopped')).not.toBeNull();
+  });
+
+  it('says nothing of it while enough comes in', () => {
+    expect(warning(plantOn(1000, 12))).toBeUndefined();
+  });
+});

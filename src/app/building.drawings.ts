@@ -1927,6 +1927,146 @@ const naniteFactory: Draw = (_level, state) => {
   return { riches, site, parts, mast: [22, 192], moving: swarm };
 };
 
+const fusionLand = landscape({
+  moon: [262, 30, 13],
+  far: 'M0 74L60 80L130 66L200 80L270 72L350 82L420 68L500 80L570 62L640 78L744 70',
+  folds: 'M130 66l-7 16M420 68l-7 15M570 62l-9 18M270 72l5 10',
+  near: 'M0 96Q110 90 220 97T440 94T650 98T744 95',
+  ground:
+    soil('M0 112L170 114L300 112H480L610 114L744 111') +
+    oval('rock', 390, 129, 110, 12) +
+    path('f', 'M296 127q94 13 188 0M312 138h156M344 148h92') +
+    grain(61, 34, [4, 736], [120, 190], 0.02),
+});
+
+/** a tank for what the reactor burns */
+const fuelTank = (x: number) =>
+  path('o', `M${x - 8} 122l3-12M${x + 8} 122l-3-12`) +
+  disc('b', x, 102, 11.5) +
+  path(
+    's',
+    `M${x - 11.5} 102A11.5 11.5 0 0 1 ${x} 90.5Q${x - 6} 96 ${x - 5} 112.300A11.5 11.5 0 0 1 ${x - 11.5} 102z`,
+  ) +
+  path('d', `M${x - 11.5} 102H${x + 11.5}`) +
+  path('l', `M${x + 3} 93.500a9 9 0 0 1 5 5`);
+
+/** its waist lies at half its height, its mouth is a little wider */
+const coolingTower = (x: number) =>
+  path('b', `M${x - 17} 122Q${x - 8} 100 ${x - 12} 80H${x + 12}Q${x + 8} 100 ${x + 17} 122z`) +
+  path('s', `M${x - 17} 122Q${x - 8} 100 ${x - 12} 80H${x - 6}Q${x - 3} 100 ${x - 9} 122z`) +
+  path('hole', `M${x - 12} 80h24l-1.5 3.500h-21z`) +
+  path('d', `M${x - 11} 113H${x + 14}`);
+
+const fusionPlant: Draw = (level, state) => {
+  const { drawn, spot } = inUnitsOfScene(factoryFrame);
+  const lit = state !== 'halted';
+  const glow = (x: number, y: number, r: number) => (lit ? disc('gl', x, y, r) : '');
+
+  const spring =
+    path('b', 'M358 122l5-9l9-4l10 5l5 8z') +
+    path('d', 'M363 113l5 9M372 109l3 13') +
+    path('l', 'M366 104q3-4 0-8M374 101q3-4 0-8M382 105q3-4 0-8');
+  const riches = drawn(spring);
+  const site =
+    drawn(path('ghostline', 'M344 122V104H400V122M348 104A24 24 0 0 1 396 104')) +
+    survey(112, 190) +
+    flagPeg(134, 196) +
+    flagPeg(200, 196);
+
+  const parts: Part[] = [
+    [
+      15,
+      spot(362, 48, 20, 36),
+      drawn(
+        path('o', 'M367 82V60M377 82V60') +
+          path('d', 'M367 78l10-6M367 70l10-6') +
+          path('b', 'M364 60h16l-3-7h-10z') +
+          disc('w', 372, 50, 2.2) +
+          glow(372, 50, 9),
+      ),
+    ],
+    [9, spot(442, 80, 36, 42), drawn(coolingTower(460))],
+    [12, spot(478, 80, 36, 42), drawn(coolingTower(496))],
+    [
+      7,
+      spot(328, 92, 88, 26),
+      drawn(oval('pipe', 372, 104, 42, 10) + oval('pipein', 372, 104, 42, 10)),
+    ],
+    [
+      1,
+      spot(342, 78, 60, 44),
+      drawn(
+        path('b', 'M348 104A24 24 0 0 1 396 104z') +
+          path('s', 'M348 104A24 24 0 0 1 372 80Q358 86 356 104z') +
+          path('d', 'M372 80V88M389 87l-6 6') +
+          path('b', 'M344 122V104H400V122z') +
+          path('s', 'M344 122V104H352V122z') +
+          beam('M341 104H403') +
+          windowPane(state, 357, 110, 6, 5) +
+          windowPane(state, 367, 110, 6, 5) +
+          path('hole', 'M382 122V109H393V122z') +
+          glow(372, 95, 9 + level * 0.6) +
+          disc(lit ? 'w' : 'hole', 372, 95, 4.6),
+      ),
+    ],
+    [
+      7,
+      null,
+      drawn(
+        path('pipe', 'M330 104A42 10 0 0 0 414 104') +
+          path('pipein', 'M330 104A42 10 0 0 0 414 104') +
+          (lit ? path('l', 'M330 104A42 10 0 0 0 414 104') : ''),
+      ),
+    ],
+    [
+      18,
+      spot(328, 100, 88, 18),
+      drawn(
+        [
+          [334, 108],
+          [349, 112],
+          [372, 114],
+          [395, 112],
+          [410, 108],
+        ]
+          .map(([x, y]) => path('b', `M${x - 4} ${y - 5.5}h8v11h-8z`))
+          .join(''),
+      ),
+    ],
+    [
+      3,
+      spot(328, 110, 18, 8),
+      drawn(path('pipe', 'M326 114H346') + path('pipein', 'M326 114H346')),
+    ],
+    [2, spot(308, 88, 28, 34), drawn(fuelTank(322))],
+    [5, spot(280, 88, 28, 34), drawn(fuelTank(294))],
+    [
+      4,
+      spot(412, 78, 28, 44),
+      drawn(
+        path('o', 'M419 122L425 82L431 122M421 110H429M415 90H435M417 98H433') +
+          disc('w', 415, 92, 1.7) +
+          disc('w', 435, 92, 1.7) +
+          path('l', 'M400 108Q408 104 415 92'),
+      ),
+    ],
+  ];
+  const core: Box = [352, 75, 40, 40];
+  const pulse = layer(
+    'gleam',
+    'core',
+    core,
+    core,
+    disc('gl', 372, 95, 8) + disc('w', 372, 95, 3) + path('l', 'M372 86v-5M381 95h5M363 95h-5'),
+  );
+  const mouthOfTower = [
+    (460 - FRAME_X) / SCALE_X,
+    (80 - factoryFrame.y) / factoryFrame.scaleY,
+  ] as const;
+  const steam = level < 9 ? '' : smoke(factoryFrame, ...mouthOfTower, 0.7);
+  return { riches, site, parts, mast: [22, 192], moving: pulse + steam };
+};
+
 const near = (x: number): Focus => ({ x, y: 36, zoom: 0.44 });
 const whole = (x: number): Focus => ({ x, y: 16, zoom: 0.35 });
 const low = (x: number): Focus => ({ x, y: 58, zoom: 0.52 });
@@ -1955,6 +2095,13 @@ const drawings = {
     land: solarLand,
     focus: (level) => (level < 10 ? low(352) : near(level < 20 ? 362 : 460)),
     draw: solarPlant,
+  },
+  'power-fusion': {
+    frame: factoryFrame,
+    land: fusionLand,
+    focus: (level) => (level < 4 ? low(368) : near(level < 9 ? 362 : 400)),
+    draw: fusionPlant,
+    highest: 20,
   },
   lab: {
     frame: labFrame,

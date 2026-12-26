@@ -9,6 +9,7 @@ const prices: [PhelopmentIdentifier, number[], number][] = [
   ['mine-crystalline', [48, 24, 0], 1.6],
   ['mine-liquid', [225, 75, 0], 1.5],
   ['power-solar', [75, 30, 0], 1.5],
+  ['power-fusion', [900, 360, 180], 1.8],
   ['lab', [200, 400, 200], 2],
   ['robotics', [400, 120, 200], 2],
   ['nanites', [1_000_000, 500_000, 100_000], 2],
@@ -16,8 +17,9 @@ const prices: [PhelopmentIdentifier, number[], number][] = [
   ['tech-computer', [0, 400, 600], 2],
 ];
 
+const grown = { lab: 1, 'mine-liquid': 5, 'tech-energy': 3 };
 const costOf = (type: PhelopmentIdentifier, level: number) => {
-  const { cost } = nextLevel(empireWith({ lab: 1, [type]: level - 1 }).planet, type)!;
+  const { cost } = nextLevel(empireWith({ ...grown, [type]: level - 1 }).planet, type)!;
   const amounts = new Map(cost.asArray.map((resource) => [`${resource.type}`, resource.amount]));
   return ['metallic', 'crystalline', 'liquid'].map((resource) => amounts.get(resource) ?? 0);
 };

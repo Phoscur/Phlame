@@ -4,7 +4,15 @@ export type PhormulaJSON =
   | { kind: 'polynomial'; coefficient: number; exponent: number }
   | { kind: 'linear'; start: number; step: number }
   | { kind: 'power'; base: number }
-  | { kind: 'compound'; coefficient: number; base: number };
+  | { kind: 'compound'; coefficient: number; base: number; helper?: Helper };
+
+/** a phelopment that adds `step` to the base with each of its levels */
+export interface Helper {
+  type: string | number;
+  step: number;
+}
+
+const helpless = () => 0;
 
 export type PhormulaKind = PhormulaJSON['kind'];
 
@@ -20,6 +28,7 @@ export class Phormula {
     readonly kind: PhormulaKind,
     readonly coefficient = 0,
     readonly exponent = 1.1,
+    readonly helper?: Helper,
   ) {}
 
   static zero(): Phormula {
@@ -52,9 +61,12 @@ export class Phormula {
     return new Phormula('power', base);
   }
 
-  /** `coefficient * level * base ** level`, the growth of the original, the base kept as exponent */
-  static compound(coefficient: number, base: number): Phormula {
-    return new Phormula('compound', coefficient, base);
+  /**
+   * `coefficient * level * base ** level`, the base kept as exponent. A helper, such as a technology
+   * of the empire, raises the base.
+   */
+  static compound(coefficient: number, base: number, helper?: Helper): Phormula {
+    return new Phormula('compound', coefficient, base, helper);
   }
 
   static fromJSON(json: PhormulaJSON): Phormula {
@@ -70,15 +82,16 @@ export class Phormula {
       case 'power':
         return Phormula.power(json.base);
       case 'compound':
-        return Phormula.compound(json.coefficient, json.base);
+        return Phormula.compound(json.coefficient, json.base, json.helper);
     }
   }
 
   /**
    * Evaluate the formula at a phelopment level (rate per tick, not yet rounded -
    * ResourceProcess owns the integer cast, ADR 0003)
+   * @param levelOf the level of a helper; without it none helps
    */
-  at(level: number): number {
+  at(level: number, levelOf: (type: Helper['type']) => number = helpless): number {
     switch (this.kind) {
       case 'zero':
         return 0;
@@ -90,8 +103,10 @@ export class Phormula {
         return this.exponent + this.coefficient * level;
       case 'power':
         return this.coefficient ** level;
-      case 'compound':
-        return this.coefficient * level * this.exponent ** level;
+      case 'compound': {
+        const help = this.helper ? this.helper.step * levelOf(this.helper.type) : 0;
+        return this.coefficient * level * (this.exponent + help) ** level;
+      }
     }
   }
 
@@ -107,8 +122,11 @@ export class Phormula {
         return `Phormula[${this.exponent}+${this.coefficient}*lvl]`;
       case 'power':
         return `Phormula[${this.coefficient}^lvl]`;
-      case 'compound':
-        return `Phormula[${this.coefficient}*lvl*${this.exponent}^lvl]`;
+      case 'compound': {
+        const { exponent: base, helper } = this;
+        const raised = helper ? `(${base}+${helper.step}*${helper.type})` : base;
+        return `Phormula[${this.coefficient}*lvl*${raised}^lvl]`;
+      }
     }
   }
 
@@ -127,8 +145,8 @@ export class Phormula {
       case 'power':
         return { kind: this.kind, base: this.coefficient };
       case 'compound': {
-        const { kind, coefficient, exponent: base } = this;
-        return { kind, coefficient, base };
+        const { kind, coefficient, exponent: base, helper } = this;
+        return { kind, coefficient, base, ...(helper ? { helper } : {}) };
       }
     }
   }

@@ -31,6 +31,7 @@ const highestLevels = {
   'mine-crystalline': 35,
   'mine-liquid': 35,
   'power-solar': 40,
+  'power-fusion': 20,
   lab: 12,
   robotics: 12,
   nanites: 8,
@@ -75,6 +76,10 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
   'mine-crystalline': requirement('mine-crystalline', [metal(48), crystal(24)], 1.6),
   'mine-liquid': requirement('mine-liquid', [metal(225), crystal(75)], 1.5),
   'power-solar': requirement('power-solar', [metal(75), crystal(30)], 1.5),
+  'power-fusion': requirement('power-fusion', [metal(900), crystal(360), liquid(180)], 1.8, [
+    { type: 'mine-liquid', level: 5 },
+    { type: 'tech-energy', level: 3 },
+  ]),
   lab: requirement('lab', [metal(200), crystal(400), liquid(200)], 2),
   robotics: requirement('robotics', [metal(400), crystal(120), liquid(200)], 2),
   nanites: requirement('nanites', [metal(1_000_000), crystal(500_000), liquid(100_000)], 2, [
@@ -107,6 +112,10 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   },
   'power-solar': {
     [EnergyTypes.Electricity]: growing(20),
+  },
+  'power-fusion': {
+    [ResourceTypes.Liquid]: Phormula.compound(-10, 1.1),
+    [EnergyTypes.Electricity]: Phormula.compound(30, 1.05, { type: 'tech-energy', step: 0.01 }),
   },
   lab: {},
   robotics: {},
@@ -148,6 +157,7 @@ export const phelopments = {
   'mine-crystalline': phelopment('mine-crystalline'),
   'mine-liquid': phelopment('mine-liquid'),
   'power-solar': phelopment('power-solar'),
+  'power-fusion': phelopment('power-fusion'),
   lab: phelopment('lab'),
   robotics: phelopment('robotics'),
   nanites: phelopment('nanites'),
@@ -160,6 +170,7 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments['mine-crystalline'](1),
   phelopments['mine-liquid'](0),
   phelopments['power-solar'](1),
+  phelopments['power-fusion'](0),
   phelopments.lab(0),
   phelopments.robotics(0),
   phelopments.nanites(0),

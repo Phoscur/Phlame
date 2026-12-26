@@ -102,7 +102,12 @@ for (const width of [390, 1280]) {
 }
 
 /** one by one, small enough for the description of a pull request */
-for (const title of ['Planet panel', 'Unfolded building card'] as const) {
+for (const title of [
+  'Planet panel',
+  'Unfolded building card',
+  'Building pictures',
+  'Technology emblems',
+] as const) {
   for (const width of [390, 1280]) {
     test(`capture every state of ${title} at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

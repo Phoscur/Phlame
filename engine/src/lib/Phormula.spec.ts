@@ -52,4 +52,17 @@ describe('Phormula', () => {
     expect(Phormula.fromJSON({ kind: 'zero' }).at(3)).to.eql(0);
     expect(Phormula.fromJSON({ kind: 'constant', value: 7 }).at(3)).to.eql(7);
   });
+
+  it('should compound with each level, on a base that a helper raises', () => {
+    const alone = Phormula.compound(10, 1.1);
+    expect(alone.at(3)).toBeCloseTo(10 * 3 * 1.1 ** 3);
+    expect(alone.toJSON()).toEqual({ kind: 'compound', coefficient: 10, base: 1.1 });
+    expect(`${alone}`).toBe('Phormula[10*lvl*1.1^lvl]');
+
+    const helped = Phormula.compound(30, 1.05, { type: 113, step: 0.01 });
+    expect(helped.at(4)).toBeCloseTo(30 * 4 * 1.05 ** 4);
+    expect(helped.at(4, (type) => (type === 113 ? 5 : 0))).toBeCloseTo(30 * 4 * 1.1 ** 4);
+    expect(`${helped}`).toBe('Phormula[30*lvl*(1.05+0.01*113)^lvl]');
+    expect(Phormula.fromJSON(helped.toJSON())).toEqual(helped);
+  });
 });

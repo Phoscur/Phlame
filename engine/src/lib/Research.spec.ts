@@ -5,11 +5,13 @@ import {
   NotCancellable,
   QueueFull,
 } from './Command';
-import type { Empire } from './Empire';
+import { Economy } from './Economy';
+import { Empire } from './Empire';
 import type { SaveJSON } from './EmpireLog';
 import { phormulae, requirements, type Resources } from './examples';
 import { Phelopment, type PhelopmentIdentifier } from './Phelopment';
 import { PhelopmentRequirement } from './PhelopmentRequirement';
+import { Phlame } from './Phlame';
 import { Phormula } from './Phormula';
 import { ResourceCollection, Stock } from './resources';
 import { BlubbResource, SaltyResource, TumbleResource } from './resources/examples';
@@ -301,6 +303,38 @@ describe('the time of a research', () => {
     const [planet] = timed().entities;
     const free = timed([new SaltyResource(0).type]).research!;
     expect(free.estimate(ENERGY, 'up', planet)!.duration).toBe(rules.minBuildTime);
+  });
+});
+
+describe('what an empire knows', () => {
+  const PLANT = 12;
+  const universe = new Universe<Resources, PhelopmentIdentifier>(
+    rules.withProsumptions({
+      [PLANT]: { energy: Phormula.compound(100, 1, { type: ENERGY, step: 1 }) },
+    }),
+    {
+      stock: stockOf(5000),
+      phelopments: [new Phelopment(PLANT, 1), new Phelopment(LAB, 1)],
+      technologies: [new Phelopment(ENERGY, 0)],
+    },
+  );
+  const energies = (empire: Played) =>
+    empire.entities.map(({ productionTable }) => productionTable[0][1]);
+
+  it('counts on every planet once it is known, and in a save that is opened again', () => {
+    const empire = universe.birth(universe.genesis('E', ['P1', 'P2'], BIRTH));
+    empire.command('P1', order('energy'), BIRTH);
+    const [{ completeAt }] = empire.research!.queue;
+    expect(energies(empire.update(completeAt - 1))).toEqual([100, 100]);
+    expect(energies(empire.update(completeAt))).toEqual([200, 200]);
+
+    const planets = empire.entities.map(
+      ({ id, phelopments }) =>
+        new Phlame(id, new Economy(id, stockOf(5000), [...phelopments], universe.phormulae)),
+    );
+    expect(energies(new Empire('E', planets))).toEqual([100, 100]);
+    expect(energies(new Empire('E', planets, [], empire.research))).toEqual([200, 200]);
+    expect(JSON.stringify(empire.entities[0])).not.toContain('knowledge');
   });
 });
 
