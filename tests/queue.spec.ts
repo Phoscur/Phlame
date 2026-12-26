@@ -6,6 +6,9 @@ import { staticGame } from '../playwright.config';
 const queue = (page: Page) => page.locator('ph-queue');
 const orders = (page: Page) => page.locator('.buildingQueue > li');
 const list = (page: Page) => page.locator('#buildings');
+/** where the buildings begin in the page, however far it is scrolled */
+const listTop = (page: Page) =>
+  list(page).evaluate((e) => Math.round(e.getBoundingClientRect().y + window.scrollY));
 const upgrades = (page: Page) => page.locator('.buildingList .phlame-grade-btn');
 const shown = (page: Page) => orders(page).filter({ visible: true });
 const strip = (page: Page) => queue(page).locator('.queue-strip');
@@ -61,7 +64,7 @@ test('on a phone the queue is one strip with a slot for every order the planet c
 }) => {
   await arrive(page, 390);
   await expect(queue(page)).toBeHidden();
-  const without = (await list(page).boundingBox())!.y;
+  const without = await listTop(page);
   await build(page, 0);
   const one = await places(page);
   expect(one.queue.height).toBeLessThanOrEqual(60);
@@ -90,7 +93,7 @@ test('on a phone the queue is one strip with a slot for every order the planet c
     await cancel(page).click();
     await expect(slots(page)).toHaveCount(left - 1);
   }
-  expect((await list(page).boundingBox())!.y).toBe(without);
+  expect(await listTop(page)).toBe(without);
 });
 
 test('a slot opens one line below the strip, and only one at a time', async ({ page }) => {

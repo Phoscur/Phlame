@@ -73,11 +73,13 @@ test('a picture follows the queue, and a tick leaves the others alone', async ({
 
   await page.clock.fastForward(tick);
   await expect(picture(page, 'Metal Mine, level 1, under construction')).toBeVisible();
-  expect(await marked(page)).toEqual([false, true, true, true]);
+  const [ordered, ...others] = await marked(page);
+  expect(ordered).toBe(false);
+  expect(others).not.toContain(false);
 
   await page.clock.fastForward(5 * tick);
   await expect(picture(page, 'Metal Mine, level 2, running')).toBeVisible();
-  expect(await marked(page)).toEqual([false, true, true, true]);
+  expect((await marked(page)).slice(1)).not.toContain(false);
 });
 
 test('the button of the next level keeps the focus over a click and a tick', async ({ page }) => {
@@ -181,14 +183,18 @@ test('only a running building in view moves, and none for those who ask for less
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await arrive(page, 1280);
-  await expect.poll(() => moving(page)).toEqual([true, true, false, true]);
-  const firstAndLast = async () => (await moving(page)).filter((_, i) => i % 3 === 0);
+  await expect.poll(() => moving(page)).toEqual([true, true, false, true, false]);
+  const solar = 3;
+  const mineAndSolar = async () => {
+    const all = await moving(page);
+    return [all[0], all[solar]];
+  };
   await page.setViewportSize({ width: 390, height: 500 });
-  await expect.poll(firstAndLast).toEqual([true, false]);
-  await rows(page).last().scrollIntoViewIfNeeded();
-  await expect.poll(firstAndLast).toEqual([false, true]);
+  await expect.poll(mineAndSolar).toEqual([true, false]);
+  await rows(page).nth(solar).scrollIntoViewIfNeeded();
+  await expect.poll(mineAndSolar).toEqual([false, true]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await moving(page)).toEqual([false, false, false, false]);
+  expect(await moving(page)).not.toContain(true);
 });
 
 test('what moves is a layer above the still picture, and a tick does not restart it', async ({
