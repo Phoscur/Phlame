@@ -5,6 +5,7 @@ import { Action, ActionType, ActionTypes, Entity, ID } from './Action';
 import type { ConsequenceJSON, LogEntryJSON } from './EmpireLog';
 import {
   type Command,
+  DependenciesUnmet,
   HighestLevelReached,
   NotCancellable,
   NothingToDowngrade,
@@ -79,18 +80,18 @@ export class Empire<
   command(planetId: ID, command: Command, now: TimeUnit): LogEntryJSON {
     const planet = this.entity(planetId);
     const at = Math.min(command.at ?? now, now);
-    this.refuseImpossibleLevel(planet, command);
+    this.refuseImpossible(planet, command);
     return command.type === 'cancel'
       ? this.cancel(command.payload.action, planet, at)
       : this.enqueue(ActionTypes.UPDATE, command.payload, [planet], at);
   }
 
   /** only for new commands: a log that holds such a command already replays as it was played */
-  private refuseImpossibleLevel(planet: Phlame<ResourceType, PhelopmentType>, command: Command) {
+  private refuseImpossible(planet: Phlame<ResourceType, PhelopmentType>, command: Command) {
     if (command.type === 'cancel') {
       const { action } = command.payload;
       if (planet.isNeeded(action)) {
-        throw new NotCancellable(action, 'a later order counts on its level');
+        throw new NotCancellable(action, 'a later order counts on it');
       }
       return;
     }
@@ -102,6 +103,8 @@ export class Empire<
     if (grade === 'up' && (planet.orderedLevel(phelopmentID) ?? 0) >= highest) {
       throw new HighestLevelReached(phelopmentID, highest);
     }
+    const unmet = grade === 'up' ? planet.unmet(phelopmentID) : [];
+    if (unmet.length > 0) throw new DependenciesUnmet(phelopmentID, unmet);
   }
 
   /**

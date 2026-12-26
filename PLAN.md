@@ -341,8 +341,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 
 ## Milestone 2 — Gameplay depth
 
-- [ ] Tech/research: activate `PhelopmentRequirement.dependencies` (the `isSatisfied` TODO),
-      decide tech-as-phelopment vs own entity (open question 5).
+- [ ] Tech/research: the commands ask for `PhelopmentRequirement.dependencies` now. Open:
+      tech-as-phelopment vs own entity (open question 5).
 - [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs
       resources that are then missing elsewhere.
 - [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets

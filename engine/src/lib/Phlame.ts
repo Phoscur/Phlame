@@ -4,6 +4,7 @@ import { Action, ActionType, ActionTypes, Entity, EventTypes, ID } from './Actio
 import type { ConsequenceJSON } from './EmpireLog';
 import type { Economy, Estimate, Grade } from './Economy';
 import { NotCancellable, QueueFull } from './Command';
+import type { Dependency } from './PhelopmentRequirement';
 
 export interface PhlameJSON<
   ResourceType extends ResourceIdentifier,
@@ -16,6 +17,8 @@ export interface PhlameJSON<
   actions: (Omit<Action<ActionType>, 'concerns'> & { concerns: ID })[];
   consequences: ConsequenceJSON[];
 }
+
+const STEP: Record<Grade, number> = { up: 1, down: -1 };
 
 /** the command id every queue action carries in its payload (generated at the app boundary) */
 function actionID(action: Action<ActionType>): string {
@@ -133,21 +136,19 @@ export class Phlame<
     return this.simulate([...this.upcoming, action]).find((e) => e.action === action);
   }
 
-  /** the levels of a phelopment after each open command for it, its present one first */
-  private levelsOf(type: PhelopmentIdentifier, commands = this.upcoming): number[] | undefined {
-    const phelopment = this.phelopments.find((p) => p.type === type);
-    if (!phelopment) return undefined;
-    const levels = [phelopment.level];
-    for (const command of commands.map(gradeOf)) {
-      if (command.type !== type) continue;
-      levels.push(levels[levels.length - 1] + (command.grade === 'up' ? 1 : -1));
-    }
-    return levels;
-  }
-
   /** the level of a phelopment once every open command is done; undefined when there is none */
   orderedLevel(type: PhelopmentIdentifier): number | undefined {
-    return this.levelsOf(type)?.at(-1);
+    const phelopment = this.phelopments.find((p) => p.type === type);
+    if (!phelopment) return undefined;
+    return this.upcoming
+      .map(gradeOf)
+      .filter((command) => command.type === type)
+      .reduce((level, { grade }) => level + STEP[grade], phelopment.level);
+  }
+
+  /** what an upgrade ordered now would need first, once every open command is done */
+  unmet(type: PhelopmentIdentifier): Dependency<PhelopmentIdentifier>[] {
+    return this.economy.unmet(type, (needed) => this.orderedLevel(needed) ?? 0);
   }
 
   /** the level no upgrade leads beyond, Infinity where the rules know none */
@@ -157,17 +158,28 @@ export class Phlame<
 
   /**
    * Whether the commands behind an open one count on it: without it, one of them would lead below
-   * level 0 or beyond the highest level
+   * level 0 or beyond the highest level, or lack what it depends on
    */
   isNeeded(actionId: string): boolean {
-    const command = this.upcoming.find((action) => actionID(action) === actionId);
-    if (!command) return false;
-    const { type } = gradeOf(command);
-    const highest = this.highestLevel(type);
-    const isPossible = (commands: Action<ActionType>[]) =>
-      (this.levelsOf(type, commands) ?? []).every((level) => level >= 0 && level <= highest);
-    const others = this.upcoming.filter((action) => action !== command);
-    return !isPossible(others) && isPossible(this.upcoming);
+    const others = this.upcoming.filter((action) => actionID(action) !== actionId);
+    return !this.isPossible(others) && this.isPossible(this.upcoming);
+  }
+
+  /** whether each command leads to a level that the rules allow, played in this order */
+  private isPossible(commands: Action<ActionType>[]): boolean {
+    const levels = new Map<PhelopmentIdentifier, number>(
+      this.phelopments.map(({ type, level }) => [type, level]),
+    );
+    return commands.map(gradeOf).every(({ type, grade }) => {
+      const present = levels.get(type);
+      if (present === undefined) return true;
+      const level = present + STEP[grade];
+      levels.set(type, level);
+      if (grade === 'down') return level >= 0;
+      // what stands elsewhere is not up to these commands
+      const missing = this.economy.unmet(type, (needed) => levels.get(needed) ?? Infinity);
+      return level <= this.highestLevel(type) && missing.length === 0;
+    });
   }
 
   private simulate(commands: Action<ActionType>[]): QueueEstimate[] {

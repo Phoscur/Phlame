@@ -1,5 +1,5 @@
 import type { ResourceIdentifier, ResourceJSON } from './resources/Resource';
-import type { EnergyCalculation, ResourceCollection } from './resources';
+import type { ResourceCollection } from './resources';
 
 export type RequirementTypes = number | string;
 export interface Dependency<RequirementType extends RequirementTypes> {
@@ -38,16 +38,9 @@ export class PhelopmentRequirement<
     return this.type === type;
   }
 
-  isSatisfied(level: number, factoryResources: EnergyCalculation<ResourceType>): boolean {
-    // TODO check dependencies
-    return factoryResources.hasAvailable(this.getUpgradeCost(level));
-  }
-
-  isSatisfiedForDowngrade(
-    level: number,
-    factoryResources: EnergyCalculation<ResourceType>,
-  ): boolean {
-    return factoryResources.hasAvailable(this.getDowngradeCost(level));
+  /** the dependencies that the levels do not reach */
+  unmet(levelOf: (type: RequirementType) => number): Dependency<RequirementType>[] {
+    return this.dependencies.filter(({ type, level }) => levelOf(type) < level);
   }
 
   getUpgradeCost(level: number): ResourceCollection<ResourceType> {

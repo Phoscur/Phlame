@@ -1,5 +1,6 @@
 import type { Grade } from './Economy';
 import type { PhelopmentIdentifier } from './Phelopment';
+import type { Dependency } from './PhelopmentRequirement';
 import type { TimeUnit } from './resources';
 
 /** what a player can command on one of their planets */
@@ -32,6 +33,16 @@ export class NothingToDowngrade extends CommandRefused {
 export class HighestLevelReached extends CommandRefused {
   constructor(type: PhelopmentIdentifier, level: number) {
     super(`Cannot upgrade [${type}]: its ordered level is the highest, ${level}`);
+  }
+}
+
+export class DependenciesUnmet extends CommandRefused {
+  constructor(
+    type: PhelopmentIdentifier,
+    readonly unmet: Dependency<PhelopmentIdentifier>[],
+  ) {
+    const needed = unmet.map((needs) => `[${needs.type}] at level ${needs.level}`).join(', ');
+    super(`Cannot upgrade [${type}]: it needs ${needed}`);
   }
 }
 
