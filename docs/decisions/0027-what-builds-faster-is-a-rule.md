@@ -16,8 +16,8 @@ anything but resources.
 - **Nanites: 2 to the power of their level.** Each level halves the time that is left. They need robotics
   and the computer technology at level 10, and two million metal to begin with.
 - **A planet builds as fast as its own factories allow.** They do not help another planet.
-- **A research is not faster for it.** It belongs to the empire, whose queue knows no factory. What a
-  higher laboratory gives a research is still open (ADR 0025).
+- **A research is not faster for it.** It belongs to the empire, whose queue knows no factory. A
+  higher laboratory shortens it (ADR 0028).
 - **The shortest time stays** what `minBuildTime` says.
 - **A build keeps its time.** A factory takes its place in the queue like any building, so its next level
   can only stand once no other build runs.

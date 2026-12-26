@@ -34,6 +34,16 @@ export type SpeedLookup<PhelopmentType extends PhelopmentIdentifier> = {
   [Type in PhelopmentType]?: Phormula;
 };
 
+/** how long a research takes, which no factory shortens (ADR 0028) */
+export interface ResearchTime {
+  /** what a tick is worth, like `buildTimeDivisor` for buildings */
+  divisor: number;
+  /** what a research may cost without taking longer for it */
+  untimed: ResourceIdentifier[];
+  /** how many times as fast it goes with a phelopment of the planet that pays; several multiply */
+  speed: SpeedLookup<PhelopmentIdentifier>;
+}
+
 export interface PhormulaeJSON {
   resourceTypes: ResourceIdentifier[];
   energyTypes: ResourceIdentifier[];
@@ -44,11 +54,19 @@ export interface PhormulaeJSON {
   queueSlots: PhormulaJSON;
   researchSlots: PhormulaJSON;
   buildSpeed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
+  researchTime: Omit<ResearchTime, 'speed'> & {
+    speed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
+  };
   requirements: Partial<Record<PhelopmentIdentifier, PhelopmentRequirementJSON>>;
   prosumptions: Partial<
     Record<PhelopmentIdentifier, Partial<Record<ResourceIdentifier, PhormulaJSON>>>
   >;
 }
+
+const speedsToJSON = (speeds: SpeedLookup<PhelopmentIdentifier>) =>
+  Object.fromEntries(
+    Object.entries(speeds).map(([type, phormula]) => [type, phormula?.toJSON()]),
+  ) as Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
 
 type Rules = Pick<
   Phormulae,
@@ -63,6 +81,7 @@ type Rules = Pick<
   | 'prosumptions'
   | 'researchSlots'
   | 'buildSpeed'
+  | 'researchTime'
 >;
 
 /**
@@ -96,6 +115,7 @@ export class Phormulae {
     readonly researchSlots: Phormula = Phormula.constant(1),
     /** what shortens the build times of a planet (ADR 0027); several multiply */
     readonly buildSpeed: SpeedLookup<PhelopmentIdentifier> = {},
+    readonly researchTime: ResearchTime = { divisor: 2500 / 60, untimed: [], speed: {} },
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -121,6 +141,7 @@ export class Phormulae {
       rules.prosumptions,
       rules.researchSlots,
       rules.buildSpeed,
+      rules.researchTime,
     );
   }
 
@@ -210,9 +231,8 @@ export class Phormulae {
       minBuildTime,
       queueSlots: this.queueSlots.toJSON(),
       researchSlots: this.researchSlots.toJSON(),
-      buildSpeed: Object.fromEntries(
-        Object.entries(this.buildSpeed).map(([type, phormula]) => [type, phormula?.toJSON()]),
-      ),
+      buildSpeed: speedsToJSON(this.buildSpeed),
+      researchTime: { ...this.researchTime, speed: speedsToJSON(this.researchTime.speed) },
       requirements: Object.fromEntries(
         Object.entries(this.requirements).map(([type, requirement]) => [
           type,

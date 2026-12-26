@@ -61,6 +61,7 @@ describe('Phormulae', () => {
       queueSlots: { kind: 'constant', value: 5 },
       researchSlots: { kind: 'constant', value: 1 },
       buildSpeed: {},
+      researchTime: { divisor: 2500 / 60, untimed: [], speed: {} },
       requirements: {},
       prosumptions: {
         mine: { gold: { kind: 'polynomial', coefficient: 30, exponent: 1.1 } },

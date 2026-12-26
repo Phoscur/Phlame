@@ -105,6 +105,13 @@ const buildSpeed = {
   nanites: Phormula.power(2),
 };
 
+/** ADR 0028 */
+const researchTime = {
+  divisor: 1000 / 60,
+  untimed: [ResourceTypes.Liquid],
+  speed: { lab: Phormula.linear(1, 1) },
+};
+
 /**
  * The game's complete Phormulae (ADR 0014/0015): types + requirements + prosumptions.
  * Passed explicitly into every Economy (EngineFactory, services) - no global (ADR 0014).
@@ -112,7 +119,7 @@ const buildSpeed = {
 export const phormulae = resourcePhormulae
   .withRequirements(requirements)
   .withProsumptions(prosumptions)
-  .with({ buildSpeed });
+  .with({ buildSpeed, researchTime });
 
 const phelopment =
   <Type extends string>(type: Type) =>

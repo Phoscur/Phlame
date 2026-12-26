@@ -11,7 +11,7 @@ import {
 } from './resources';
 import { Phelopment, type PhelopmentIdentifier, type PhelopmentJSON } from './Phelopment';
 import type { Dependency } from './PhelopmentRequirement';
-import { Phormulae } from './Phormulae';
+import { Phormulae, type SpeedLookup } from './Phormulae';
 import { ProsumerCollection } from './resources/ProsumerCollection';
 import type { StockJSON } from './resources/Stock';
 import type { TimeUnit } from './resources/ResourceProcess';
@@ -27,6 +27,9 @@ export interface EconomyJSON<
 
 export type Grade = 'up' | 'down';
 
+/** what stands somewhere, as far as it speeds something up */
+export type Built = readonly { type: PhelopmentIdentifier; level: number }[];
+
 /** what a grade takes at the moment it was asked for */
 export interface Estimate<ResourceType extends ResourceIdentifier> {
   cost: ResourceCollection<ResourceType>;
@@ -35,6 +38,10 @@ export interface Estimate<ResourceType extends ResourceIdentifier> {
   /** ticks until the cost can be paid, Infinity when production never gets there; worked out on demand */
   readonly wait: TimeUnit;
 }
+
+/** how many times as fast something goes, with everything that speeds it up at its level */
+const speedWith = (speeds: SpeedLookup<PhelopmentIdentifier>, built: Built) =>
+  built.reduce((speed, { type, level }) => speed * (speeds[type]?.at(level) ?? 1), 1);
 
 /**
  * Economy is the sum of production and consumption of resources and energy
@@ -129,8 +136,13 @@ export class Economy<
   /**
    * What the next grade of a phelopment takes; undefined when there is none of that type, and for
    * an upgrade from its highest level
+   * @param payer what stands on the planet that pays for a research; left out for a building
    */
-  estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
+  estimate(
+    type: PhelopmentIdentifier,
+    grade: Grade,
+    payer?: Built,
+  ): Estimate<ResourceType> | undefined {
     const phelopment = this.phelopments.find((p) => p.type === type);
     if (!phelopment) return undefined;
     if (grade === 'up' && phelopment.level >= this.highestLevel(type)) return undefined;
@@ -138,7 +150,7 @@ export class Economy<
     const ticksUntilAffordable = () => this.ticksUntilAffordable(cost);
     return {
       cost,
-      duration: this.buildTime(cost),
+      duration: payer ? this.researchTime(cost, payer) : this.buildTime(cost),
       get wait() {
         return ticksUntilAffordable();
       },
@@ -155,21 +167,26 @@ export class Economy<
 
   /** how many times as fast it builds as without anything that speeds it up */
   get buildSpeed(): number {
-    return this.phelopments.reduce(
-      (speed, { type, level }) => speed * (this.phormulae.buildSpeed[type]?.at(level) ?? 1),
-      1,
-    );
+    return speedWith(this.phormulae.buildSpeed, this.phelopments);
   }
 
   protected buildTime(costs: ResourceCollection<ResourceType>): TimeUnit {
-    return Math.max(
-      this.phormulae.minBuildTime,
-      Math.floor(
-        costs.map((resource) => resource.amount).reduce((sum, amount) => sum + amount, 0) /
-          this.phormulae.buildTimeDivisor /
-          this.buildSpeed,
-      ),
-    );
+    return this.timeFor(costs, this.phormulae.buildTimeDivisor * this.buildSpeed);
+  }
+
+  protected researchTime(costs: ResourceCollection<ResourceType>, payer: Built): TimeUnit {
+    const { divisor, untimed, speed } = this.phormulae.researchTime;
+    return this.timeFor(costs, divisor * speedWith(speed, payer), untimed);
+  }
+
+  private timeFor(
+    costs: ResourceCollection<ResourceType>,
+    perTick: number,
+    untimed: ResourceIdentifier[] = [],
+  ): TimeUnit {
+    const timed = costs.asArray.filter(({ type }) => !untimed.includes(type));
+    const amount = timed.reduce((sum, resource) => sum + resource.amount, 0);
+    return Math.max(this.phormulae.minBuildTime, Math.floor(amount / perTick));
   }
 
   fetch(cost: ResourceCollection<ResourceType>): Economy<ResourceType, PhelopmentType> {

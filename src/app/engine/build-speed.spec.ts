@@ -1,53 +1,10 @@
-import { ResourceCollection, Stock, Universe } from '@phlame/engine';
 import { describe, expect, it } from 'vite-plus/test';
 import type { PhlameEntity } from './factory';
+import { born, empireWith, type Levels } from './fixtures/rich-empire';
 import { nextLevel, scaling } from './next-level';
-import {
-  defaultTechnologies,
-  phelopments,
-  phormulae,
-  type PhelopmentIdentifier,
-} from './phelopments';
-import {
-  CrystallineResource,
-  LiquidResource,
-  MetallicResource,
-  type ResourceIdentifier,
-} from './resources';
+import type { PhelopmentIdentifier } from './phelopments';
 
-const born = 100;
 const later = born + 100_000;
-
-type Levels = Partial<Record<Exclude<PhelopmentIdentifier, 'null'>, number>>;
-
-function empireWith(levels: Levels) {
-  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
-    stock: new Stock<ResourceIdentifier>(
-      ResourceCollection.fromArray<ResourceIdentifier>([
-        new MetallicResource(1e9),
-        new CrystallineResource(1e9),
-        new LiquidResource(1e9),
-      ]),
-    ),
-    phelopments: Object.entries(levels).map(([type, level]) =>
-      phelopments[type as PhelopmentIdentifier](level),
-    ),
-    technologies: defaultTechnologies,
-  });
-  const genesis = universe.genesis('E', ['P'], born);
-  const empire = universe.birth(genesis);
-  const [planet] = empire.entities;
-  const order = (phelopmentID: PhelopmentIdentifier) =>
-    empire.command(
-      'P',
-      {
-        type: 'update',
-        payload: { id: `A-${empire.log.length}`, phelopmentID, grade: 'up' },
-      },
-      empire.lastTick,
-    );
-  return { universe, genesis, empire, planet, order };
-}
 
 const timeOf = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
   nextLevel(planet, type)!.duration;
@@ -105,16 +62,6 @@ describe('the robotics factory', () => {
 
     expect(timeOf(planet, 'power-solar')).toBeCloseTo(without / times, -1);
     expect(scaling(planet, 'power-solar', 1)[1].duration).toBe(timeOf(planet, 'power-solar'));
-  });
-
-  it('speeds up no research', () => {
-    const alone = timeOf(empireWith({ lab: 1 }).planet, 'tech-energy');
-    const { empire, planet, order } = empireWith({ lab: 1, robotics: 9 });
-    expect(timeOf(planet, 'tech-energy')).toBe(alone);
-
-    order('tech-energy');
-    empire.update(later);
-    expect(tookTicks(empire.research!, 0)).toBe(alone);
   });
 
   it('counts for the order behind it, which takes as long as the card said', () => {

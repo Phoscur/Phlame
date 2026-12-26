@@ -261,9 +261,16 @@ export class Phlame<
     return this.economy.phelopments;
   }
 
-  /** what a grade would take from here on; undefined when there is no such phelopment or level */
-  estimate(type: PhelopmentIdentifier, grade: Grade): Estimate<ResourceType> | undefined {
-    return this.economy.estimate(type, grade);
+  /**
+   * What a grade would take from here on; undefined when there is no such phelopment or level
+   * @param payer the planet that would pay for it, itself when left out
+   */
+  estimate(
+    type: PhelopmentIdentifier,
+    grade: Grade,
+    payer: Phlame<ResourceType, UnitType> = this,
+  ): Estimate<ResourceType> | undefined {
+    return this.economy.estimate(type, grade, payer === this ? undefined : payer.phelopments);
   }
 
   /** build queue capacity, ruled by the Phormulae (interpreted by the economy) */
@@ -321,7 +328,7 @@ export class Phlame<
 
   private estimateOf(command: Action<ActionType>) {
     const { type, grade } = gradeOf(command);
-    return this.economy.estimate(type, grade);
+    return this.estimate(type, grade, this.payerOf(command));
   }
 
   /** all that can happen in the queue before time passes on */
