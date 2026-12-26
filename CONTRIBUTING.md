@@ -34,8 +34,9 @@ Thanks for your interest! Phlame is a spare-time passion project under
   (`tests/screenshot.spec.ts`). A change to the rules ends with a small match instead: the same
   build lists before and after, as a table.
 - **CI takes the standard pictures.** Every pull request's "Playwright Tests" run uploads the
-  game page, the catalog and the open modal as the artifact `screens`, linked in the run's job
-  summary. Your Look here section can point there when one of them shows the change.
+  game page by day and by night, every component of the catalog at three widths and the open modal
+  as the artifact `screens`, linked in the run's job summary. Your Look here section can point there
+  when one of them shows the change.
 
 ## Developing
 
