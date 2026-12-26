@@ -250,6 +250,8 @@ interface Scene {
   /** where a small picture looks at a level */
   focus: (level: number) => Focus;
   draw: Draw;
+  /** the last level that looks different, when the drawing ends before the others */
+  highest?: number;
 }
 
 const metalFrame: Frame = { y: 1.3, scaleY: 0.69 };
@@ -1500,6 +1502,189 @@ const solarPlant: Draw = (level, state) => {
   return { riches, site, parts, mast: [4, 172], moving: shimmer + rays };
 };
 
+const labFrame: Frame = { y: -16.6, scaleY: 0.7 };
+/** the lab is drawn in units of the scene, so that its domes stay round */
+const inUnitsOfScene = ({ y, scaleY }: Frame, art: string) =>
+  `<g transform="scale(${1 / SCALE_X} ${1 / scaleY}) translate(${-FRAME_X} ${-y})">${art}</g>`;
+const labLand = landscape({
+  moon: [352, 29, 14],
+  far: 'M0 80L44 78L58 58L128 56L144 76L214 80L240 66L304 64L322 78L424 80L450 56L474 50L566 50L584 68L648 72L666 58L744 56',
+  folds:
+    'M58 58l-6 18M128 56l6 16M240 66l-7 13M304 64l6 12M450 56l-9 22M474 50l-4 20M566 50l8 16M92 57l-3 12M520 50l3 13',
+  near: 'M0 96Q120 84 240 93T480 88T744 92',
+  ground:
+    soil('M0 112L120 106L220 109L330 105L430 109L560 107L744 112') +
+    oval('rock', 474, 126, 66, 14) +
+    oval('pit', 474, 126, 51, 9.5) +
+    path(
+      'f',
+      'M400 126l-16 2M408 136l-14 6M432 141l-8 8M474 143v9M516 141l8 8M540 136l14 6M548 126l16 2M426 126q48 12 96 0M0 124q80-10 150-6m24 3 80-4m16 12 70-3m240 4 100-6',
+    ) +
+    grain(53, 34, [4, 736], [118, 190], 0.05),
+});
+const lab: Draw = (_level, state) => {
+  const drawn = (art: string) => inUnitsOfScene(labFrame, art);
+  const spot = (x: number, y: number, width: number, height: number): Spot => [
+    round((x - FRAME_X) / SCALE_X),
+    round((y - labFrame.y) / labFrame.scaleY),
+    round(width / SCALE_X),
+    round(height / labFrame.scaleY),
+  ];
+  const lit = state !== 'halted';
+  const glow = (x: number, y: number, r: number) => (lit ? disc('gl', x, y, r) : '');
+
+  const meteorite =
+    glow(474, 116, 20) +
+    path('b', 'M455 126L459 111L471 103L486 106L494 117L490 127z') +
+    path('s', 'M455 126L459 111L471 103L468 116L472 127z') +
+    path('d', 'M471 103L468 116L472 127M468 116L482 113L486 106M482 113L490 127') +
+    path('w', 'M462 119l5-3l2 5l-4 3zM476 119l6-1l1 5l-6 1zM474 108l5 1l-3 4z');
+  const riches = drawn(meteorite + path('l', 'M446 104l-7-6M474 92v-8M501 102l7-6'));
+  const site =
+    drawn(meteorite + path('ghostline', 'M352 116V102Q352 90 364 90H392Q404 90 404 102V116z')) +
+    survey(112, 186) +
+    flagPeg(134, 190) +
+    flagPeg(196, 190);
+
+  const windows = (from: number, count: number, y: number) =>
+    times(count, (i) => windowPane(state, from + i * 9, y, 5, 5));
+  const magnetsOfRing: Pair[] = [200, 232, 270, 308, 340, 20, 52, 90, 128, 160].map((degrees) => {
+    const angle = (degrees * Math.PI) / 180;
+    return [round(474 + 74 * Math.cos(angle)), round(126 + 18 * Math.sin(angle))];
+  });
+
+  const parts: Part[] = [
+    [
+      12,
+      spot(396, 104, 156, 44),
+      drawn(
+        oval('pipe', 474, 126, 74, 18) +
+          oval('pipein', 474, 126, 74, 18) +
+          (lit ? oval('l', 474, 126, 74, 18) : '') +
+          magnetsOfRing.map(([x, y]) => path('b', `M${x - 4.5} ${y - 5}h9v10h-9z`)).join(''),
+      ),
+    ],
+    [0, null, drawn(meteorite)],
+    [
+      7,
+      spot(404, 60, 28, 52),
+      drawn(
+        path('b', 'M406 113V66H430V113z') +
+          path('s', 'M406 113V66H413V113z') +
+          path('d', 'M406 80H430M406 94H430') +
+          beam('M403 65H433') +
+          windows(415, 2, 71) +
+          windows(415, 2, 85) +
+          windows(415, 2, 99),
+      ),
+    ],
+    [
+      9,
+      spot(404, 38, 28, 26),
+      drawn(
+        path('o', 'M412 63L415 55M424 63L421 55') +
+          glow(418, 47, 17) +
+          disc('b', 418, 47, 10) +
+          disc('w', 418, 47, 4.2) +
+          oval('d', 418, 47, 10, 3.6) +
+          `<g transform="rotate(62 418 47)">${oval('d', 418, 47, 10, 3.6)}</g>`,
+      ),
+    ],
+    [
+      5,
+      spot(330, 104, 24, 10),
+      drawn(path('pipe', 'M330 110H354') + path('pipein', 'M330 110H354')),
+    ],
+    [
+      1,
+      spot(350, 88, 56, 28),
+      drawn(
+        path('b', 'M352 116V102Q352 90 364 90H392Q404 90 404 102V116z') +
+          path('s', 'M352 116V102Q352 90 364 90H369Q360 93 360 102V116z') +
+          path('d', 'M372 90V116M390 90V116') +
+          path('hole', 'M376 116V104.5a5.5 5.5 0 0 1 11 0V116z') +
+          path('l', 'M376 116V104.5a5.5 5.5 0 0 1 11 0V116') +
+          windowPane(state, 394, 100, 6, 6) +
+          windowPane(state, 363, 100, 6, 6) +
+          path('d', 'M345 116.5H411'),
+      ),
+    ],
+    [
+      1,
+      null,
+      drawn(
+        path('o', 'M322 101l-8 16M322 101l8 16M322 101v15') +
+          path('b', 'M332 106.5L307 90l4.5-7L336 99.5z') +
+          path('l', 'M307 90l4.5-7') +
+          disc('b', 322, 100, 2.4),
+      ),
+      3,
+    ],
+    [2, spot(334, 98, 10, 18), drawn(lampPost(340, 116, 17))],
+    [
+      8,
+      spot(386, 80, 14, 10),
+      drawn(path('b', 'M387 90.5A6 6 0 0 1 399 90.5z') + path('l', 'M389 87A5 5 0 0 1 393 84.6')),
+    ],
+    [10, spot(426, 116, 12, 24), drawn(lampPost(428, 138, 20))],
+    [
+      11,
+      spot(520, 100, 24, 26),
+      drawn(
+        path('o', 'M532 124V108M526 124l6-9l6 9') +
+          path('b', 'M523 101A10 10 0 0 0 541 101z') +
+          path('l', 'M532 104V97') +
+          disc('w', 532, 96, 1.8),
+      ),
+    ],
+    [
+      3,
+      spot(370, 64, 16, 26),
+      drawn(
+        path('o', 'M381 90V67M375 74h12M377 80h8') + disc('w', 381, 66, 2.4) + glow(381, 66, 7),
+      ),
+    ],
+    [
+      4,
+      spot(276, 62, 56, 54),
+      drawn(
+        path('b', 'M279 116V93H331V116z') +
+          path('s', 'M279 116V93H288V116z') +
+          windows(292, 4, 101) +
+          path('b', 'M279 92A26 26 0 0 1 331 92z') +
+          path('s', 'M279 92A26 26 0 0 1 305 66Q290 74 289 92z') +
+          path('hole', 'M289 72L300 66.5L315 92H301z') +
+          path('b', 'M297 90L281 61l9-5L307 85z') +
+          path('s', 'M297 90L281 61l3-1.7L301 88z') +
+          path('l', 'M281 61l9-5') +
+          glow(285, 58, 9) +
+          path('d', 'M309 66.5Q321 75 323 92M289 72L301 92M300 66.5L315 92') +
+          beam('M275 92.5H335') +
+          path('d', 'M271 116.5H338'),
+      ),
+    ],
+    [
+      6,
+      spot(448, 82, 52, 46),
+      drawn(
+        path('o', 'M446 130L474 80L502 130M474 80V95') +
+          path('d', 'M457 110H491M452 119L484 97M496 119L464 97') +
+          path('b', 'M469 95h10v6h-10z') +
+          path('l', 'M474 101v5'),
+      ),
+    ],
+  ];
+  const stone: Box = [455, 103, 39, 24];
+  const glowing = layer(
+    'gleam',
+    'meteorite',
+    stone,
+    stone,
+    path('l', 'M459 111L471 103L486 106M468 116L482 113L490 127M482 113L486 106M468 116L472 127'),
+  );
+  return { riches, site, parts, mast: [22, 192], moving: glowing };
+};
+
 const near = (x: number): Focus => ({ x, y: 36, zoom: 0.44 });
 const whole = (x: number): Focus => ({ x, y: 16, zoom: 0.35 });
 const low = (x: number): Focus => ({ x, y: 58, zoom: 0.52 });
@@ -1529,6 +1714,13 @@ const drawings = {
     focus: (level) => (level < 10 ? low(352) : near(level < 20 ? 362 : 460)),
     draw: solarPlant,
   },
+  lab: {
+    frame: labFrame,
+    land: labLand,
+    focus: (level) => (level < 4 ? low(360) : near(330)),
+    draw: lab,
+    highest: 12,
+  },
 } satisfies Record<string, Scene>;
 
 export type DrawnBuilding = keyof typeof drawings;
@@ -1537,8 +1729,12 @@ export const isDrawn = (type: string): type is DrawnBuilding => Object.hasOwn(dr
 
 export const focusOf = (type: DrawnBuilding, level: number) => drawings[type].focus(level);
 
+const mostLevelsDrawn = 40;
 /** above it, every level looks like this one */
-export const highestDrawnLevel = 40;
+export function highestDrawnLevel(type: DrawnBuilding): number {
+  const { highest }: Scene = drawings[type];
+  return highest ?? mostLevelsDrawn;
+}
 
 const escapeText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -1562,7 +1758,7 @@ export function drawBuilding(
   title: string,
 ): string {
   const { draw, frame, land } = drawings[type];
-  const level = Math.max(0, Math.min(highestDrawnLevel, Math.floor(askedLevel)));
+  const level = Math.max(0, Math.min(highestDrawnLevel(type), Math.floor(askedLevel)));
   const isSite = askedState === 'planned' || askedState === 'building';
   const state = level === 0 && !isSite ? 'unbuilt' : askedState;
   const drawing = draw(level, state);

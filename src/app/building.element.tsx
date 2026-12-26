@@ -19,6 +19,7 @@ const names = {
   'mine-liquid': 'building.mine-liquid',
   'power-solar': 'building.power-solar',
   'power-fusion': 'building.power-fusion',
+  lab: 'building.lab',
 } as const;
 
 export function nameOfBuilding(t: I18n, type: string) {
@@ -67,7 +68,7 @@ export function BuildingPicture({ t, type, level, state, downTo }: PictureProps)
   const word = t(`building.state.${state}`);
   const isLand = state === 'unbuilt' || state === 'planned';
   const title = isLand ? `${name}, ${word}` : t('building.picture', name, level, word);
-  const shownLevel = Math.min(downTo ?? level, highestDrawnLevel);
+  const shownLevel = Math.min(downTo ?? level, highestDrawnLevel(type));
   const key = [type, shownLevel, state, title].join('|');
   if (!drawn.has(key)) drawn.set(key, { __html: drawBuilding(type, shownLevel, state, title) });
   return <span class="building-picture" dangerouslySetInnerHTML={drawn.get(key)}></span>;

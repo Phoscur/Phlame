@@ -14,6 +14,7 @@ import { App } from './app.element';
 import {
   buildingStates,
   drawnBuildings,
+  highestDrawnLevel,
   siteStates,
   type BuildingState,
   type DrawnBuilding,
@@ -91,12 +92,14 @@ const startLevels: Levels = {
   'mine-crystalline': 1,
   'mine-liquid': 0,
   'power-solar': 1,
+  lab: 0,
 };
 const levelZero: Levels = {
   'mine-metallic': 0,
   'mine-crystalline': 0,
   'mine-liquid': 0,
   'power-solar': 0,
+  lab: 0,
 };
 
 const collected = ([metallic, crystalline, liquid]: Amounts) =>
@@ -178,6 +181,7 @@ const planets = {
       'mine-crystalline': 35,
       'mine-liquid': 35,
       'power-solar': 40,
+      lab: 12,
     }),
   'energy deficit': () =>
     planetFixture('catalog-deficit', [10000, 10000, 10000], {
@@ -293,6 +297,11 @@ const icons = {
   'close, cancel': () => <CrossIcon className="size-10" />,
   'next in line': () => <ChevronIcon className="size-10" />,
 };
+
+function levelsToShow(type: DrawnBuilding) {
+  const highest = highestDrawnLevel(type);
+  return [...[1, 5, 10, 20, 30].filter((level) => level < highest), highest];
+}
 
 const Swatch = ({ mode, value }: { mode: 'night' | 'day'; value: string }) => (
   <div>
@@ -441,7 +450,7 @@ export const catalog: readonly CatalogEntry[] = [
         name: `${type}, by level`,
         draw: () => (
           <div class="flex flex-wrap gap-3">
-            {[1, 5, 10, 20, 30, 40].map((level) => (
+            {levelsToShow(type).map((level) => (
               <PictureSpecimen type={type} level={level} state="running" words={`${level}`} />
             ))}
           </div>
@@ -477,6 +486,7 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
       { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
+      { name: 'yields nothing', type: 'lab', planet: freshPlanet },
     ].map(({ name, type, planet }) => ({
       name,
       draw: () => {

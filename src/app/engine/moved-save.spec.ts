@@ -77,7 +77,12 @@ describe('a save from before a building was added', () => {
 
   it('is from another universe and does not know the building', () => {
     expect(universe.owns(save)).toBe(false);
-    expect(levelsIn(save)).toEqual({ 'mine-metallic': 2, 'mine-crystalline': 1, 'power-solar': 1 });
+    expect(levelsIn(save)).toEqual({
+      'mine-metallic': 2,
+      'mine-crystalline': 1,
+      'power-solar': 1,
+      lab: 0,
+    });
   });
 
   it('moves along when the game starts, and builds the new building', async () => {

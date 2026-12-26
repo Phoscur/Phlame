@@ -50,6 +50,7 @@ shows them all.
 | `crystalline`      | crystal                                                    |
 | `liquid`           | liquid                                                     |
 | `energy`           | energy                                                     |
+| `research`         | the laboratory and what is researched in it                |
 | `on-picture`       | text on the picture of the planet, which is always dark    |
 | `on-picture-muted` | secondary text on that picture                             |
 
@@ -66,6 +67,7 @@ table and computes each pair by night and by day. A pair that is not here is not
 | `action`                                      | `ground`, `panel`, `queue`, `paid`, `hover` | 4.5:1    |
 | `accent`, `short`                             | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `metallic`, `crystalline`, `liquid`, `energy` | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
+| `research`                                    | `ground`, `panel`, `queue`, `paid`          | 4.5:1    |
 | `ink`, `short`                                | `halo`                                      | 4.5:1    |
 | `metallic`, `crystalline`, `liquid`           | `halo`                                      | 3:1      |
 | `on-action`                                   | `action`                                    | 4.5:1    |
