@@ -345,7 +345,12 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [x] Research: the empire is a Phlame whose phelopments are the technologies
       ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
       the first. It has no effect of its own.
-- [ ] More technologies, and the fusion plant, which needs the energy technology.
+- [ ] The fusion plant. It burns 10 liquid for 50 energy at level 1, both growing like the yield of
+      a mine, and needs the liquid mine at 5 and the energy technology at 3. First a way back: a
+      building that runs out of what it burns is halted, and nothing starts it again.
+      Its price is open. The old table gave it the crystal mine's 48 metal and 24 crystal,
+      by a factor of 1.8, which looks like a copying mistake.
+- [ ] More technologies. One of them adds up the laboratory levels of several planets.
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
 - [x] The nanite factory, up to level 8: each level halves the build times. It needs robotics 10 and the
@@ -359,9 +364,14 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
       transports = paired actions on two entities — first cross-entity consistency test).
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
-      UGamela-era buildings and numbers. The four live buildings already carry them, and the rest
-      of the tree is in the comment in `src/app/engine/phelopments.ts`. It stays frozen, so every
-      new balance is measured against it with the same build lists.
+      UGamela-era buildings and numbers. The live buildings and technologies already carry them. It
+      stays frozen, so every new balance is measured against it with the same build lists.
+      Still missing, besides the fusion plant and more technologies:
+  - [ ] Storages, which limit how much of a resource a planet keeps.
+  - [ ] A hangar that builds ships with cargo space.
+  - [ ] The space on a planet, and what expands it.
+  - [ ] Requirements where one of several is enough.
+  - [ ] The liquid mine by temperature: its yield times `1.28 - 0.002 * maxTemperature`.
 - [ ] Every rule that can differ is a switch in the `Phormulae`, never an `if` on the environment.
       The switch is then part of the Phingerprint (ADR 0011): two universes with different switches
       are different universes, and a replay knows which rules it ran under.

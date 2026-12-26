@@ -1,4 +1,15 @@
 import {
+  Phelopment,
+  PhelopmentRequirement,
+  Phormula,
+  ResourceCollection,
+  Stock,
+  type Dependency,
+  type PhelopmentJSON,
+  type ProsumptionLookup,
+  type RequirementLookup,
+} from '@phlame/engine';
+import {
   ResourceTypes,
   EnergyTypes,
   MetallicResource,
@@ -7,20 +18,9 @@ import {
   zeroResources,
   resourcePhormulae,
 } from './resources';
-export type Resources = ResourceTypes | EnergyTypes;
-import {
-  Phelopment,
-  PhelopmentRequirement,
-  Phormula,
-  ResourceCollection,
-  Stock,
-  type PhelopmentJSON,
-  type ProsumptionLookup,
-  type RequirementLookup,
-} from '@phlame/engine';
 
+export type Resources = ResourceTypes | EnergyTypes;
 export type PhelopmentIdentifier = keyof typeof phelopments;
-export type PhelopmentType = keyof typeof phelopments;
 
 /**
  * A first limit, as far as the scenes are drawn and well inside int32 prices. It is meant to rise
@@ -38,103 +38,41 @@ const highestLevels = {
   'tech-computer': 12,
 };
 
+const metal = (amount: number) => new MetallicResource(amount);
+const crystal = (amount: number) => new CrystallineResource(amount);
+const liquid = (amount: number) => new LiquidResource(amount);
+
+const requirement = (
+  type: keyof typeof highestLevels,
+  costs: (MetallicResource | CrystallineResource | LiquidResource)[],
+  costFactor: number,
+  dependencies: Dependency<PhelopmentIdentifier>[] = [],
+) =>
+  new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    type,
+    ResourceCollection.fromArray<Resources>(costs),
+    costFactor,
+    dependencies,
+    highestLevels[type],
+  );
+
 export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
-  'mine-metallic': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'mine-metallic',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(60),
-      new CrystallineResource(15),
-    ]),
-    1.5,
-    [],
-    highestLevels['mine-metallic'],
-  ),
-  'mine-crystalline': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'mine-crystalline',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(48),
-      new CrystallineResource(24),
-    ]),
-    1.6,
-    [],
-    highestLevels['mine-crystalline'],
-  ),
-  'mine-liquid': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'mine-liquid',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(225),
-      new CrystallineResource(75),
-    ]),
-    1.5,
-    [],
-    highestLevels['mine-liquid'],
-  ),
-  'power-solar': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'power-solar',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(75),
-      new CrystallineResource(30),
-    ]),
-    1.5,
-    [],
-    highestLevels['power-solar'],
-  ),
-  lab: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'lab',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(200),
-      new CrystallineResource(400),
-      new LiquidResource(200),
-    ]),
-    2,
-    [],
-    highestLevels.lab,
-  ),
-  robotics: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'robotics',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(400),
-      new CrystallineResource(120),
-      new LiquidResource(200),
-    ]),
-    2,
-    [],
-    highestLevels.robotics,
-  ),
-  nanites: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'nanites',
-    ResourceCollection.fromArray<Resources>([
-      new MetallicResource(1_000_000),
-      new CrystallineResource(500_000),
-      new LiquidResource(100_000),
-    ]),
-    2,
-    [
-      { type: 'robotics', level: 10 },
-      { type: 'tech-computer', level: 10 },
-    ],
-    highestLevels.nanites,
-  ),
-  'tech-energy': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'tech-energy',
-    ResourceCollection.fromArray<Resources>([
-      new CrystallineResource(800),
-      new LiquidResource(400),
-    ]),
-    2,
-    [{ type: 'lab', level: 1 }],
-    highestLevels['tech-energy'],
-  ),
-  'tech-computer': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
-    'tech-computer',
-    ResourceCollection.fromArray<Resources>([
-      new CrystallineResource(800),
-      new LiquidResource(400),
-    ]),
-    2,
-    [{ type: 'lab', level: 4 }],
-    highestLevels['tech-computer'],
-  ),
+  'mine-metallic': requirement('mine-metallic', [metal(60), crystal(15)], 1.5),
+  'mine-crystalline': requirement('mine-crystalline', [metal(48), crystal(24)], 1.6),
+  'mine-liquid': requirement('mine-liquid', [metal(225), crystal(75)], 1.5),
+  'power-solar': requirement('power-solar', [metal(75), crystal(30)], 1.5),
+  lab: requirement('lab', [metal(200), crystal(400), liquid(200)], 2),
+  robotics: requirement('robotics', [metal(400), crystal(120), liquid(200)], 2),
+  nanites: requirement('nanites', [metal(1_000_000), crystal(500_000), liquid(100_000)], 2, [
+    { type: 'robotics', level: 10 },
+    { type: 'tech-computer', level: 10 },
+  ]),
+  'tech-energy': requirement('tech-energy', [crystal(800), liquid(400)], 2, [
+    { type: 'lab', level: 1 },
+  ]),
+  'tech-computer': requirement('tech-computer', [crystal(800), liquid(400)], 2, [
+    { type: 'lab', level: 4 },
+  ]),
 };
 
 export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = {
@@ -148,8 +86,6 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
     [EnergyTypes.Electricity]: Phormula.polynomial(-10),
   },
   'mine-liquid': {
-    // TODO actually dependent on planet attribute maxTemperature - a future Phormula kind:
-    // 10 * lvl * lvl ** 1.1 * (-0.002 * planet.maxTemperature + 1.28)
     [ResourceTypes.Liquid]: Phormula.polynomial(10),
     [EnergyTypes.Electricity]: Phormula.polynomial(-10),
   },
@@ -178,24 +114,23 @@ export const phormulae = resourcePhormulae
   .withProsumptions(prosumptions)
   .with({ buildSpeed });
 
-export const phelopments = {
-  null: (level?: number, speed?: number) => new Phelopment('null', level, speed),
-  'mine-metallic': (level?: number, speed?: number) =>
-    new Phelopment('mine-metallic', level, speed),
-  'mine-crystalline': (level?: number, speed?: number) =>
-    new Phelopment('mine-crystalline', level, speed),
-  'mine-liquid': (level?: number, speed?: number) => new Phelopment('mine-liquid', level, speed),
-  'power-solar': (level?: number, speed?: number) => new Phelopment('power-solar', level, speed),
-  lab: (level?: number, speed?: number) => new Phelopment('lab', level, speed),
-  robotics: (level?: number, speed?: number) => new Phelopment('robotics', level, speed),
-  nanites: (level?: number, speed?: number) => new Phelopment('nanites', level, speed),
-  'tech-energy': (level?: number, speed?: number) => new Phelopment('tech-energy', level, speed),
-  'tech-computer': (level?: number, speed?: number) =>
-    new Phelopment('tech-computer', level, speed),
-} as const;
+const phelopment =
+  <Type extends string>(type: Type) =>
+  (level?: number, speed?: number) =>
+    new Phelopment<Resources, Type>(type, level, speed);
 
-// TODO time to get PhelopmentID type as keyof phelopments
-// - see if we need to refactor all the enums..
+export const phelopments = {
+  null: phelopment('null'),
+  'mine-metallic': phelopment('mine-metallic'),
+  'mine-crystalline': phelopment('mine-crystalline'),
+  'mine-liquid': phelopment('mine-liquid'),
+  'power-solar': phelopment('power-solar'),
+  lab: phelopment('lab'),
+  robotics: phelopment('robotics'),
+  nanites: phelopment('nanites'),
+  'tech-energy': phelopment('tech-energy'),
+  'tech-computer': phelopment('tech-computer'),
+} as const;
 
 export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] = [
   phelopments['mine-metallic'](1),
@@ -206,6 +141,7 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments.robotics(0),
   phelopments.nanites(0),
 ];
+
 /** what an empire can research, before it has */
 export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] = [
   phelopments['tech-energy'](0),
@@ -226,45 +162,3 @@ export class PhelopmentFactory {
     return phelopments[type] ? phelopments[type](level, speed) : phelopments.null(level, speed);
   }
 }
-
-/*
- * M0 reference — the full intended phelopment + tech tree (numbers from the UGamela era).
- * The live definitions above cover the first four phelopments; this block is the target to
- * grow into: proper string names still missing (numeric ids below), tech dependencies,
- * special phelopments (faster phelopment), and conversion of the formulas to Phormula
- * descriptors (ADR 0015). See PLAN.md M0/M2. Fusion (12) needs mine-liquid L5 + energy-tech
- * L3; nanites (15) need robots (14) L10 + tech 108 L10; tech 109 (computer)
- * lives on the Empire per "everything is a Phlame" (ADR 0012/0026).
- *
- * export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
- *   // Metallic mine
- *   1: new PhelopmentRequirement(1, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(60), new CrystallineResource(15)]), 1.5, []),
- *   // Crystalline mine
- *   2: new PhelopmentRequirement(2, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(48), new CrystallineResource(24)]), 1.6, []),
- *   // Liquid mine
- *   3: new PhelopmentRequirement(3, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(225), new CrystallineResource(75)]), 1.5, []),
- *   // power (solar)
- *   4: new PhelopmentRequirement(4, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(75), new CrystallineResource(30)]), 1.5, []),
- *   // power based on Liquid (fusion)
- *   12: new PhelopmentRequirement(12, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(48), new CrystallineResource(24)]), 1.8,
- *     [{ type: 3, level: 5 }, { type: 113, level: 3 }]),
- *   // robots are live, 14 below
- *   // nanites are live, 15 below
- *   // lab is live, 31 below
- *   // tech (above 100) — computer is live, 109 below
- *   // energy tech is live, 113 above
- *   // TODO remaining phelopments, tech and fleet (ids above 200)
- * };
- *
- * // prosumption per level (now Phormula.polynomial(coefficient), see live prosumptions above)
- * // 1 metallic mine: Metallic +30, Electricity -10
- * // 2 crystalline mine: Crystalline +20, Electricity -10
- * // 3 liquid mine: Liquid +10 (TODO * (-0.002*maxTemperature + 1.28)), Electricity -10
- * // 4 solar power: Electricity +20
- * // 12 fusion: Liquid -10, Electricity +50
- */
