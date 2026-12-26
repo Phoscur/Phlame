@@ -22,5 +22,5 @@ level that a technology asks for, there was no reason to extend one.
 
 - Extending the laboratory competes with everything else that a planet could build.
 - A save from before is refused once it has started a research (ADR 0023): the research would be done at
-  another tick. Every other save moves along.
+  another tick. [0032](./0032-the-numbers-of-the-original.md) comes with it and refuses the others too.
 - One queue for the empire stays. Several laboratories may join later, by a technology.

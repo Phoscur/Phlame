@@ -1,6 +1,14 @@
 import { Phormula } from './Phormula';
 
 describe('Phormula', () => {
+  it('compounds like the original: with the level, and by a share of each level before', () => {
+    const mine = Phormula.compound(30, 1.1);
+    expect([0, 1, 2, 10].map((level) => Math.round(mine.at(level)))).toEqual([0, 33, 73, 778]);
+    expect(Phormula.fromJSON(mine.toJSON())).toEqual(mine);
+    expect(mine.toJSON()).toEqual({ kind: 'compound', coefficient: 30, base: 1.1 });
+    expect(`${mine}`).toBe('Phormula[30*lvl*1.1^lvl]');
+  });
+
   it('should evaluate polynomial growth like the old closures', () => {
     const production = Phormula.polynomial(30);
     const consumption = Phormula.polynomial(-10);

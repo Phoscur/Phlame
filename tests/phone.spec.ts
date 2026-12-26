@@ -17,7 +17,7 @@ const words = {
     other: 'Deutsch',
     mines: ['Metal Mine', 'Crystal Mine', 'Liquid Synthesizer', 'Solar Plant'],
     stock: '10,000',
-    stockAfterATick: '10,030',
+    stockAfterATick: '10,033',
   },
   de: {
     exportSave: 'Spielstand exportieren',
@@ -30,7 +30,7 @@ const words = {
     other: 'English',
     mines: ['Metallmine', 'Kristallmine', 'Gas-Synthetisierer', 'Solarkraftwerk'],
     stock: '10.000',
-    stockAfterATick: '10.030',
+    stockAfterATick: '10.033',
   },
 } as const;
 

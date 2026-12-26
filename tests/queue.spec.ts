@@ -101,8 +101,8 @@ test('a slot opens one line below the strip, and only one at a time', async ({ p
   await build(page, 0, 3);
   await page.clock.fastForward(tick);
   const [metal, solar] = [slots(page).nth(0), slots(page).nth(1)];
-  await expect(metal).toHaveAccessibleName('Metal Mine to level 2, done in 30s');
-  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, starts in 30s');
+  await expect(metal).toHaveAccessibleName('Metal Mine to level 2, done in 10s');
+  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, starts in 10s');
   await expect(opened(page)).toHaveCount(0);
 
   await metal.click();
@@ -114,7 +114,7 @@ test('a slot opens one line below the strip, and only one at a time', async ({ p
   await solar.click();
   await expect(metal).toHaveAttribute('aria-expanded', 'false');
   await expect(opened(page)).toHaveCount(1);
-  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Starts in.*30s/s);
+  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Starts in.*10s/s);
   const row = await strip(page).boundingBox();
   expect((await opened(page).boundingBox())!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
   expect((await cancel(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -160,7 +160,7 @@ test('a tick leaves the opened order open and the focus where it is', async ({ p
   await expect(slots(page).first()).toHaveAccessibleName(/done in/);
   await expect(opened(page)).toContainText('Liquid Synthesizer');
   await expect(cancel(page)).toBeFocused();
-  await page.clock.fastForward(5 * tick);
+  await page.clock.fastForward(2 * tick);
   await expect(slots(page)).toHaveCount(2);
   await expect(opened(page)).toContainText('Liquid Synthesizer');
   await expect(liquid).toHaveAttribute('aria-expanded', 'true');
@@ -175,7 +175,7 @@ test('an opened order that starts stays open without Cancel and keeps the focus'
   await slots(page).nth(1).click();
   await page.keyboard.press('Tab');
   await expect(cancel(page)).toBeFocused();
-  await page.clock.fastForward(5 * tick);
+  await page.clock.fastForward(3 * tick);
   await expect(slots(page)).toHaveCount(1);
   await expect(opened(page)).toContainText(/Solar Plant.*Building/s);
   await expect(cancel(page)).toHaveCount(0);
@@ -190,7 +190,7 @@ test('when the opened order ends, its line closes and the next slot has the focu
   await page.clock.fastForward(tick);
   await slots(page).first().click();
   await expect(opened(page)).toContainText('Metal Mine');
-  await page.clock.fastForward(4 * tick);
+  await page.clock.fastForward(2 * tick);
   await expect(slots(page)).toHaveCount(1);
   await expect(opened(page)).toHaveCount(0);
   await expect(slots(page).first()).toHaveAccessibleName(/^Solar Plant/);
@@ -277,19 +277,19 @@ test('a started order shows its progress and no cancel, the next one takes its p
   page,
 }) => {
   await arrive(page, 1280);
-  await build(page, 0, 3);
+  await build(page, 2, 3);
   await page.clock.fastForward(tick);
   const [first, second] = [orders(page).nth(0), orders(page).nth(1)];
-  await expect(first).toContainText('30s');
+  await expect(first).toContainText('1m');
   await expect(first.getByRole('button')).toHaveCount(0);
   await expect(second).toContainText('Starts in');
   const width = async () => (await first.locator('.building-progress').boundingBox())!.width;
   const early = await width();
   expect(early).toBeGreaterThan(0);
   await page.clock.fastForward(tick);
-  await expect(first).toContainText('20s');
+  await expect(first).toContainText('50s');
   expect(await width()).toBeGreaterThan(early);
-  await page.clock.fastForward(3 * tick);
+  await page.clock.fastForward(6 * tick);
   await expect(orders(page)).toHaveCount(1);
   await expect(first).toContainText('Solar Plant');
   await expect(first).toContainText('Building');
@@ -300,11 +300,11 @@ test('an order that lacks stock says so and when it starts', async ({ page }) =>
   await own(page, 0);
   await build(page, 0);
   const slot = slots(page).first();
-  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, starts in 50s');
+  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, starts in 30s');
   await slot.click();
-  await expect(opened(page)).toContainText(/Lacks stock.*50s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*30s/s);
   await page.clock.fastForward(tick);
-  await expect(opened(page)).toContainText(/Lacks stock.*40s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*20s/s);
 });
 
 test('after a cancel no other order holds the focus', async ({ page }) => {
@@ -388,7 +388,7 @@ test('a focused cancel stays with its order when the one before is done', async 
   await build(page, 0, 3, 2);
   const cancel = queue(page).getByRole('button', { name: 'Cancel Liquid Synthesizer, level 1' });
   await cancel.focus();
-  await page.clock.fastForward(5 * tick);
+  await page.clock.fastForward(3 * tick);
   await expect(orders(page)).toHaveCount(2);
   await expect(cancel).toBeFocused();
   await page.keyboard.press('Enter');

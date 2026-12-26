@@ -3,7 +3,8 @@ export type PhormulaJSON =
   | { kind: 'constant'; value: number }
   | { kind: 'polynomial'; coefficient: number; exponent: number }
   | { kind: 'linear'; start: number; step: number }
-  | { kind: 'power'; base: number };
+  | { kind: 'power'; base: number }
+  | { kind: 'compound'; coefficient: number; base: number };
 
 export type PhormulaKind = PhormulaJSON['kind'];
 
@@ -51,6 +52,11 @@ export class Phormula {
     return new Phormula('power', base);
   }
 
+  /** `coefficient * level * base ** level`, the growth of the original, the base kept as exponent */
+  static compound(coefficient: number, base: number): Phormula {
+    return new Phormula('compound', coefficient, base);
+  }
+
   static fromJSON(json: PhormulaJSON): Phormula {
     switch (json.kind) {
       case 'zero':
@@ -63,6 +69,8 @@ export class Phormula {
         return Phormula.linear(json.start, json.step);
       case 'power':
         return Phormula.power(json.base);
+      case 'compound':
+        return Phormula.compound(json.coefficient, json.base);
     }
   }
 
@@ -82,6 +90,8 @@ export class Phormula {
         return this.exponent + this.coefficient * level;
       case 'power':
         return this.coefficient ** level;
+      case 'compound':
+        return this.coefficient * level * this.exponent ** level;
     }
   }
 
@@ -97,6 +107,8 @@ export class Phormula {
         return `Phormula[${this.exponent}+${this.coefficient}*lvl]`;
       case 'power':
         return `Phormula[${this.coefficient}^lvl]`;
+      case 'compound':
+        return `Phormula[${this.coefficient}*lvl*${this.exponent}^lvl]`;
     }
   }
 
@@ -114,6 +126,10 @@ export class Phormula {
         return { kind: this.kind, start: this.exponent, step: this.coefficient };
       case 'power':
         return { kind: this.kind, base: this.coefficient };
+      case 'compound': {
+        const { kind, coefficient, exponent: base } = this;
+        return { kind, coefficient, base };
+      }
     }
   }
 }

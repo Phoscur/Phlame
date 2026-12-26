@@ -82,10 +82,14 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await expect(planet(page)).toBeVisible();
 
   await upgrade(page).click();
-  await expect(queue(page).filter({ hasText: /Level 2.*Starts now/ })).toBeVisible();
+  await page.clock.fastForward(3 * tick);
+  await expect(queue(page)).toHaveCount(0);
+
+  await upgrade(page).click();
+  await expect(queue(page).filter({ hasText: /Level 3.*Starts now/ })).toBeVisible();
   // the build fetches its cost with the first tick
   await page.clock.fastForward(tick);
-  await expect(queue(page).filter({ hasText: /Level 2.*Building.*30s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 3.*Building.*30s/ })).toBeVisible();
   const building = await metal(page);
   expect(building.amount).toBeLessThan(10_000);
   expect(building.rate).toBeGreaterThan(0);
@@ -93,7 +97,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.goto('about:blank');
   await page.clock.fastForward(2 * tick);
   await page.goto(game);
-  await expect(queue(page).filter({ hasText: /Level 2.*Building.*10s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 3.*Building.*10s/ })).toBeVisible();
   expect((await metal(page)).amount).toBe(building.amount + 2 * building.rate);
   await picture(page, testInfo, 'the game from static files');
 
@@ -101,7 +105,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.clock.fastForward(3 * tick);
   await page.goto(game);
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 3' }),
   ).toBeVisible();
   await expect(queue(page)).toHaveCount(0);
   const built = await metal(page);

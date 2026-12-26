@@ -43,8 +43,8 @@ describe('an officer', () => {
 
   it('raises the yield of one building and leaves its demand and the others alone', () => {
     const [metal, crystal, liquid] = play(stocked, [], 100).produced;
-    expect(made('metal', 0.5)).toEqual([metal * 1.5, crystal, liquid]);
-    expect(made('crystal', 0.5)).toEqual([metal, crystal * 1.5, liquid]);
+    expect(made('metal', 1)).toEqual([metal * 2, crystal, liquid]);
+    expect(made('crystal', 1)).toEqual([metal, crystal * 2, liquid]);
     expect(made('energy', 0.5)).toEqual([metal, crystal, liquid]);
     const demand = (rules: typeof phormulae) => rules.prosumptionFor('mine-metallic').energy!.at(3);
     expect(demand(withOfficer('metal', 0.5))).toBe(demand(phormulae));

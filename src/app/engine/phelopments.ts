@@ -38,19 +38,33 @@ const highestLevels = {
   'tech-computer': 12,
 };
 
-const metal = (amount: number) => new MetallicResource(amount);
-const crystal = (amount: number) => new CrystallineResource(amount);
-const liquid = (amount: number) => new LiquidResource(amount);
+type Price = (factor: number) => MetallicResource | CrystallineResource | LiquidResource;
 
+/** the engine charges `cost * factor ** level`, so what it is given lies one step below level 1 */
+const stepBelow = (amount: number, factor: number) => Math.round(amount / factor);
+const metal =
+  (amount: number): Price =>
+  (factor) =>
+    new MetallicResource(stepBelow(amount, factor));
+const crystal =
+  (amount: number): Price =>
+  (factor) =>
+    new CrystallineResource(stepBelow(amount, factor));
+const liquid =
+  (amount: number): Price =>
+  (factor) =>
+    new LiquidResource(stepBelow(amount, factor));
+
+/** @param prices of level 1 */
 const requirement = (
   type: keyof typeof highestLevels,
-  costs: (MetallicResource | CrystallineResource | LiquidResource)[],
+  prices: Price[],
   costFactor: number,
   dependencies: Dependency<PhelopmentIdentifier>[] = [],
 ) =>
   new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     type,
-    ResourceCollection.fromArray<Resources>(costs),
+    ResourceCollection.fromArray<Resources>(prices.map((price) => price(costFactor))),
     costFactor,
     dependencies,
     highestLevels[type],
@@ -70,27 +84,29 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
   'tech-energy': requirement('tech-energy', [crystal(800), liquid(400)], 2, [
     { type: 'lab', level: 1 },
   ]),
-  'tech-computer': requirement('tech-computer', [crystal(800), liquid(400)], 2, [
-    { type: 'lab', level: 4 },
+  'tech-computer': requirement('tech-computer', [crystal(400), liquid(600)], 2, [
+    { type: 'lab', level: 1 },
   ]),
 };
+
+const growing = (coefficient: number) => Phormula.compound(coefficient, 1.1);
 
 export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = {
   null: {},
   'mine-metallic': {
-    [ResourceTypes.Metallic]: Phormula.polynomial(30),
-    [EnergyTypes.Electricity]: Phormula.polynomial(-10),
+    [ResourceTypes.Metallic]: growing(30),
+    [EnergyTypes.Electricity]: growing(-10),
   },
   'mine-crystalline': {
-    [ResourceTypes.Crystalline]: Phormula.polynomial(20),
-    [EnergyTypes.Electricity]: Phormula.polynomial(-10),
+    [ResourceTypes.Crystalline]: growing(20),
+    [EnergyTypes.Electricity]: growing(-10),
   },
   'mine-liquid': {
-    [ResourceTypes.Liquid]: Phormula.polynomial(10),
-    [EnergyTypes.Electricity]: Phormula.polynomial(-10),
+    [ResourceTypes.Liquid]: growing(10),
+    [EnergyTypes.Electricity]: growing(-20),
   },
   'power-solar': {
-    [EnergyTypes.Electricity]: Phormula.polynomial(20),
+    [EnergyTypes.Electricity]: growing(20),
   },
   lab: {},
   robotics: {},

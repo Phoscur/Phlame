@@ -58,14 +58,14 @@ test('an amount opens its rate, and a tick takes neither it nor the focus away',
 }) => {
   await arrive(page, 390);
   const metal = header(page).getByRole('button', { name: /^Metal/ });
-  const rate = page.getByText('+30 per tick');
+  const rate = page.getByText('+33 per tick');
   await expect(rate).toBeHidden();
   await metal.click();
   await expect(rate).toBeVisible();
   await expect(metal).toHaveAttribute('aria-expanded', 'true');
 
   await page.clock.fastForward(tick);
-  await expect(metal).toContainText('10,030');
+  await expect(metal).toContainText('10,033');
   await expect(rate).toBeVisible();
   await expect(metal).toBeFocused();
 
@@ -73,9 +73,9 @@ test('an amount opens its rate, and a tick takes neither it nor the focus away',
     .getByRole('button', { name: /^Energy/ })
     .click();
   await expect(rate).toBeHidden();
-  await expect(page.getByText('20 of 20 used')).toBeVisible();
+  await expect(page.getByText('22 of 22 used')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('20 of 20 used')).toBeHidden();
+  await expect(page.getByText('22 of 22 used')).toBeHidden();
 });
 
 test('energy is a balance with its sign', async ({ page }) => {
@@ -109,7 +109,7 @@ test('a light runs below the stock, is full at the end of a tick and begins anew
   );
   expect((await filled(page)).share).toBe(1);
   await page.clock.fastForward(tick);
-  await expect(header(page).getByRole('button', { name: /^Metal/ })).toContainText('10,030');
+  await expect(header(page).getByRole('button', { name: /^Metal/ })).toContainText('10,033');
   expect((await filled(page)).share).toBeLessThan(0.9);
 });
 

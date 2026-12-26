@@ -111,7 +111,7 @@ describe('the card of a technology', () => {
 
 describe('the place of the research', () => {
   it('stands below the build queue, with its own order', () => {
-    const page = pageOf(order(order(empireWith(), 'mine-metallic'), 'tech-energy'));
+    const page = pageOf(order(order(empireWith(), 'tech-energy'), 'mine-metallic'));
 
     const headings = [...page.querySelectorAll('ph-queue h2')].map((h) => h.textContent);
     expect(headings).toEqual(['Build queue', 'Research']);

@@ -355,7 +355,9 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
 - [x] The nanite factory, up to level 8: each level halves the build times. It needs robotics 10 and the
-      computer technology at 10, which needs a laboratory at 4.
+      computer technology at 10.
+- [x] Yields, prices and the computer technology go by the numbers of the original
+      ([ADR 0032](docs/decisions/0032-the-numbers-of-the-original.md)).
 - [ ] More special buildings, better assets/building images. Building faster costs resources that are
       then missing elsewhere.
 - [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets
@@ -422,6 +424,9 @@ Two players can compete today without a shared universe, because a game is its g
 log. Both start from the same genesis, each writes a build list, both play the same number of
 ticks, and `verify` replays each side. The console is enough to play one (`npx tsx
 tools/console/main.ts`).
+
+All five trials ran before the yields and prices of the original (ADR 0032), so their numbers no
+longer hold. Repeat them before a decision rests on them.
 
 First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
 
