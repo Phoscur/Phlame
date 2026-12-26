@@ -4,9 +4,9 @@ import { Empire, type EmpireJSON, tickOf } from './Empire';
 import type { GenesisJSON, SaveJSON, SaveSettingsJSON } from './EmpireLog';
 import type { Phelopment, PhelopmentIdentifier } from './Phelopment';
 import { canonicalJSON, phingerprint } from './Phingerprint';
-import { Phlame } from './Phlame';
+import { Phlame, type PhlameJSON } from './Phlame';
 import type { Phormulae } from './Phormulae';
-import type { ResourceIdentifier, Stock, TimeUnit } from './resources';
+import { ResourceCollection, type ResourceIdentifier, Stock, type TimeUnit } from './resources';
 
 /** what every planet of a universe starts with */
 export interface Newborn<
@@ -15,6 +15,8 @@ export interface Newborn<
 > {
   stock: Stock<ResourceType>;
   phelopments: Phelopment<ResourceType, PhelopmentType>[];
+  /** what an empire starts to know, and all it can research */
+  technologies?: Phelopment<ResourceType, PhelopmentType>[];
 }
 
 /** a snapshot beside the replay of its log; `ok` when both serialize to the same text */
@@ -75,7 +77,17 @@ export class Universe<
     return new Empire(
       genesis.empire,
       genesis.planets.map((id) => this.planet(id, genesis.tick)),
+      [],
+      this.research(genesis),
     );
+  }
+
+  private research({ empire, tick }: GenesisJSON) {
+    const { technologies } = this.newborn;
+    if (!technologies) return undefined;
+    const nothing = new Stock<ResourceType>(ResourceCollection.fromArray<ResourceType>([]));
+    const economy = new Economy(empire, nothing, technologies, this.phormulae.forResearch);
+    return new Phlame(empire, economy, [], tick);
   }
 
   save(
@@ -109,7 +121,8 @@ export class Universe<
   /**
    * The save as one of this universe (ADR 0023). One that is from here comes back untouched. One
    * from other rules moves in when its log, replayed here, leads to the snapshot it carries:
-   * phelopments the snapshot does not name are new and come with the replay.
+   * phelopments the snapshot does not name are new and come with the replay, and so are
+   * technologies.
    * @returns undefined when the rules here lead elsewhere, or cannot play the log at all
    */
   adopt(
@@ -130,7 +143,7 @@ export class Universe<
   }
 }
 
-/** a replayed empire without the phelopments its snapshot does not name */
+/** a replayed empire without the phelopments and technologies its snapshot does not name */
 function asSeenIn<
   ResourceType extends ResourceIdentifier,
   PhelopmentType extends PhelopmentIdentifier,
@@ -138,9 +151,13 @@ function asSeenIn<
   snapshot: EmpireJSON<ResourceType, PhelopmentType>,
   replayed: EmpireJSON<ResourceType, PhelopmentType>,
 ): EmpireJSON<ResourceType, PhelopmentType> {
-  const entities = replayed.entities.map((planet, i) => {
-    const known = new Set(snapshot.entities[i].phelopments.map(({ type }) => type));
-    return { ...planet, phelopments: planet.phelopments.filter(({ type }) => known.has(type)) };
-  });
-  return { ...replayed, entities };
+  type Snapshot = PhlameJSON<ResourceType, PhelopmentType>;
+  const knownTo = ({ phelopments }: Snapshot, present: Snapshot): Snapshot => {
+    const known = new Set(phelopments.map(({ type }) => type));
+    return { ...present, phelopments: present.phelopments.filter(({ type }) => known.has(type)) };
+  };
+  const { research, ...rest } = replayed;
+  const entities = replayed.entities.map((planet, i) => knownTo(snapshot.entities[i], planet));
+  if (!research || !snapshot.research) return { ...rest, entities };
+  return { ...rest, entities, research: knownTo(snapshot.research, research) };
 }

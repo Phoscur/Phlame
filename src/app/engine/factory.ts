@@ -19,6 +19,7 @@ import { PhelopmentFactory, phormulae, type PhelopmentIdentifier } from './phelo
 
 export type EmpireEntity = Empire<ResourceIdentifier, PhelopmentIdentifier>;
 export type PhlameEntity = Phlame<ResourceIdentifier, PhelopmentIdentifier>;
+type PlanetJSON = PhlameJSON<ResourceIdentifier, PhelopmentIdentifier>;
 
 @injectable()
 export class EngineFactory {
@@ -30,7 +31,24 @@ export class EngineFactory {
   ): Empire<ResourceIdentifier, PhelopmentIdentifier> {
     // the log is data only here - its projections are already inside entities[].actions;
     // copied, so a loaded snapshot stays a pristine backup while the empire's log grows
-    return new Empire(json.id, this.createEntities(json.entities), [...(json.log ?? [])]);
+    const entities = this.createEntities(json.entities);
+    const research = json.research && this.createResearch(json.research, entities);
+    return new Empire(json.id, entities, [...(json.log ?? [])], research);
+  }
+
+  /** its orders name the planet that pays, so the planets come first */
+  createResearch(
+    { id, tick, stock, phelopments, actions, consequences }: PlanetJSON,
+    planets: PhlameEntity[],
+  ): PhlameEntity {
+    const economy = this.createEconomy({ name: id, stock, phelopments }, phormulae.forResearch);
+    const research = new Phlame(id, economy, [], tick, [...consequences]);
+    for (const action of actions) {
+      const payer = planets.find((planet) => planet.id === action.concerns);
+      if (!payer) throw new Error(`Unknown planet pays for a research: ${action.concerns}`);
+      research.add({ ...action, concerns: payer });
+    }
+    return research;
   }
 
   createEntities(
@@ -68,19 +86,15 @@ export class EngineFactory {
     return phlame;
   }
 
-  createEconomy({
-    name,
-    stock,
-    phelopments,
-  }: EconomyJSON<ResourceIdentifier, PhelopmentIdentifier>): Economy<
-    ResourceIdentifier,
-    PhelopmentIdentifier
-  > {
+  createEconomy(
+    { name, stock, phelopments }: EconomyJSON<ResourceIdentifier, PhelopmentIdentifier>,
+    rules = phormulae,
+  ): Economy<ResourceIdentifier, PhelopmentIdentifier> {
     return new Economy(
       name,
       this.createStock(stock),
       phelopments.map((b) => this.createPhelopment(b)),
-      phormulae,
+      rules,
     );
   }
 

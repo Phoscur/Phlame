@@ -38,3 +38,4 @@ Reversing a decision gets a _new_ ADR that supersedes the old one — don't rewr
 - [0023 — Saves move along when the rules only add](0023-saves-move-along-when-rules-add.md) `accepted`
 - [0024 — The highest level is a rule](0024-the-highest-level-is-a-rule.md) `accepted`
 - [0025 — One research queue for the empire, paid by a planet](0025-one-research-queue-for-the-empire.md) `accepted`
+- [0026 — The empire researches as a Phlame of its own](0026-the-empire-researches-as-a-phlame.md) `accepted`

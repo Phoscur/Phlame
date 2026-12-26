@@ -59,6 +59,7 @@ describe('Phormulae', () => {
       rebalancingExponent: 1.1,
       minBuildTime: 2,
       queueSlots: { kind: 'constant', value: 5 },
+      researchSlots: { kind: 'constant', value: 1 },
       requirements: {},
       prosumptions: {
         mine: { gold: { kind: 'polynomial', coefficient: 30, exponent: 1.1 } },

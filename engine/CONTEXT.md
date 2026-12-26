@@ -73,6 +73,10 @@ Game layer (`src/lib/`):
   state transitions are appended as echoes (`${actionId}:started/:completed`, ADR 0018),
   the commands themselves are never touched. `queue` simulates the open commands ahead, and
   `forecast(type, grade)` does it with one more behind them.
+- **Research** — `Empire.research`, a Phlame whose phelopments are the technologies. Its orders are
+  paid from the stock of the planet they name (ADR 0026). It and the planets are one **crew**: one loop
+  (`play` in `Phlame.ts`) moves them all from event to event, and `queue` plays the same loop ahead on
+  copies.
 - **Empire** — the aggregate root (ADR 0012): owns the trusted command log
   (`enqueue` appends a `LogEntryJSON` in `(tick, seq)` order and projects Actions into
   the concerned entities), `update(tick)` drives the shared timeline, and

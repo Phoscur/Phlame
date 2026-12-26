@@ -1,0 +1,323 @@
+import {
+  type Command,
+  DependenciesUnmet,
+  KnowledgeStays,
+  NotCancellable,
+  QueueFull,
+} from './Command';
+import type { Empire } from './Empire';
+import type { SaveJSON } from './EmpireLog';
+import { phormulae, requirements, type Resources } from './examples';
+import { Phelopment, type PhelopmentIdentifier } from './Phelopment';
+import { PhelopmentRequirement } from './PhelopmentRequirement';
+import { Phormula } from './Phormula';
+import { ResourceCollection, Stock } from './resources';
+import { BlubbResource, SaltyResource, TumbleResource } from './resources/examples';
+import { Universe } from './Universe';
+
+const [MINE, POWER, LAB, ENERGY] = [2, 4, 31, 113];
+const BIRTH = 10;
+const LATER = BIRTH + 2000;
+
+const stockOf = (salties: number) =>
+  new Stock<Resources>(
+    ResourceCollection.fromArray<Resources>([
+      new TumbleResource(5000),
+      new SaltyResource(salties),
+      new BlubbResource(5000),
+    ]),
+  );
+const cheap = new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+  ENERGY,
+  ResourceCollection.fromArray<Resources>([new SaltyResource(100)]),
+  2,
+  [{ type: LAB, level: 1 }],
+  5,
+);
+const rules = phormulae.withRequirements({ ...requirements, [ENERGY]: cheap });
+
+interface Setup {
+  /** of the one resource that both a mine and the research cost */
+  salties?: number;
+  lab?: number;
+  slots?: number;
+  technologies?: Phelopment<Resources, PhelopmentIdentifier>[];
+}
+const universeWith = ({
+  salties: held = 5000,
+  lab = 1,
+  slots = 1,
+  technologies = [new Phelopment(ENERGY, 0)],
+}: Setup = {}) =>
+  new Universe<Resources, PhelopmentIdentifier>(
+    rules.with({ researchSlots: Phormula.constant(slots) }),
+    {
+      stock: stockOf(held),
+      phelopments: [new Phelopment(MINE, 1), new Phelopment(POWER, 2), new Phelopment(LAB, lab)],
+      technologies,
+    },
+  );
+type Played = Empire<Resources, PhelopmentIdentifier>;
+function start(setup?: Setup) {
+  const universe = universeWith(setup);
+  const genesis = universe.genesis('E', ['P1', 'P2'], BIRTH);
+  return { universe, genesis, empire: universe.birth(genesis) };
+}
+
+const order = (id: string, phelopmentID = ENERGY, grade: 'up' | 'down' = 'up'): Command => ({
+  type: 'update',
+  payload: { id, phelopmentID, grade },
+});
+const cancel = (action: string): Command => ({ type: 'cancel', payload: { action } });
+const salties = (empire: Played, planet: string) =>
+  empire.entity(planet).productionTable.find(([type]) => type === 'salties')![2];
+const known = (empire: Played) => empire.research!.levelOf(ENERGY);
+const copy = <T>(value: T) => JSON.parse(JSON.stringify(value)) as T;
+
+function refusalOf(command: () => unknown): unknown {
+  try {
+    command();
+  } catch (e) {
+    return e;
+  }
+  throw new Error('The command was taken');
+}
+
+describe('the research of an empire', () => {
+  it('is paid by the planet that orders it, and holds for the whole empire', () => {
+    const { empire } = start();
+    const entry = empire.command('P2', order('first'), BIRTH);
+    expect(entry.concerns).toEqual(['E', 'P2']);
+
+    empire.update(BIRTH + 1);
+    expect(salties(empire, 'P1') - salties(empire, 'P2')).toBe(200);
+    expect(known(empire)).toBe(0);
+
+    empire.update(LATER);
+    expect(known(empire)).toBe(1);
+    expect(empire.entity('P2').upcoming).toEqual([]);
+  });
+
+  it('runs beside the build queue of the planet', () => {
+    const { empire } = start();
+    empire.command('P1', order('mine', MINE), BIRTH);
+    empire.command('P1', order('energy'), BIRTH);
+    empire.update(BIRTH + 1);
+
+    expect(empire.entity('P1').startOf('mine')).toBe(BIRTH);
+    expect(empire.research!.startOf('energy')).toBe(BIRTH);
+  });
+
+  it('takes one order at a time for all planets, or as many as the rules say', () => {
+    const { empire } = start();
+    empire.command('P1', order('first'), BIRTH);
+    expect(refusalOf(() => empire.command('P2', order('second'), BIRTH))).toBeInstanceOf(QueueFull);
+
+    const { empire: wider } = start({ slots: 3 });
+    for (const [i, planet] of ['P1', 'P2', 'P1'].entries())
+      wider.command(planet, order(`order-${i}`), BIRTH);
+    expect(wider.research!.queue.map(({ startAt }) => startAt === BIRTH)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    wider.update(LATER);
+    expect(known(wider)).toBe(3);
+    expect(salties(wider, 'P2') - salties(wider, 'P1')).toBe(200 + 800 - 400);
+  });
+
+  it('needs what it depends on to stand already on the planet that orders', () => {
+    const { empire } = start({ lab: 0 });
+    empire.command('P1', order('lab', LAB), BIRTH);
+    expect(empire.unmet('P1', ENERGY)).toEqual([{ type: LAB, level: 1 }]);
+    expect(refusalOf(() => empire.command('P1', order('early'), BIRTH))).toBeInstanceOf(
+      DependenciesUnmet,
+    );
+
+    empire.update(LATER);
+    expect(empire.unmet('P1', ENERGY)).toEqual([]);
+    expect(empire.unmet('P2', ENERGY)).toEqual([{ type: LAB, level: 1 }]);
+    empire.command('P1', order('now'), LATER);
+    expect(empire.research!.upcoming).toHaveLength(1);
+  });
+
+  it('counts what was built while nobody looked', () => {
+    const { empire } = start({ lab: 0 });
+    empire.command('P1', order('lab', LAB), BIRTH);
+
+    expect(empire.lastTick).toBe(BIRTH);
+    expect(empire.command('P1', order('now'), LATER).tick).toBe(LATER);
+  });
+
+  it('lets a building depend on what is known', () => {
+    const needsEnergy = new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+      MINE,
+      cheap.costs,
+      2,
+      [{ type: ENERGY, level: 1 }],
+    );
+    const universe = new Universe<Resources, PhelopmentIdentifier>(
+      rules.withRequirements({ ...rules.requirements, [MINE]: needsEnergy }),
+      {
+        stock: stockOf(5000),
+        phelopments: [new Phelopment(MINE, 1), new Phelopment(LAB, 1)],
+        technologies: [new Phelopment(ENERGY, 0)],
+      },
+    );
+    const empire = universe.birth(universe.genesis('E', ['P1'], BIRTH));
+    empire.command('P1', order('energy'), BIRTH);
+    expect(refusalOf(() => empire.command('P1', order('mine', MINE), BIRTH))).toBeInstanceOf(
+      DependenciesUnmet,
+    );
+    empire.update(LATER);
+    expect(empire.command('P1', order('mine', MINE), LATER).concerns).toEqual(['P1']);
+  });
+
+  it('can be cancelled while it waits for stock, and not once it is paid for', () => {
+    const { empire } = start({ salties: 0 });
+    empire.command('P1', order('poor'), BIRTH);
+    empire.update(BIRTH + 1);
+    expect(empire.command('P2', cancel('poor'), BIRTH + 1).concerns).toEqual(['E', 'P2']);
+    expect(empire.research!.upcoming).toEqual([]);
+
+    const { empire: rich } = start();
+    rich.command('P1', order('paid'), BIRTH);
+    rich.update(BIRTH + 1);
+    expect(refusalOf(() => rich.command('P1', cancel('paid'), BIRTH + 1))).toBeInstanceOf(
+      NotCancellable,
+    );
+  });
+
+  it('is never undone', () => {
+    const { empire } = start({ technologies: [new Phelopment(ENERGY, 2)] });
+    expect(
+      refusalOf(() => empire.command('P1', order('down', ENERGY, 'down'), BIRTH)),
+    ).toBeInstanceOf(KnowledgeStays);
+  });
+});
+
+describe('a stock that a build and a research draw on', () => {
+  /** both wait for the same salties */
+  function contested() {
+    const played = start({ salties: 60 });
+    const { empire } = played;
+    empire.command('P1', order('mine', MINE), BIRTH);
+    empire.command('P1', order('energy'), BIRTH);
+    empire.command('P1', order('mine again', MINE), BIRTH);
+    return played;
+  }
+  const startsAndEnds = ({ echoes }: Played) =>
+    echoes.map(({ id, at }) => `${id} ${at}`).sort((a, b) => a.localeCompare(b));
+
+  it('goes to the build first when both could start', () => {
+    const { empire } = start({ salties: 250 });
+    empire.command('P1', order('energy'), BIRTH);
+    empire.command('P1', order('mine', MINE), BIRTH);
+    empire.update(BIRTH + 1);
+    expect(empire.entity('P1').startOf('mine')).toBe(BIRTH);
+    expect(empire.research!.startOf('energy')).toBeUndefined();
+  });
+
+  it('is foreseen the way it is played', () => {
+    const { empire } = contested();
+    const foreseen = [...empire.entity('P1').queue, ...empire.research!.queue].flatMap(
+      ({ action, startAt, completeAt }) => {
+        const id = String(action.consequence.payload['id']);
+        return [`${id}:started ${startAt}`, `${id}:completed ${completeAt}`];
+      },
+    );
+    empire.update(LATER);
+    expect(startsAndEnds(empire)).toHaveLength(6);
+    expect(foreseen.sort((a, b) => a.localeCompare(b))).toEqual(startsAndEnds(empire));
+  });
+
+  it('is played the same in one step and tick by tick, and by the replay', () => {
+    const { universe, genesis, empire: atOnce } = contested();
+    const { empire: slowly } = contested();
+    atOnce.update(LATER);
+    for (let tick = BIRTH; tick <= LATER; tick++) slowly.update(tick);
+
+    expect(JSON.stringify(slowly)).toBe(JSON.stringify(atOnce));
+    expect(universe.prove(genesis, atOnce).ok).toBe(true);
+  });
+
+  it('takes a planet along with the others when it is asked alone', () => {
+    const { empire: asked } = contested();
+    const { empire: together } = contested();
+    asked.entity('P1').update(LATER);
+    expect(JSON.stringify(asked)).toBe(JSON.stringify(together.update(LATER)));
+  });
+
+  it('has a forecast for one more research, paid by either planet', () => {
+    const { empire } = start({ salties: 60, slots: 2 });
+    for (const id of ['mine', 'mine again']) empire.command('P1', order(id, MINE), BIRTH);
+    const research = empire.research!;
+    const before = JSON.stringify(empire);
+    const [busy, idle] = ['P1', 'P2'].map((id) =>
+      research.forecast(ENERGY, 'up', empire.entity(id)),
+    );
+    expect(JSON.stringify(empire)).toBe(before);
+    expect(idle!.startAt).toBeLessThan(busy!.startAt);
+
+    empire.command('P1', order('energy'), BIRTH);
+    const [{ startAt, completeAt }] = research.queue;
+    expect([busy!.startAt, busy!.completeAt]).toEqual([startAt, completeAt]);
+  });
+});
+
+describe('a save with research', () => {
+  type Save = SaveJSON<Resources, PhelopmentIdentifier>;
+  function saved(setup?: Setup) {
+    const { universe, genesis, empire } = start(setup);
+    empire.command('P1', order('mine', MINE), BIRTH);
+    if (empire.research) empire.command('P1', order('energy'), BIRTH);
+    empire.update(BIRTH + 30);
+    return copy<Save>(universe.save(genesis, { timewarp: false }, empire));
+  }
+
+  it('names the technologies, which a universe without any leaves out', () => {
+    expect(saved().empire.research).toMatchObject({
+      id: 'E',
+      phelopments: [{ type: ENERGY }],
+      actions: [{ concerns: 'P1' }],
+    });
+    expect(saved({ technologies: undefined }).empire.research?.phelopments).toHaveLength(1);
+    const { empire } = beforeResearch();
+    expect(empire).not.toHaveProperty('research');
+  });
+
+  function beforeResearch() {
+    const universe = new Universe<Resources, PhelopmentIdentifier>(rules, {
+      stock: stockOf(5000),
+      phelopments: [new Phelopment(MINE, 1), new Phelopment(POWER, 2), new Phelopment(LAB, 1)],
+    });
+    const genesis = universe.genesis('E', ['P1', 'P2'], BIRTH);
+    const empire = universe.birth(genesis);
+    empire.command('P1', order('mine', MINE), BIRTH);
+    empire.update(BIRTH + 30);
+    return copy<Save>(universe.save(genesis, { timewarp: false }, empire));
+  }
+
+  it('from before there was any moves along', () => {
+    const save = beforeResearch();
+    const universe = universeWith();
+    const moved = copy(universe.adopt(save)!);
+    expect(universe.owns(moved)).toBe(true);
+    const { research, ...rest } = moved.empire;
+    expect(rest).toEqual(save.empire);
+    expect(research).toMatchObject({ phelopments: [{ type: ENERGY, level: 0 }], actions: [] });
+  });
+
+  it('moves along when a technology is added, and not when it claims to know more', () => {
+    const save = saved();
+    const OTHER = 109;
+    const withMore = universeWith({
+      technologies: [new Phelopment(ENERGY, 0), new Phelopment(OTHER, 0)],
+    });
+    const moved = copy(withMore.adopt(save)!);
+    expect(moved.empire.research!.phelopments.map(({ type }) => type)).toEqual([ENERGY, OTHER]);
+
+    save.empire.research!.phelopments[0].level += 1;
+    expect(withMore.adopt(save)).toBeUndefined();
+  });
+});

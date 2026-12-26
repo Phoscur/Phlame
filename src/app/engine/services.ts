@@ -88,7 +88,8 @@ export class EmpireService {
   }
 
   async queueGrade(planetId: ID, type: PhelopmentIdentifier, grade: Grade) {
-    if (!this.getEntity(planetId).phelopments.some((p) => p.type === type)) {
+    const isBuilding = this.getEntity(planetId).levelOf(type) !== undefined;
+    if (!isBuilding && !this.#current.isTechnology(type)) {
       throw new Error(`Unknown phelopment: ${type}`);
     }
     const actionId = actionID();
