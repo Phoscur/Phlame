@@ -185,7 +185,7 @@ export class Phlame<
   }
 
   /** a copy that knows of its history only what still counts */
-  private rehearsal(commands: Action<ActionType>[]): Phlame<ResourceType, UnitType> {
+  protected rehearsal(commands: Action<ActionType>[]): Phlame<ResourceType, UnitType> {
     const started = commands.flatMap((action) => this.echoOf(actionID(action), 'started') ?? []);
     return new Phlame(this.id, this.economy, [...commands], this.tick, started);
   }
@@ -339,7 +339,7 @@ export class Phlame<
     }
   }
 
-  private pay(cost: ResourceCollection<ResourceType>): boolean {
+  protected pay(cost: ResourceCollection<ResourceType>): boolean {
     if (!this.economy.stock.isFetchable(cost)) return false;
     this.economy = this.economy.fetch(cost);
     return true;

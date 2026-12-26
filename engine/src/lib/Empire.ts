@@ -94,6 +94,8 @@ export class Empire<
   command(planetId: ID, command: Command, now: TimeUnit): LogEntryJSON {
     const planet = this.entity(planetId);
     const at = Math.min(command.at ?? now, now);
+    // what is done by then counts, however long nobody has looked
+    this.moveTo(at);
     this.refuseImpossible(planet, command);
     return command.type === 'cancel'
       ? this.cancel(command.payload.action, planet, at)
@@ -164,13 +166,7 @@ export class Empire<
     concerns: Phlame<ResourceType, PhelopmentType>[],
     at: TimeUnit = this.lastTick,
   ): LogEntryJSON {
-    if (!Number.isInteger(at)) {
-      throw new Error(`Cannot enqueue at tick ${at}: not an integer`);
-    }
-    if (at < this.lastTick) {
-      throw new TickObserved(at, this.lastTick);
-    }
-    this.update(at);
+    this.moveTo(at);
     const entry: LogEntryJSON = {
       seq: this.seq,
       tick: at,
@@ -181,6 +177,17 @@ export class Empire<
     this.project(entry);
     this.log.push(entry);
     return entry;
+  }
+
+  /** @throws TickObserved when that lies in the past */
+  private moveTo(at: TimeUnit) {
+    if (!Number.isInteger(at)) {
+      throw new Error(`Cannot enqueue at tick ${at}: not an integer`);
+    }
+    if (at < this.lastTick) {
+      throw new TickObserved(at, this.lastTick);
+    }
+    this.update(at);
   }
 
   /**

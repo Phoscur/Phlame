@@ -141,6 +141,14 @@ describe('the research of an empire', () => {
     expect(empire.research!.upcoming).toHaveLength(1);
   });
 
+  it('counts what was built while nobody looked', () => {
+    const { empire } = start({ lab: 0 });
+    empire.command('P1', order('lab', LAB), BIRTH);
+
+    expect(empire.lastTick).toBe(BIRTH);
+    expect(empire.command('P1', order('now'), LATER).tick).toBe(LATER);
+  });
+
   it('lets a building depend on what is known', () => {
     const needsEnergy = new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
       MINE,
