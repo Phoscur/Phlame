@@ -128,6 +128,11 @@ export class EmpireService {
     });
   }
 
+  /** @throws when the port refuses, for a name that is too long */
+  async rename(planetId: ID, name: string) {
+    await this.#command(planetId, { at: this.#zeit().tick, type: 'rename', payload: { name } });
+  }
+
   async #command(planetId: ID, command: Command) {
     this.follow([await this.#commands().command(this.#current.id, planetId, command)]);
   }

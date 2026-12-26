@@ -74,6 +74,27 @@
   }
 }
 
+@utility planet-name-form {
+  .planet-heading:has(.planet-rename[aria-expanded='true']) ~ & {
+    display: flex;
+  }
+}
+
+@layer components {
+  /* the field stands where the name and the pencil were */
+  .planet-heading:has(.planet-rename[aria-expanded='true']) {
+    display: none;
+  }
+  /* the whole name is the button, so the keyboard underlines it instead of framing the pencil */
+  .planet-rename:focus-visible {
+    outline: none;
+  }
+  .planet-heading:has(.planet-rename:focus-visible) h2 {
+    text-decoration: underline 3px var(--color-focus);
+    text-underline-offset: 0.08em;
+  }
+}
+
 @custom-variant max-narrow (@container (width < 22.5rem));
 @custom-variant menu-open (:root[data-menu='open'] &);
 

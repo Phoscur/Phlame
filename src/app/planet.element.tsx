@@ -1,7 +1,9 @@
 import { BuildingFold, clickedInFold, nameButtonOf } from './building.details';
 import { BuildingCard } from './building.element';
 import { queueToJSX } from './queue.element';
+import { LONGEST_NAME } from '@phlame/engine';
 import { I18n } from './i18n';
+import { CheckIcon, CrossIcon, PencilIcon } from './icons.svg';
 import { PhlameEntity } from './engine';
 import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
@@ -55,6 +57,72 @@ const Cards = ({ t, planet, opened, home, list }: CardsProps) => (
   </ul>
 );
 
+export function nameOfPlanet(t: I18n, { name }: PlanetName, number?: number) {
+  if (name) return name;
+  return number === undefined ? t('nav.planet') : t('nav.planet.number', number);
+}
+
+interface PlanetName {
+  name?: string;
+}
+
+/** a long name takes up to three lines on a phone */
+const sizeFor = (name: string) =>
+  name.length > 10 ? 'text-2xl @4xl:text-5xl' : 'text-4xl @4xl:text-6xl';
+
+const onPicture =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-panel text-action ring-1 ring-inset ring-edge hover:bg-hover';
+
+/** the name over the picture; a click on it puts a field in its place */
+const PlanetHeading = ({
+  t,
+  planet,
+  number,
+}: {
+  t: I18n;
+  planet: PhlameEntity;
+  number?: number;
+}) => (
+  <>
+    <div class="planet-heading relative flex min-h-11 min-w-0 items-center gap-2">
+      <h2
+        class={`${sizeFor(nameOfPlanet(t, planet, number))} line-clamp-3 min-w-0 wrap-anywhere font-display font-bold uppercase text-on-picture`}
+      >
+        {nameOfPlanet(t, planet, number)}
+      </h2>
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-label={t('planet.rename')}
+        class="planet-rename shrink-0 cursor-pointer text-on-picture-muted after:absolute after:inset-0 hover:text-on-picture"
+      >
+        <PencilIcon className="size-4" />
+      </button>
+    </div>
+    <form data-planet={planet.id} class="planet-name-form hidden w-full items-center gap-2">
+      <input
+        name="name"
+        aria-label={t('planet.name')}
+        maxlength={LONGEST_NAME}
+        placeholder={nameOfPlanet(t, {}, number)}
+        data-stands={planet.name ?? ''}
+        autocomplete="off"
+        class="min-h-11 min-w-0 grow rounded border border-edge bg-panel px-3 text-lg text-ink @4xl:max-w-md"
+      />
+      <button type="submit" aria-label={t('planet.name.keep')} class={`${onPicture} shrink-0`}>
+        <CheckIcon className="size-5" />
+      </button>
+      <button
+        type="button"
+        aria-label={t('planet.name.leave')}
+        class={`${onPicture} planet-name-leave shrink-0`}
+      >
+        <CrossIcon className="size-5" />
+      </button>
+    </form>
+  </>
+);
+
 const heading = 'border-b border-ink pb-2 font-display text-xl font-bold @4xl/planet:text-2xl';
 
 /** in a narrow place the queues take room only once something is ordered */
@@ -74,9 +142,7 @@ export const planetToJSX = (
         data-link-target="planet"
         class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
       >
-        <h2 class="truncate font-display text-4xl font-bold uppercase text-on-picture @4xl:text-6xl">
-          {number === undefined ? t('nav.planet') : t('nav.planet.number', number)}
-        </h2>
+        <PlanetHeading t={t} planet={planet} number={number} />
       </div>
       <div class="@container/planet mt-3 @4xl:mt-5">
         <div class="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-6">
@@ -120,6 +186,11 @@ export interface RegulateDetail {
   speed: number;
 }
 
+export interface RenameDetail {
+  planetId: string;
+  name: string;
+}
+
 /** the card that is folded out, null while none is */
 export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | null;
 
@@ -147,9 +218,34 @@ export class PlanetElement extends HTMLElement {
 
   #foldOnEscape = ({ key, target }: KeyboardEvent) => {
     const card = (target as Element).closest('.cards > li');
+    if (key === 'Escape' && this.#nameForm.contains(target as Element))
+      return this.#askForName(false);
     if (key !== 'Escape' || !card?.querySelector('.building-fold')) return;
     nameButtonOf(card).focus();
     this.#tellDetails();
+  };
+
+  get #nameForm() {
+    return this.querySelector<HTMLFormElement>('.planet-name-form')!;
+  }
+
+  #askForName(asks: boolean) {
+    const pencil = this.querySelector<HTMLElement>('.planet-rename')!;
+    pencil.setAttribute('aria-expanded', `${asks}`);
+    const input = this.#nameForm.querySelector('input')!;
+    input.value = input.dataset.stands!;
+    if (!asks) return pencil.focus();
+    input.focus();
+    input.select();
+  }
+
+  #rename = (event: Event) => {
+    event.preventDefault();
+    const form = this.#nameForm;
+    const { value: name } = form.querySelector('input')!;
+    const detail = { planetId: form.dataset.planet!, name };
+    this.dispatchEvent(new CustomEvent('phlame:rename', { bubbles: true, detail }));
+    this.#askForName(false);
   };
 
   #regulate = ({ target }: Event) => {
@@ -165,6 +261,7 @@ export class PlanetElement extends HTMLElement {
     this.removeEventListener('focusin', this.#showWhole);
     this.removeEventListener('keydown', this.#foldOnEscape);
     this.removeEventListener('change', this.#regulate);
+    this.removeEventListener('submit', this.#rename);
   }
 
   connectedCallback() {
@@ -172,8 +269,11 @@ export class PlanetElement extends HTMLElement {
     this.addEventListener('focusin', this.#showWhole);
     this.addEventListener('keydown', this.#foldOnEscape);
     this.addEventListener('change', this.#regulate);
+    this.addEventListener('submit', this.#rename);
     this.addEventListener('click', (e: Event) => {
       const target = e.target as HTMLElement;
+      if (target.closest('.planet-rename')) return this.#askForName(true);
+      if (target.closest('.planet-name-leave')) return this.#askForName(false);
       const opener = target.closest<HTMLElement>('.building-open');
       if (opener) {
         const name = nameButtonOf(opener.closest('li')!);

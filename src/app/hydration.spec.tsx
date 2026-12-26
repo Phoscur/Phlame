@@ -27,6 +27,7 @@ describe('a page that takes the empire over from its markup', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', NothingToObserve);
     vi.stubGlobal('ResizeObserver', NothingToObserve);
+    Element.prototype.scrollIntoView ??= () => {};
     Element.prototype.animate ??= () => ({ play() {}, pause() {}, cancel() {} }) as Animation;
     page = new DOMInjector();
     page.attach(document.body);
@@ -111,6 +112,29 @@ describe('a page that takes the empire over from its markup', () => {
       expect(document.querySelector('.building-speed')?.textContent).toContain('40%'),
     );
     expect(output.value).toBe('40');
+  });
+
+  it('puts a field in the place of the name, and leaves the name or gives the one that is typed', async () => {
+    const rename = vi.spyOn(service, 'rename').mockResolvedValue();
+    const pencil = document.querySelector<HTMLElement>('.planet-rename')!;
+    const input = document.querySelector<HTMLInputElement>('.planet-name-form input')!;
+    const asks = () => pencil.getAttribute('aria-expanded') === 'true';
+
+    pencil.click();
+    expect(asks()).toBe(true);
+    expect(document.activeElement).toBe(input);
+    input.value = 'a draft';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(asks()).toBe(false);
+    expect(document.activeElement).toBe(pencil);
+
+    pencil.click();
+    expect(input.value).toBe('');
+    input.value = 'Alpha';
+    input.form!.requestSubmit();
+    expect(asks()).toBe(false);
+    expect(rename).toHaveBeenCalledTimes(1);
+    expect(rename).toHaveBeenCalledWith('P-one', 'Alpha');
   });
 
   it('keeps its empire when the language changes', async () => {

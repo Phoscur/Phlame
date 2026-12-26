@@ -14,6 +14,7 @@ export type Command = {
     }
   | { type: 'cancel'; payload: { action: string } }
   | { type: 'regulate'; payload: { phelopmentID: PhelopmentIdentifier; speed: number } }
+  | { type: 'rename'; payload: { name: string } }
 );
 
 /** the rules say no to a command that is well-formed; nothing is logged then */
@@ -65,6 +66,18 @@ export class NoSuchSpeed extends CommandRefused {
 export class NothingToRegulate extends CommandRefused {
   constructor(type: PhelopmentIdentifier) {
     super(`Cannot regulate [${type}]: nothing stands there that produces or consumes`);
+  }
+}
+
+/** as many letters as a name may have */
+export const LONGEST_NAME = 20;
+
+/** a name as it is kept: on one line, without space around it */
+export const nameFrom = (typed: string) => typed.replace(/\s+/g, ' ').trim();
+
+export class NameTooLong extends CommandRefused {
+  constructor(name: string) {
+    super(`Cannot rename: [${name}] has more than ${LONGEST_NAME} letters`);
   }
 }
 

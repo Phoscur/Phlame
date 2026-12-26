@@ -6,7 +6,7 @@ import { PhelopmentIdentifier } from './engine/phelopments';
 import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
-import { planetToJSX, type OpenDetails } from './planet.element';
+import { nameOfPlanet, planetToJSX, type OpenDetails } from './planet.element';
 import { planetsToJSX } from './planets.element';
 import { stockToJSX } from './resources.element';
 import type { PhlameEntity } from './engine';
@@ -46,7 +46,7 @@ const PlanetColumn = ({ t, planet, details, number }: PlanetProps & { number: nu
   <ph-ctx
     id={planet.id}
     role="region"
-    aria-label={t('nav.planet.number', number)}
+    aria-label={nameOfPlanet(t, planet, number)}
     class="planet-column @container relative block snap-start overflow-y-auto border-rule @3xl:not-last:border-r"
   >
     <header
@@ -87,6 +87,7 @@ export const gameToJSX = (
       {empire.entities.length > 1
         ? planetsToJSX(
             t,
+            empire.entities.map((planet, index) => nameOfPlanet(t, planet, index + 1)),
             empire.entities.map((planet, index) => (
               <PlanetColumn t={t} planet={planet} details={details} number={index + 1} />
             )),

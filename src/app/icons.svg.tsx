@@ -96,6 +96,18 @@ export const EyeIcon = ({ className }: Icon) => (
   </svg>
 );
 
+export const PencilIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3" />
+  </svg>
+);
+
+export const CheckIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M4 10.5l4 4 8-9" />
+  </svg>
+);
+
 export const CrossIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
     <path d="M5 5l10 10M15 5L5 15" />

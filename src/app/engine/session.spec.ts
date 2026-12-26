@@ -38,6 +38,7 @@ const regulate = (speed: number, at: number): Command => ({
   payload: { phelopmentID: 'power-solar', speed },
   at,
 });
+const rename = (name: string): Command => ({ type: 'rename', payload: { name } });
 
 interface Played {
   port: CommandPort;
@@ -105,11 +106,13 @@ describe('both command ports', () => {
     entries.push(await give(upgrade('A-3', BIRTH + 3))); // into the unobserved window
     entries.push(await give(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
     entries.push(await give(regulate(70, BIRTH + 5)));
+    entries.push(await give(rename(' Alpha ')));
     const refusals: string[] = [];
     for (const command of [
       upgrade('A-4', BIRTH + 4),
       cancel('nobody', BIRTH + 5),
       regulate(75, BIRTH + 5),
+      rename('a'.repeat(21)),
     ]) {
       await give(command).catch((e: Error) => refusals.push(e.message));
     }
@@ -131,12 +134,14 @@ describe('both command ports', () => {
       [2, BIRTH + 3, ActionTypes.UPDATE],
       [3, BIRTH + 5, ActionTypes.CANCEL],
       [4, BIRTH + 5, ActionTypes.REGULATE],
+      [5, BIRTH + 5, ActionTypes.RENAME],
     ]);
     for (const { refusals } of [inBrowser, onServer]) {
       expect(refusals).toEqual([
         expect.stringContaining('Cannot backdate'),
         expect.stringContaining('Cannot cancel [nobody]'),
         expect.stringContaining('Cannot regulate to 75 %'),
+        expect.stringContaining('Cannot rename'),
       ]);
     }
   });

@@ -342,6 +342,10 @@ export class Economy<
     return grade === 'up' ? this.upgrade(type) : this.downgrade(type);
   }
 
+  named(name: string): Economy<ResourceType, PhelopmentType> {
+    return new Economy(name, this.stock, this.phelopments, this.phormulae, this.knowledge);
+  }
+
   /** whether its speed makes a difference */
   isRegulable(type: PhelopmentIdentifier): boolean {
     return Object.keys(this.phormulae.prosumptionFor(type)).length > 0;

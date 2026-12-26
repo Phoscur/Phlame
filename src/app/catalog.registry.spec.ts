@@ -46,6 +46,7 @@ describe('catalog registry', () => {
       'queue waiting for resources',
       'level 0',
       'highest level',
+      'with a name',
       'nanites in sight',
       'energy deficit',
     ]);

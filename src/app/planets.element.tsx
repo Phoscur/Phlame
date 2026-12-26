@@ -2,19 +2,19 @@ import type { Child } from 'hono/jsx';
 import type { I18n } from './i18n';
 
 /** several planets side by side, and the row that names them while not all of them fit */
-export const planetsToJSX = (t: I18n, columns: Child[]) => (
+export const planetsToJSX = (t: I18n, names: string[], columns: Child[]) => (
   <ph-planets class="@container flex min-h-0 grow flex-col">
     <nav
       aria-label={t('nav.planets')}
       class="planet-names flex shrink-0 overflow-x-auto border-b border-rule bg-panel pl-12 in-data-fits:hidden lg:menu-open:pl-3"
     >
-      {columns.map((_, index) => (
+      {names.map((name, index) => (
         <button
           type="button"
           aria-current={index === 0 ? 'true' : undefined}
           class="min-h-14 shrink-0 border-b-4 border-panel px-3 pt-1 text-muted hover:bg-hover aria-[current=true]:border-action aria-[current=true]:font-semibold aria-[current=true]:text-ink"
         >
-          {t('nav.planet.number', index + 1)}
+          {name}
         </button>
       ))}
     </nav>

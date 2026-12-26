@@ -55,7 +55,7 @@ export class EngineFactory {
     es: PhlameJSON<ResourceIdentifier, PhelopmentIdentifier>[],
   ): Phlame<ResourceIdentifier, PhelopmentIdentifier>[] {
     return es.map((p) =>
-      this.createPhlame(p.id, p.tick, p.stock, p.phelopments, p.actions, p.consequences),
+      this.createPhlame(p.id, p.tick, p.stock, p.phelopments, p.actions, p.consequences, p.name),
     );
   }
 
@@ -67,11 +67,12 @@ export class EngineFactory {
     actions: PhlameJSON<ResourceIdentifier, PhelopmentIdentifier>['actions'] = [],
     // open consequences are state while saves are snapshot-based (ADR 0018)
     consequences: PhlameJSON<ResourceIdentifier, PhelopmentIdentifier>['consequences'] = [],
+    name = id,
   ): Phlame<ResourceIdentifier, PhelopmentIdentifier> {
     const phlame = new Phlame(
       id,
       this.createEconomy({
-        name: `${id}`,
+        name,
         stock,
         phelopments,
       }),

@@ -45,3 +45,4 @@ Reversing a decision gets a _new_ ADR that supersedes the old one — don't rewr
 - [0030 — Planets know what the empire knows](0030-planets-know-what-the-empire-knows.md) `accepted`
 - [0031 — Technologies that work everywhere](0031-technologies-that-work-everywhere.md) `accepted`
 - [0032 — The numbers of the original](0032-the-numbers-of-the-original.md) `accepted`
+- [0033 — A planet has the name the player gives it](0033-a-planet-has-the-name-the-player-gives-it.md) `accepted`
