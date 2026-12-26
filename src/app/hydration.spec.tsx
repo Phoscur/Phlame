@@ -76,6 +76,43 @@ describe('a page that takes the empire over from its markup', () => {
     expect(service.current).toBe(taken);
   });
 
+  it('sets the output of a building, and takes back on the page what is refused', async () => {
+    const command = vi.spyOn(page.inject(EmpireService), 'regulate');
+    root.dispatchEvent(
+      new CustomEvent('phlame:details', { detail: { planetId: 'P-one', type: 'power-solar' } }),
+    );
+    const output = await vi.waitFor(() => {
+      const select = document.querySelector<HTMLSelectElement>('.building-output select');
+      expect(select?.value).toBe('100');
+      return select!;
+    });
+    const choose = (percent: string) => {
+      output.value = percent;
+      output.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    command.mockRejectedValueOnce(new Error('refused'));
+    choose('30');
+    expect(command).toHaveBeenCalledWith('P-one', 'power-solar', 30);
+    await vi.waitFor(() => expect(output.value).toBe('100'));
+
+    vi.stubGlobal('fetch', async () => {
+      const entry = {
+        seq: 0,
+        tick: service.current.lastTick,
+        type: 'regulate',
+        concerns: ['P-one'],
+        payload: { phelopmentID: 'power-solar', speed: 40 },
+      };
+      return new Response(JSON.stringify(entry), { status: 201 });
+    });
+    choose('40');
+    await vi.waitFor(() =>
+      expect(document.querySelector('.building-speed')?.textContent).toContain('40%'),
+    );
+    expect(output.value).toBe('40');
+  });
+
   it('keeps its empire when the language changes', async () => {
     const taken = service.current;
     root.setAttribute('lang', 'de');

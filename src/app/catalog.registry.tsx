@@ -286,6 +286,9 @@ const stocks = {
     planetFixture('catalog-full', [5000, 2500, 5000], startLevels, [5000, 5000, 5000]),
 } satisfies Record<string, () => PhlameEntity>;
 
+const regulated = (type: PhelopmentIdentifier, speed: number) => () =>
+  stocks.thousands().regulate(type, speed);
+
 const icons = {
   metal: () => <ResourceIcon type={ResourceTypes.Metallic} className="size-10" />,
   crystal: () => <ResourceIcon type={ResourceTypes.Crystalline} className="size-10" />,
@@ -514,6 +517,8 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'stock too small', type: 'mine-crystalline', planet: stocks.zero },
       { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
+      { name: 'half its output', type: 'mine-metallic', planet: regulated('mine-metallic', 50) },
+      { name: 'stands still', type: 'power-solar', planet: regulated('power-solar', 0) },
       { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
       { name: 'researches faster', type: 'lab', planet: freshPlanet },
       { name: 'builds faster', type: 'robotics', planet: freshPlanet },

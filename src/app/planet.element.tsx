@@ -113,6 +113,13 @@ export const planetToJSX = (
   );
 };
 
+/** what a player sets a building to */
+export interface RegulateDetail {
+  planetId: string;
+  type: PhelopmentIdentifier;
+  speed: number;
+}
+
 /** the card that is folded out, null while none is */
 export type OpenDetails = { planetId: string; type: PhelopmentIdentifier } | null;
 
@@ -145,16 +152,26 @@ export class PlanetElement extends HTMLElement {
     this.#tellDetails();
   };
 
+  #regulate = ({ target }: Event) => {
+    const select = (target as Element).closest<HTMLSelectElement>('.building-output select');
+    if (!select) return;
+    const { type, planet } = select.dataset;
+    const detail = { planetId: planet!, type: type!, speed: Number(select.value) };
+    select.dispatchEvent(new CustomEvent('phlame:regulate', { bubbles: true, detail }));
+  };
+
   disconnectedCallback() {
     this.#seen.disconnect();
     this.removeEventListener('focusin', this.#showWhole);
     this.removeEventListener('keydown', this.#foldOnEscape);
+    this.removeEventListener('change', this.#regulate);
   }
 
   connectedCallback() {
     for (const card of this.querySelectorAll('.cards > li')) this.#seen.observe(card);
     this.addEventListener('focusin', this.#showWhole);
     this.addEventListener('keydown', this.#foldOnEscape);
+    this.addEventListener('change', this.#regulate);
     this.addEventListener('click', (e: Event) => {
       const target = e.target as HTMLElement;
       const opener = target.closest<HTMLElement>('.building-open');

@@ -1,3 +1,4 @@
+import { SPEEDS } from '@phlame/engine';
 import { Cost, duration, foldId, inSeconds, isQueueFull, nameOfBuilding } from './building.element';
 import type { PhlameEntity } from './engine';
 import {
@@ -113,6 +114,31 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
         </tbody>
       </table>
     </div>
+  );
+};
+
+/** how much of its yield it gives, and of its consumption it takes: what the player sets */
+const Output = ({ t, planet, type }: DetailsProps) => {
+  if (!planet.isRegulable(type)) return null;
+  const speed = planet.speedOf(type)!;
+  return (
+    <>
+      <label class="building-output mt-3 flex items-center justify-between gap-3">
+        {t('building.output')}
+        <select
+          data-type={type}
+          data-planet={planet.id}
+          class="min-h-11 rounded border border-edge bg-panel px-2 font-mono text-base text-ink hover:bg-hover"
+        >
+          {SPEEDS.map((percent) => (
+            <option value={`${percent}`} selected={percent === speed}>
+              {t('percent', percent)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {speed === 0 && <p class="building-stopped mt-1 text-short">{t('building.stopped')}</p>}
+    </>
   );
 };
 
@@ -235,6 +261,7 @@ export const BuildingFold = (props: DetailsProps) => {
         <p class="building-about mb-2 text-muted">{t(about[type as keyof typeof about])}</p>
       )}
       <Scaling {...props} />
+      <Output {...props} />
       <Shortages {...props} />
       <Down {...props} />
     </div>

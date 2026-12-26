@@ -67,6 +67,8 @@ const basic = {
     'building.about.tech-computer':
       'Steers more at once than anyone could by hand. Machines too small to see need it.',
     'building.speed': 'Building',
+    'building.output': 'Output',
+    'building.stopped': 'It stands still until you raise its output.',
     'research.speed': 'Research',
     'building.about.tech-energy':
       'How energy is made, stored and moved. A stronger kind of plant will build on it.',
@@ -172,6 +174,8 @@ const basic = {
     'building.about.tech-computer':
       'Steuert mehr zugleich, als es von Hand ginge. Maschinen, die niemand sieht, brauchen das.',
     'building.speed': 'Bautempo',
+    'building.output': 'Leistung',
+    'building.stopped': 'Steht still, bis du die Leistung wieder erhöhst.',
     'research.speed': 'Tempo',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
@@ -298,6 +302,7 @@ const composite = {
       `Upgrade ${name} to level ${level}`,
     'research.to': (_t: BasicIndex, name = '', level = 0) => `Research ${name}, level ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
+    percent: (_t: BasicIndex, percent = 0) => `${percent}%`,
     'building.cost': (_t: BasicIndex, resource = '') => `Cost in ${resource.toLowerCase()}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `Cancel ${name}, level ${level}`,
@@ -332,6 +337,7 @@ const composite = {
       `${name} auf Stufe ${level} ausbauen`,
     'research.to': (_t: BasicIndex, name = '', level = 0) => `${name} erforschen, Stufe ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
+    percent: (_t: BasicIndex, percent = 0) => `${percent} %`,
     'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `${name}, Stufe ${level} abbrechen`,

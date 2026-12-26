@@ -13,6 +13,7 @@ export type Command = {
       payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: Grade };
     }
   | { type: 'cancel'; payload: { action: string } }
+  | { type: 'regulate'; payload: { phelopmentID: PhelopmentIdentifier; speed: number } }
 );
 
 /** the rules say no to a command that is well-formed; nothing is logged then */
@@ -49,6 +50,21 @@ export class DependenciesUnmet extends CommandRefused {
   ) {
     const needed = unmet.map((needs) => `[${needs.type}] at level ${needs.level}`).join(', ');
     super(`Cannot upgrade [${type}]: it needs ${needed}`);
+  }
+}
+
+/** the speeds a player can set, in percent (ADR 0029) */
+export const SPEEDS: readonly number[] = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0];
+
+export class NoSuchSpeed extends CommandRefused {
+  constructor(speed: number) {
+    super(`Cannot regulate to ${speed} %: a speed goes from 0 to 100 in steps of 10`);
+  }
+}
+
+export class NothingToRegulate extends CommandRefused {
+  constructor(type: PhelopmentIdentifier) {
+    super(`Cannot regulate [${type}]: nothing stands there that produces or consumes`);
   }
 }
 

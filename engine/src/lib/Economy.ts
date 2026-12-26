@@ -297,6 +297,20 @@ export class Economy<
     return grade === 'up' ? this.upgrade(type) : this.downgrade(type);
   }
 
+  /** whether its speed makes a difference */
+  isRegulable(type: PhelopmentIdentifier): boolean {
+    return Object.keys(this.phormulae.prosumptionFor(type)).length > 0;
+  }
+
+  regulated(type: PhelopmentIdentifier, speed: number): Economy<ResourceType, PhelopmentType> {
+    return this.new(
+      this.resources.stock,
+      this.phelopments.map((phelopment) =>
+        phelopment.type === type ? phelopment.at(speed) : phelopment,
+      ),
+    );
+  }
+
   tick(cycles = 1): Economy<ResourceType, PhelopmentType> {
     let { resources, phelopments } = this;
     while (resources.validFor < cycles) {

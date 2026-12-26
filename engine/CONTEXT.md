@@ -67,7 +67,8 @@ Game layer (`src/lib/`):
 - **Economy** — Stock + Phelopments + its Phormulae, which it interprets
   (`prosumes(phelopment)`, `estimate(type, grade)`: cost, duration and wait); `tick(cycles)` loops: advance
   while rates stay valid, then apply `recalculationStrategy` (halt phelopments whose
-  consumption can't be met — sets their speed to 0) and continue.
+  consumption can't be met — sets their speed to 0) and continue. The player's `regulate` command sets a
+  speed again (ADR 0029).
 - **Phlame** — a planet entity: id + Economy + its projected command queue + the
   consequence echo log. `update(tick)` fast-forwards the economy while working the FIFO
   build queue (Wartefunktion: wait until affordable, fetch the cost, build, apply) —

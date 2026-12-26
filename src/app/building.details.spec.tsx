@@ -200,3 +200,42 @@ it('no id stands twice in a page with several planets', () => {
   for (const button of page.querySelectorAll('[aria-controls]'))
     expect(ids).toContain(button.getAttribute('aria-controls'));
 });
+
+describe('the output of a building', () => {
+  const chosen = (card: Element) =>
+    [...card.querySelectorAll<HTMLOptionElement>('.building-output option')]
+      .filter(({ selected }) => selected)
+      .map(({ textContent }) => textContent);
+
+  it('goes from 100 to 0 percent in tens, and is full unless it was set', () => {
+    const card = cardOf(planetWith(1000), 'mine-metallic', { lang: 'de' });
+    const options = [...card.querySelectorAll('.building-output option')];
+    expect(options.map(({ textContent }) => textContent)).toEqual(
+      [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((percent) => `${percent} %`),
+    );
+    expect(chosen(card)).toEqual(['100 %']);
+    expect(card.querySelector('.building-speed')).toBeNull();
+  });
+
+  it('stands on the card, folded or not, once it is less', () => {
+    const planet = planetWith(1000).regulate('mine-metallic', 40);
+    expect(chosen(cardOf(planet, 'mine-metallic'))).toEqual(['40%']);
+    for (const opened of ['mine-metallic', null] as const)
+      expect(
+        cardOf(planet, 'mine-metallic', { opened }).querySelector('.building-speed')!.textContent,
+      ).toContain('40%');
+  });
+
+  it('says of a building at 0 that it waits for the player', () => {
+    const card = cardOf(planetWith(1000).regulate('power-solar', 0), 'power-solar');
+    expect(chosen(card)).toEqual(['0%']);
+    expect(card.querySelector('.building-stopped')).not.toBeNull();
+    expect(card.querySelector('.building-picture')!.textContent).toContain('halted');
+  });
+
+  it('is offered only where something stands that yields or consumes', () => {
+    const planet = planetWith(1000, [phelopments.lab(2), phelopments['mine-liquid'](0)]);
+    for (const type of ['lab', 'mine-liquid'] as const)
+      expect(cardOf(planet, type).querySelector('.building-output'), type).toBeNull();
+  });
+});
