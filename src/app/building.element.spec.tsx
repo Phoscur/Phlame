@@ -55,13 +55,14 @@ describe('the drawings', () => {
 
   it('change with every level, and what looks alike above the highest says so in its title', () => {
     for (const type of drawnBuildings) {
-      const levels = Array.from({ length: highestDrawnLevel + 1 }, (_, level) =>
+      const highest = highestDrawnLevel(type);
+      const levels = Array.from({ length: highest + 1 }, (_, level) =>
         drawBuilding(type, level, 'running', '').replace(/data-level="\d+"/, ''),
       );
       expect(new Set(levels).size, type).toBe(levels.length);
-      expect(parts(levels[30]), type).toBeGreaterThan(parts(levels[3]));
-      expect(drawBuilding(type, 41, 'running', '')).toBe(
-        drawBuilding(type, highestDrawnLevel, 'running', ''),
+      expect(parts(levels[highest]), type).toBeGreaterThan(parts(levels[3]));
+      expect(drawBuilding(type, highest + 1, 'running', '')).toBe(
+        drawBuilding(type, highest, 'running', ''),
       );
     }
   });
@@ -88,7 +89,7 @@ describe('the drawings', () => {
     const moving = (svg: string) =>
       new Set([...svg.matchAll(/data-moving="(\w+)"/g)].map(([, part]) => part));
     for (const type of drawnBuildings) {
-      for (let level = 1; level <= highestDrawnLevel; level++) {
+      for (let level = 1; level <= highestDrawnLevel(type); level++) {
         const { size } = moving(drawBuilding(type, level, 'running', ''));
         expect([1, 2], `${type}, level ${level}`).toContain(size);
       }

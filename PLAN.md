@@ -341,6 +341,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 
 ## Milestone 2 — Gameplay depth
 
+- [x] The laboratory, up to level 12. It costs metal, crystal and liquid and yields nothing itself.
 - [ ] Tech/research: the commands ask for `PhelopmentRequirement.dependencies` now. Open:
       tech-as-phelopment vs own entity (open question 5).
 - [ ] Special buildings (build-faster etc.), better assets/building images. Building faster costs

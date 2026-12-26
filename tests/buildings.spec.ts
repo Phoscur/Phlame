@@ -100,7 +100,7 @@ test('the button says when the level would be done, and marks a stock that is to
   await expect(short).toHaveCount(0);
   await expect(done.first()).toHaveText('40s');
   await own(page, 0);
-  await expect(short).toHaveCount(4);
+  await expect(short).toHaveCount(5);
   await expect(done.first()).toHaveText(/^(\d+[hms] ?)+$/);
   await expect(done.first()).not.toHaveText('40s');
   await expect(rows(page).locator('.building-price .building-time').first()).toContainText('40s');
@@ -112,17 +112,17 @@ test('two cards stand in a row of 744 px, and one on a phone, filled by their pi
   await arrive(page, 1280);
   const wide = await boxes(page);
   expect(wide.map(({ width, height, fills }) => [width, height, fills])).toEqual(
-    Array(4).fill([366, 196, true]),
+    Array(5).fill([366, 196, true]),
   );
-  expect(wide.map(({ x }) => x === wide[0].x)).toEqual([true, false, true, false]);
+  expect(wide.map(({ x }) => x === wide[0].x)).toEqual([true, false, true, false, true]);
   expect([wide[1].y, wide[3].y]).toEqual([wide[0].y, wide[2].y]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const phone = await boxes(page);
   expect(phone.map(({ x, width, fills }) => [x, width, fills])).toEqual(
-    Array(4).fill([12, 366, true]),
+    Array(5).fill([12, 366, true]),
   );
-  await expect(rows(page).locator('.building-time:visible')).toHaveCount(4);
+  await expect(rows(page).locator('.building-time:visible')).toHaveCount(5);
   const [scene, price] = await Promise.all(
     ['.building-scene', '.building-price'].map((part) =>
       rows(page).first().locator(part).boundingBox(),
@@ -168,7 +168,7 @@ for (const width of [390, 320]) {
   test(`no row spills over at ${width} px, in German and with a wait`, async ({ page }) => {
     await arrive(page, width, 'de');
     await own(page, 0);
-    await expect(rows(page).locator('.building-done.text-short')).toHaveCount(4);
+    await expect(rows(page).locator('.building-done.text-short')).toHaveCount(5);
     await rowOf(page, 'Metallmine').locator('.phlame-grade-btn').click();
     await expect(rowOf(page, 'Metallmine')).toContainText('Stufe 1 → 2');
     expect(await spilling(page)).toEqual([]);

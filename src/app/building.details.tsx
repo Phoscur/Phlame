@@ -12,6 +12,7 @@ const about = {
   'mine-crystalline': 'building.about.mine-crystalline',
   'mine-liquid': 'building.about.mine-liquid',
   'power-solar': 'building.about.power-solar',
+  lab: 'building.about.lab',
 } as const;
 
 interface DetailsProps {

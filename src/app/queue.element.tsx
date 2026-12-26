@@ -114,7 +114,7 @@ const cropped = new Map<string, { __html: string }>();
 /** the building as the order leaves it, or the last level of one that goes away */
 const Crop = ({ type, level }: { type: string; level: number }) => {
   if (!isDrawn(type)) return null;
-  const shown = Math.min(Math.max(level, 1), highestDrawnLevel);
+  const shown = Math.min(Math.max(level, 1), highestDrawnLevel(type));
   const key = `${type}|${shown}`;
   if (!cropped.has(key)) cropped.set(key, { __html: drawBuilding(type, shown, 'idle', '') });
   const { x, y, zoom } = focusOf(type, shown);

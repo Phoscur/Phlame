@@ -37,6 +37,7 @@ const buildings = {
   'building.mine-liquid': 'Liquid Synthesizer',
   'building.power-solar': 'Solar Plant',
   'building.power-fusion': 'Fusion Plant',
+  'building.lab': 'Laboratory',
 } as const;
 
 export type BuildingEntry = keyof typeof buildings;
@@ -53,6 +54,8 @@ const basic = {
       'Draws liquid out of the planet and refines it. A higher level needs more energy.',
     'building.about.power-solar':
       'Turns light into energy. When it is short, every mine yields less.',
+    'building.about.lab':
+      'Examines what fell from the sky. Every technology needs one, the later ones a higher level.',
     'building.energy.demand': 'Energy demand',
     'building.energy.supply': 'Energy supply',
     'building.short.never': 'At the present rates it never gets there.',
@@ -137,6 +140,8 @@ const basic = {
     'building.about.mine-liquid':
       'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
+    'building.about.lab':
+      'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, die späteren eine höhere Stufe.',
     'building.energy.demand': 'Energiebedarf',
     'building.energy.supply': 'Energieertrag',
     'building.short.never': 'Bei gleicher Produktion reicht es nie.',
@@ -203,6 +208,7 @@ const basic = {
     'building.mine-liquid': 'Gas-Synthetisierer',
     'building.power-solar': 'Solarkraftwerk',
     'building.power-fusion': 'Fusionskraftwerk',
+    'building.lab': 'Labor',
     'building.queue': 'Bauliste',
     'building.queue.builds': 'Im Bau',
     'building.queue.downgrades': 'Im Rückbau',

@@ -34,6 +34,7 @@
   --color-crystalline: light-dark(#4e497d, #c4c3fa);
   --color-liquid: light-dark(#215d56, #94d4cc);
   --color-energy: light-dark(#744c12, #f5d385);
+  --color-research: light-dark(#3f5f1e, #bfdc9a);
 
   --color-on-picture: light-dark(#f1f1e5, #f1f1e5);
   --color-on-picture-muted: light-dark(#b6c2c5, #b6c2c5);
@@ -748,6 +749,9 @@
 }
 :is(.phb, .queue-slot)[data-type='power-solar'] {
   --tone: var(--color-energy);
+}
+:is(.phb, .queue-slot)[data-type='lab'] {
+  --tone: var(--color-research);
 }
 /* The queue in a narrow place: a slot shows the same scene as the card, cropped to the building. */
 .queue-strip {

@@ -15,8 +15,14 @@ const MS_PER_TICK = 10_000;
 const LATER = 2500;
 const save = JSON.parse(storedByAnEarlierVersion) as PhlameSave;
 const text = JSON.stringify(save);
-/** the rules have changed since, and led to the same planet: only their name is another */
-const movedText = text.replaceAll(save.universe, universe.phingerprint);
+/** the rules have changed since, and led to the same planet: they have another name and new buildings */
+const moved = JSON.parse(text.replaceAll(save.universe, universe.phingerprint)) as PhlameSave;
+for (const { phelopments } of moved.empire.entities) {
+  const known = phelopments.map(({ type }) => type);
+  const newborn = universe.planet('newborn').toJSON().phelopments;
+  phelopments.push(...newborn.filter(({ type }) => !known.includes(type)));
+}
+const movedText = JSON.stringify(moved);
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 
 class DataInMemory extends Data {
@@ -40,14 +46,14 @@ afterEach(() => {
 });
 
 describe('a save stored by an earlier version', () => {
-  it('loads in the browser, and nothing but its universe changes', async () => {
+  it('loads in the browser, and only its universe changes and what is new there', async () => {
     localStorage.setItem(key, text);
     const session = new Injector().inject(BrowserSession);
 
     const { empire, sessionLost } = await session.start();
 
     expect(sessionLost).toBe(false);
-    expect(JSON.stringify(empire)).toBe(JSON.stringify(save.empire));
+    expect(JSON.stringify(empire)).toBe(JSON.stringify(moved.empire));
     expect((await session.exportSave())!.text).toBe(movedText);
   });
 
@@ -68,7 +74,7 @@ describe('a save stored by an earlier version', () => {
     expect(Sandbox.fromJSON(JSON.parse(localStorage.getItem(key)!)).replayCheck().ok).toBe(true);
   });
 
-  it('is proven by the import, and nothing but its universe changes', async () => {
+  it('is proven by the import, with the same changes', async () => {
     const session = new Injector().inject(BrowserSession);
     const proof = await session.proveImport({ size: text.length, text: async () => text });
 
@@ -77,7 +83,7 @@ describe('a save stored by an earlier version', () => {
     expect(localStorage.getItem(key)).toBe(movedText);
   });
 
-  it('is proven by the server, and nothing but its universe changes', async () => {
+  it('is proven by the server, with the same changes', async () => {
     const sid = 'AAAAAAAA';
     const data = new DataInMemory('test');
     const engine = new Injector({ providers: [[Data, { factory: () => data }]] }).inject(
@@ -90,14 +96,13 @@ describe('a save stored by an earlier version', () => {
     const empire = await engine.loadEmpire(sid);
     await engine.saveSession({ sid, empire });
 
-    const moved = { sid, save: JSON.parse(movedText) as PhlameSave };
-    expect(data.files.get(path)).toBe(JSON.stringify(moved));
+    expect(data.files.get(path)).toBe(JSON.stringify({ sid, save: moved }));
   });
 
   it('is proven by the sandbox', () => {
     const sandbox = Sandbox.fromJSON(save);
 
     expect(sandbox.replayCheck().ok).toBe(true);
-    expect(JSON.stringify(sandbox.toJSON().empire)).toBe(JSON.stringify(save.empire));
+    expect(JSON.stringify(sandbox.toJSON().empire)).toBe(JSON.stringify(moved.empire));
   });
 });

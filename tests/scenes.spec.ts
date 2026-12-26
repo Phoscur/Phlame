@@ -9,7 +9,7 @@ async function visitPictures(page: Page) {
     .getByRole('combobox', { name: 'Component' })
     .selectOption({ label: 'Building pictures' });
   const scenes = page.locator('.phb:visible');
-  await expect(scenes).toHaveCount(52);
+  await expect(scenes).toHaveCount(63);
   return scenes;
 }
 

@@ -3,6 +3,7 @@ import {
   EnergyTypes,
   MetallicResource,
   CrystallineResource,
+  LiquidResource,
   zeroResources,
   resourcePhormulae,
 } from './resources';
@@ -30,6 +31,7 @@ const highestLevels = {
   'mine-crystalline': 35,
   'mine-liquid': 35,
   'power-solar': 40,
+  lab: 12,
 };
 
 export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
@@ -73,6 +75,17 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     [],
     highestLevels['power-solar'],
   ),
+  lab: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    'lab',
+    ResourceCollection.fromArray<Resources>([
+      new MetallicResource(200),
+      new CrystallineResource(400),
+      new LiquidResource(200),
+    ]),
+    2,
+    [],
+    highestLevels.lab,
+  ),
 };
 
 export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = {
@@ -94,6 +107,7 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   'power-solar': {
     [EnergyTypes.Electricity]: Phormula.polynomial(20),
   },
+  lab: {},
 };
 
 /**
@@ -112,6 +126,7 @@ export const phelopments = {
     new Phelopment('mine-crystalline', level, speed),
   'mine-liquid': (level?: number, speed?: number) => new Phelopment('mine-liquid', level, speed),
   'power-solar': (level?: number, speed?: number) => new Phelopment('power-solar', level, speed),
+  lab: (level?: number, speed?: number) => new Phelopment('lab', level, speed),
 } as const;
 
 // TODO time to get PhelopmentID type as keyof phelopments
@@ -122,6 +137,7 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments['mine-crystalline'](1),
   phelopments['mine-liquid'](0),
   phelopments['power-solar'](1),
+  phelopments.lab(0),
 ];
 export const emptyStock = new Stock<ResourceTypes>(zeroResources);
 
@@ -168,9 +184,7 @@ export class PhelopmentFactory {
  *   15: new PhelopmentRequirement(15, ResourceCollection.fromArray<Resources>([
  *     new MetallicResource(1000000), new CrystallineResource(500000), new LiquidResource(100000)]),
  *     2, [{ type: 14, level: 10 }, { type: 108, level: 10 }]),
- *   // lab
- *   31: new PhelopmentRequirement(31, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(200), new CrystallineResource(400), new LiquidResource(200)]), 2, []),
+ *   // lab is live, 31 below
  *   // tech (above 100) — computer
  *   109: new PhelopmentRequirement(113, ResourceCollection.fromArray<Resources>([
  *     new CrystallineResource(800), new LiquidResource(400)]), 2, [{ type: 31, level: 4 }]),
