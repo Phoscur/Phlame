@@ -33,6 +33,15 @@ const motifs = {
     orbit(28) +
     '<path class="shape" d="M52.5 22L32 52H44.5L41 75L64 43H51.5z"/>' +
     '<path class="edge" d="M52.5 22L32 52H44.5"/>',
+  'tech-computer':
+    '<path class="orbit" d="M41 35V25M48 35V22M55 35V25M41 61V71M48 61V74M55 61V71' +
+    'M35 41H25M35 48H22M35 55H25M61 41H71M61 48H74M61 55H71"/>' +
+    disc('bead', 48, 22, 2.4) +
+    disc('bead', 74, 48, 2.4) +
+    disc('bead', 48, 74, 2.4) +
+    disc('bead', 22, 48, 2.4) +
+    '<path class="shape" d="M35 38a3 3 0 0 1 3-3H58a3 3 0 0 1 3 3V58a3 3 0 0 1-3 3H38a3 3 0 0 1-3-3z"/>' +
+    '<path class="edge" d="M42 42H54V54H42zM42 48H48V54"/>',
 };
 
 export type DrawnTechnology = keyof typeof motifs;

@@ -1817,6 +1817,116 @@ const roboticsFactory: Draw = (_level, state) => {
   return { riches, site, parts, mast: [22, 192], moving: welding };
 };
 
+const nanitesLand = landscape({
+  moon: [286, 28, 13],
+  far: 'M0 82L70 70L120 80L190 62L250 78L330 70L380 80L470 60L530 78L600 66L660 80L744 70',
+  folds: 'M70 70l-4 14M190 62l-9 18M470 60l-8 20M600 66l-5 14M330 70l5 10',
+  near: 'M0 94Q100 100 210 94T430 95T640 93T744 95',
+  ground:
+    soil('M0 113L180 111L300 113H470L600 110L744 113') +
+    oval('rock', 372, 128, 96, 13) +
+    path('f', 'M290 126q82 14 164 0M304 136h136M330 146h84') +
+    grain(97, 34, [4, 736], [120, 190], 0.02),
+});
+
+/** a cell of the factory; six of them stand around the first like a honeycomb */
+const cell = (x: number, y: number) =>
+  path('b', `M${x - 14} ${y}l7-12h14l7 12l-7 12h-14z`) +
+  path('s', `M${x - 14} ${y}l7-12h4l-7 12l7 12h-4z`);
+
+const naniteFactory: Draw = (_level, state) => {
+  const { drawn, spot } = inUnitsOfScene(factoryFrame);
+  const lit = state !== 'halted';
+  const core = (x: number, y: number) =>
+    lit ? disc('gl', x, y, 11) + disc('w', x, y, 3.4) : disc('hole', x, y, 3.4);
+  const stilts = (x: number, y: number) => path('o', `M${x - 7} ${y}V122M${x + 7} ${y}V122`);
+  const dust = (points: readonly Pair[]) => points.map(([x, y]) => disc('w', x, y, 1.2)).join('');
+
+  const crystals =
+    path('b', 'M360 122l5-14l6 5l5-9l6 18z') +
+    path('d', 'M365 108l3 14M376 104l-3 18') +
+    litFacet(371, 117);
+  const riches = drawn(
+    crystals +
+      dust([
+        [352, 104],
+        [388, 100],
+        [380, 92],
+      ]),
+  );
+  const site =
+    drawn(crystals + path('ghostline', 'M350 98l11-19h22l11 19l-11 19h-22z')) +
+    survey(116, 192) +
+    flagPeg(130, 196) +
+    flagPeg(196, 196);
+
+  const parts: Part[] = [
+    [
+      8,
+      spot(362, 24, 20, 40),
+      drawn(
+        path('o', 'M365 58V34M379 58V34') +
+          path('d', 'M365 56l14-8M365 48l14-8M365 40l14-6') +
+          path('b', 'M362 34h20l-5-8h-10z') +
+          disc('w', 372, 23, 2.4) +
+          (lit ? disc('gl', 372, 23, 10) : ''),
+      ),
+    ],
+    [1, spot(356, 84, 32, 38), drawn(stilts(372, 106) + cell(372, 98) + core(372, 98))],
+    [2, spot(335, 72, 32, 50), drawn(stilts(351, 96) + cell(351, 86) + core(351, 86))],
+    [3, spot(377, 72, 32, 50), drawn(stilts(393, 96) + cell(393, 86) + core(393, 86))],
+    [4, spot(356, 60, 32, 26), drawn(cell(372, 74) + core(372, 74))],
+    [
+      5,
+      spot(290, 92, 38, 30),
+      drawn(
+        path('pipe', 'M322 112H346') +
+          path('pipein', 'M322 112H346') +
+          path('b', 'M290 122V96a16 16 0 0 1 32 0V122z') +
+          path('s', 'M290 122V96a16 16 0 0 1 16-16Q296 86 297 98V122z') +
+          windowPane(state, 303, 98, 12, 5) +
+          windowPane(state, 303, 108, 12, 5),
+      ),
+    ],
+    [
+      6,
+      spot(416, 92, 42, 30),
+      drawn(
+        path('pipe', 'M400 112H424') +
+          path('pipein', 'M400 112H424') +
+          path('b', 'M420 122V94H456V122z') +
+          path('s', 'M420 122V94H428V122z') +
+          beam('M417 94H459') +
+          windowPane(state, 434, 100, 6, 5) +
+          windowPane(state, 444, 100, 6, 5) +
+          path('hole', 'M434 122V110H450V122z'),
+      ),
+    ],
+    [
+      7,
+      spot(326, 50, 92, 14),
+      drawn(
+        path('l', 'M330 84Q326 56 356 54M414 84Q418 56 388 54') +
+          path('b', 'M351 50h10v8h-10zM383 50h10v8h-10z') +
+          disc('w', 330, 85, 2) +
+          disc('w', 414, 85, 2),
+      ),
+    ],
+  ];
+  const cloud: Box = [330, 40, 86, 40];
+  const swarm = layer(
+    'gleam',
+    'swarm',
+    cloud,
+    cloud,
+    path(
+      'l',
+      'M340 62h.1M347 52h.1M356 58h.1M362 47h.1M371 55h.1M379 45h.1M386 57h.1M394 50h.1M403 61h.1M350 68h.1M392 69h.1M410 52h.1M335 73h.1',
+    ),
+  );
+  return { riches, site, parts, mast: [22, 192], moving: swarm };
+};
+
 const near = (x: number): Focus => ({ x, y: 36, zoom: 0.44 });
 const whole = (x: number): Focus => ({ x, y: 16, zoom: 0.35 });
 const low = (x: number): Focus => ({ x, y: 58, zoom: 0.52 });
@@ -1859,6 +1969,13 @@ const drawings = {
     focus: (level) => (level < 4 ? low(368) : near(388)),
     draw: roboticsFactory,
     highest: 12,
+  },
+  nanites: {
+    frame: factoryFrame,
+    land: nanitesLand,
+    focus: (level) => (level < 4 ? low(372) : near(372)),
+    draw: naniteFactory,
+    highest: 8,
   },
 } satisfies Record<string, Scene>;
 

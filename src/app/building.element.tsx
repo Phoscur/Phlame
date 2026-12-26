@@ -30,7 +30,9 @@ const names = {
   'power-fusion': 'building.power-fusion',
   lab: 'building.lab',
   robotics: 'building.robotics',
+  nanites: 'building.nanites',
   'tech-energy': 'building.tech-energy',
+  'tech-computer': 'building.tech-computer',
 } as const;
 
 export function nameOfBuilding(t: I18n, type: string) {
@@ -190,7 +192,9 @@ const NextLevelButton = ({ t, planet, type, next }: NextProps) => {
       data-planet={planet.id}
       aria-disabled={refused ? 'true' : 'false'}
       aria-label={refused ? `${refused}: ${order}` : order}
-      aria-description={lacksStock ? `${t('building.queue.short')}. ${until}` : until}
+      aria-description={
+        isLocked ? undefined : lacksStock ? `${t('building.queue.short')}. ${until}` : until
+      }
       class={`${refused ? 'text-muted ring-rule' : 'text-action ring-edge hover:bg-hover'} phlame-grade-btn flex min-h-11 w-[7.75rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-panel px-1.5 text-left ring-1 ring-inset`}
     >
       <Icon className="size-6 shrink-0" />

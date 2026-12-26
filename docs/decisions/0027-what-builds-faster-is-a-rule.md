@@ -13,6 +13,8 @@ anything but resources.
 - **`buildSpeed` is a rule** in the Phormulae: a Phormula per type of phelopment that says how many times
   as fast a planet builds at its level. Several of them multiply.
 - **Robotics: 1 + level.** Level 1 halves the time, level 9 leaves a tenth.
+- **Nanites: 2 to the power of their level.** Each level halves the time that is left. They need robotics
+  and the computer technology at level 10, and two million metal to begin with.
 - **A planet builds as fast as its own factories allow.** They do not help another planet.
 - **A research is not faster for it.** It belongs to the empire, whose queue knows no factory. What a
   higher laboratory gives a research is still open (ADR 0025).

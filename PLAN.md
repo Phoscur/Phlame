@@ -348,6 +348,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [ ] More technologies, and the fusion plant, which needs the energy technology.
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
+- [x] The nanite factory, up to level 8: each level halves the build times. It needs robotics 10 and the
+      computer technology at 10, which needs a laboratory at 4.
 - [ ] More special buildings, better assets/building images. Building faster costs resources that are
       then missing elsewhere.
 - [ ] Idea, not decided: **officers as a choice**. An empire that reaches a certain level, or meets

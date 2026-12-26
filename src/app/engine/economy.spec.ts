@@ -34,7 +34,7 @@ describe("Phelopment's Economy", () => {
         'Phelopment(mine-crystalline, 1, 100%), ' +
         'Phelopment(mine-liquid, 0, 100%), ' +
         'Phelopment(power-solar, 1, 100%), Phelopment(lab, 0, 100%), ' +
-        'Phelopment(robotics, 0, 100%)' +
+        'Phelopment(robotics, 0, 100%), Phelopment(nanites, 0, 100%)' +
         ']',
     );
     expect(factory.stock.toString()).to.eql(

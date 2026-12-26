@@ -57,6 +57,43 @@ const tookTicks = (planet: PhlameEntity, order: number) => {
   return at('completed') - at('started');
 };
 
+describe('the nanite factory', () => {
+  it('halves the time with each level, on top of the robots', () => {
+    const time = (levels: Levels) =>
+      timeOf(empireWith({ 'power-solar': 25, ...levels }).planet, 'power-solar');
+    const robots = time({ robotics: 10 });
+
+    expect(time({ robotics: 10, nanites: 1 })).toBeCloseTo(robots / 2, -1);
+    expect(time({ robotics: 10, nanites: 3 })).toBeCloseTo(robots / 8, -1);
+  });
+
+  it('needs robots and computers, and is built once both are there', () => {
+    const { empire, planet, order } = empireWith({ lab: 4, robotics: 9, nanites: 0 });
+    expect(() => order('nanites')).toThrow('robotics');
+
+    order('robotics');
+    for (let level = 1; level <= 10; level++) {
+      order('tech-computer');
+      empire.update(empire.lastTick + 50_000);
+    }
+    order('nanites');
+    empire.update(empire.lastTick + 50_000);
+
+    expect(planet.levelOf('nanites')).toBe(1);
+  });
+
+  it('has a price at every level that an amount can hold', () => {
+    const { planet } = empireWith({ robotics: 12, nanites: 7 });
+    const highest = nextLevel(planet, 'nanites')!;
+
+    expect(highest.level).toBe(8);
+    for (const { amount } of highest.cost.asArray) {
+      expect(amount).toBeGreaterThan(0);
+      expect(amount).toBeLessThan(2 ** 31);
+    }
+  });
+});
+
 describe('the robotics factory', () => {
   it.each([
     [1, 2],

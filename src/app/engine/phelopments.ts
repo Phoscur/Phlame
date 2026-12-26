@@ -33,7 +33,9 @@ const highestLevels = {
   'power-solar': 40,
   lab: 12,
   robotics: 12,
+  nanites: 8,
   'tech-energy': 12,
+  'tech-computer': 12,
 };
 
 export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = {
@@ -99,6 +101,20 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     [],
     highestLevels.robotics,
   ),
+  nanites: new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    'nanites',
+    ResourceCollection.fromArray<Resources>([
+      new MetallicResource(1_000_000),
+      new CrystallineResource(500_000),
+      new LiquidResource(100_000),
+    ]),
+    2,
+    [
+      { type: 'robotics', level: 10 },
+      { type: 'tech-computer', level: 10 },
+    ],
+    highestLevels.nanites,
+  ),
   'tech-energy': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
     'tech-energy',
     ResourceCollection.fromArray<Resources>([
@@ -108,6 +124,16 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
     2,
     [{ type: 'lab', level: 1 }],
     highestLevels['tech-energy'],
+  ),
+  'tech-computer': new PhelopmentRequirement<Resources, PhelopmentIdentifier>(
+    'tech-computer',
+    ResourceCollection.fromArray<Resources>([
+      new CrystallineResource(800),
+      new LiquidResource(400),
+    ]),
+    2,
+    [{ type: 'lab', level: 4 }],
+    highestLevels['tech-computer'],
   ),
 };
 
@@ -132,12 +158,15 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   },
   lab: {},
   robotics: {},
+  nanites: {},
   'tech-energy': {},
+  'tech-computer': {},
 };
 
 /** ADR 0027 */
 const buildSpeed = {
   robotics: Phormula.linear(1, 1),
+  nanites: Phormula.power(2),
 };
 
 /**
@@ -159,7 +188,10 @@ export const phelopments = {
   'power-solar': (level?: number, speed?: number) => new Phelopment('power-solar', level, speed),
   lab: (level?: number, speed?: number) => new Phelopment('lab', level, speed),
   robotics: (level?: number, speed?: number) => new Phelopment('robotics', level, speed),
+  nanites: (level?: number, speed?: number) => new Phelopment('nanites', level, speed),
   'tech-energy': (level?: number, speed?: number) => new Phelopment('tech-energy', level, speed),
+  'tech-computer': (level?: number, speed?: number) =>
+    new Phelopment('tech-computer', level, speed),
 } as const;
 
 // TODO time to get PhelopmentID type as keyof phelopments
@@ -172,10 +204,12 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
   phelopments['power-solar'](1),
   phelopments.lab(0),
   phelopments.robotics(0),
+  phelopments.nanites(0),
 ];
 /** what an empire can research, before it has */
 export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] = [
   phelopments['tech-energy'](0),
+  phelopments['tech-computer'](0),
 ];
 
 export const isTechnology = (type: string) =>
@@ -220,14 +254,9 @@ export class PhelopmentFactory {
  *     new MetallicResource(48), new CrystallineResource(24)]), 1.8,
  *     [{ type: 3, level: 5 }, { type: 113, level: 3 }]),
  *   // robots are live, 14 below
- *   // nanites factor=1/2^level
- *   15: new PhelopmentRequirement(15, ResourceCollection.fromArray<Resources>([
- *     new MetallicResource(1000000), new CrystallineResource(500000), new LiquidResource(100000)]),
- *     2, [{ type: 14, level: 10 }, { type: 108, level: 10 }]),
+ *   // nanites are live, 15 below
  *   // lab is live, 31 below
- *   // tech (above 100) — computer
- *   109: new PhelopmentRequirement(113, ResourceCollection.fromArray<Resources>([
- *     new CrystallineResource(800), new LiquidResource(400)]), 2, [{ type: 31, level: 4 }]),
+ *   // tech (above 100) — computer is live, 109 below
  *   // energy tech is live, 113 above
  *   // TODO remaining phelopments, tech and fleet (ids above 200)
  * };

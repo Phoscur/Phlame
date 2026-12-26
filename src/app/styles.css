@@ -838,7 +838,7 @@
   left: 0.2rem;
   width: 2.3rem;
 }
-:is(.phb, .queue-slot)[data-type='robotics'] {
+:is(.phb, .queue-slot):is([data-type='robotics'], [data-type='nanites']) {
   --tone: var(--color-industry);
 }
 /* The queue in a narrow place: a slot shows the same scene as the card, cropped to the building. */

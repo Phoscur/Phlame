@@ -21,7 +21,9 @@ const about = {
   'power-solar': 'building.about.power-solar',
   lab: 'building.about.lab',
   robotics: 'building.about.robotics',
+  nanites: 'building.about.nanites',
   'tech-energy': 'building.about.tech-energy',
+  'tech-computer': 'building.about.tech-computer',
 } as const;
 
 interface DetailsProps {
