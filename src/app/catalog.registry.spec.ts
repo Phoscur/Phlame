@@ -28,11 +28,9 @@ describe('catalog registry', () => {
     }
   });
 
-  it('draws every state without throwing', () => {
-    for (const entry of catalog) {
-      for (const state of entry.states) {
-        expect(() => String(state.draw()), `${entry.title}: ${state.name}`).not.toThrow();
-      }
+  it.each(catalog)('draws every state of "$title" without throwing', ({ states }) => {
+    for (const state of states) {
+      expect(() => String(state.draw()), state.name).not.toThrow();
     }
   });
 

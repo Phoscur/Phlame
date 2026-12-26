@@ -41,7 +41,7 @@ describe('AppElement', () => {
     expect(app.querySelector('h1')!.innerHTML).toContain('Übersicht');
   });
 
-  it('keeps the time slider, or its absence, when the language changes', () => {
+  it('keeps the sandbox, or its absence, when the language changes', () => {
     document.body.append(app);
     app.setAttribute('lang', 'en');
     app.setAttribute('lang', 'de');
@@ -51,6 +51,7 @@ describe('AppElement', () => {
     app.append(document.createElement('ph-tick-slider'));
     app.setAttribute('lang', 'en');
     expect(app.querySelector('zeit-ctx ph-tick-slider')).not.toBeNull();
+    expect(app.querySelector('.sandbox-toggle')).not.toBeNull();
   });
 
   it('gives an early language to the page once, and later ones as they come', () => {

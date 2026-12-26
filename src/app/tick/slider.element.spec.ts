@@ -106,6 +106,20 @@ describe('the tick slider while another tab orders', () => {
     expect(zeit.running).toBe(true);
   });
 
+  it('returns to the present, and leaves a running clock alone', async () => {
+    const element = document.querySelector<TickSliderElement>('ph-tick-slider')!;
+    await holdAt(BIRTH + 5);
+    vi.setSystemTime((NOW + 2) * MS_PER_TICK);
+    element.returnToThePresent();
+    await effectsRun();
+    expect(zeit.running).toBe(true);
+    expect(slider()).toEqual({ min: BIRTH, value: NOW + 2, max: NOW + 2 });
+
+    const start = vi.spyOn(zeit, 'start');
+    element.returnToThePresent();
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it('never turns around when the running clock is behind the frontier', async () => {
     await orderedElsewhere(NOW + 10);
 

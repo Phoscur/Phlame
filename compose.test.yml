@@ -59,6 +59,7 @@ services:
     command: npm start -- --host 0.0.0.0
     environment:
       NODE_ENV: test
+      VITE_SANDBOX: 'on'
     expose:
       - '4200'
     healthcheck:

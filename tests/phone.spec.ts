@@ -1,7 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
-import { closeMenu, languageChoice, menuButton, openMenu, speak as choose } from './menu';
+import {
+  closeMenu,
+  languageChoice,
+  menuButton,
+  openMenu,
+  openSandbox,
+  speak as choose,
+} from './menu';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -110,12 +117,12 @@ for (const lang of ['en', 'de'] as const) {
   });
 
   test(`the slider goes back in time on a phone (${lang})`, async ({ page }) => {
-    // the dev server shows the slider, the static game does not (src/app/time-slider.ts)
+    // the tested dev server offers the sandbox, the static game does not (src/app/sandbox.ts)
     await page.clock.install();
     await page.goto('/');
     await speak(page, lang);
     await page.clock.pauseAt(new Date(Date.now() + 4 * tick));
-    await openMenu(page);
+    await openSandbox(page);
     const slider = page.getByRole('slider');
     await expectWithinTheScreen(slider);
     await expectWithinTheScreen(page.locator('ph-tick-slider .playPause'));

@@ -34,6 +34,7 @@ import {
   LevelUpIcon,
   PencilIcon,
   ResourceIcon,
+  SwitchIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
@@ -348,6 +349,14 @@ const icons = {
   liquid: () => <ResourceIcon type={ResourceTypes.Liquid} className="size-10" />,
   energy: () => <ResourceIcon type={EnergyTypes.Electricity} className="size-10" />,
   'full store': () => <FullStoreIcon className="size-10 text-short" />,
+  switch: () => (
+    <span class="flex gap-4">
+      <SwitchIcon className="size-10" />
+      <span class="group" aria-pressed="true">
+        <SwitchIcon className="size-10 text-action" />
+      </span>
+    </span>
+  ),
   'build time': () => <ClockIcon className="size-10" />,
   'until it is done': () => <HourglassIcon className="size-10 text-short" />,
   'next level': () => <LevelUpIcon className="size-10" />,
@@ -647,7 +656,7 @@ export const catalog: readonly CatalogEntry[] = [
         name: 'closed, or open once the button is pressed',
         draw: () => (
           <div class="relative h-screen w-96 max-w-full overflow-hidden transform-gpu">
-            <app-menu>{Menu({ t, language: 'en', timeSlider: true })}</app-menu>
+            <app-menu>{Menu({ t, language: 'en', offersSandbox: true })}</app-menu>
           </div>
         ),
       },

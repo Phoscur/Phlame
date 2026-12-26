@@ -5,7 +5,7 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
  * playwright.config.ts builds and serves it. */
 import { staticGame as game } from '../playwright.config';
 import { components, showComponent } from './catalog';
-import { openMenu, speak } from './menu';
+import { openMenu, sandboxToggle, speak } from './menu';
 
 const buildFolder = 'dist/static';
 
@@ -113,11 +113,13 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   expect(built.amount).toBe(building.amount + 3 * building.rate + 2 * built.rate);
 });
 
-test('a player gets no time slider, the catalog shows it', async ({ page }) => {
+test('a player gets no sandbox, the catalog shows it', async ({ page }) => {
   await page.goto(game);
   await expect(page.locator('ph-tick .tick')).toHaveText(/^[\d,]+$/);
   await expect(page.locator('ph-tick-slider')).toHaveCount(0);
   await expect(page.getByRole('slider')).toHaveCount(0);
+  await openMenu(page);
+  await expect(sandboxToggle(page)).toHaveCount(0);
 
   await page.goto(`${game}catalog.html`);
   await expect(page.locator('ph-tick-slider').getByRole('slider')).toBeVisible();

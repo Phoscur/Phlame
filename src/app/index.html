@@ -14,8 +14,11 @@
         document.documentElement.dataset.menu = 'open';
     </script>
     <script>
-      document.documentElement.dataset.farBuildings =
-        localStorage.getItem('far-buildings') ?? 'off';
+      for (const setting of ['far-buildings', 'sandbox'])
+        document.documentElement.setAttribute(
+          `data-${setting}`,
+          localStorage.getItem(setting) ?? 'off',
+        );
     </script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
