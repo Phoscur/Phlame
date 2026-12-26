@@ -89,6 +89,21 @@ for (const width of previewWidths)
       });
     });
 
+for (const width of [390, 1280]) {
+  test(`capture every unfolded card of the catalog at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/catalog.html');
+    const cards = (await showComponent(page, 'Unfolded building card')).locator('figure');
+    for (const card of await cards.all()) {
+      const state = await card.locator('figcaption').innerText();
+      await card
+        .getByRole('list')
+        .first()
+        .screenshot({ path: `screenshots/cards/${state.trim()}-${width}.png` });
+    }
+  });
+}
+
 test('capture the open modal of the catalog', async ({ page }) => {
   await page.goto('/catalog.html');
   await showComponent(page, 'Modal');
