@@ -355,7 +355,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).
 - [x] The nanite factory, up to level 8: each level halves the build times. It needs robotics 10 and the
-      computer technology at 10.
+      computer technology at 10. Its card comes into sight with robotics at 8. That is up to the page,
+      not a rule of the game, and the eye in the menu shows it earlier.
 - [x] Yields, prices and the computer technology go by the numbers of the original
       ([ADR 0032](docs/decisions/0032-the-numbers-of-the-original.md)).
 - [ ] More special buildings, better assets/building images. Building faster costs resources that are

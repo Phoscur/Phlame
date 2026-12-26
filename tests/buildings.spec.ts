@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { arrive, own, tick, wider } from './game';
 
-const rows = (page: Page) => page.locator('.buildingList > li');
+const rows = (page: Page) => page.locator('.buildingList > li:visible');
 const rowOf = (page: Page, name: string) =>
   rows(page).filter({ has: page.getByRole('heading', { name }) });
 /** what the planet has all it needs for */

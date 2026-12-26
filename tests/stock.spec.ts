@@ -145,8 +145,9 @@ test('a control that the browser leaves half under the header comes into view', 
 test('the header covers no control that the keyboard goes back to', async ({ page }) => {
   await arrive(page, 390);
   await page.setViewportSize({ width: 390, height: 500 });
-  await page.locator('#buildings button').last().focus();
-  const steps = (await page.locator('#buildings button').count()) - 1;
+  const controls = page.locator('#buildings button:visible');
+  await controls.last().focus();
+  const steps = (await controls.count()) - 1;
   expect(steps).toBeGreaterThan(5);
   for (let i = 0; i < steps; i++) {
     await page.keyboard.press('Shift+Tab');

@@ -46,6 +46,7 @@ describe('catalog registry', () => {
       'queue waiting for resources',
       'level 0',
       'highest level',
+      'nanites in sight',
       'energy deficit',
     ]);
     expect(html['queue building']).toMatch(/Starts in<.*30s/s);

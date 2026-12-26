@@ -90,18 +90,33 @@ for (const width of previewWidths)
     });
 
 for (const width of [390, 1280]) {
-  test(`capture every unfolded card of the catalog at ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/catalog.html');
-    const cards = (await showComponent(page, 'Unfolded building card')).locator('figure');
-    for (const card of await cards.all()) {
-      const state = await card.locator('figcaption').innerText();
-      await card
-        .getByRole('list')
-        .first()
-        .screenshot({ path: `screenshots/cards/${state.trim()}-${width}.png` });
-    }
+  test(`capture the eye in the menu that shows far buildings at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    await openMenu(page);
+    await page.getByRole('button', { name: 'Show buildings that are far off' }).click();
+    await page.screenshot({
+      path: `screenshots/far-buildings-${width}.png`,
+      fullPage: width > 390,
+    });
   });
+}
+
+/** one by one, small enough for the description of a pull request */
+for (const title of ['Planet panel', 'Unfolded building card'] as const) {
+  for (const width of [390, 1280]) {
+    test(`capture every state of ${title} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/catalog.html');
+      const states = (await showComponent(page, title)).locator('figure');
+      for (const state of await states.all()) {
+        const name = (await state.locator('figcaption').innerText()).trim();
+        await state
+          .locator('catalog-specimen > *')
+          .first()
+          .screenshot({ path: `screenshots/states/${title}/${name}-${width}.png` });
+      }
+    });
+  }
 }
 
 test('capture the open modal of the catalog', async ({ page }) => {

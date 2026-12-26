@@ -68,6 +68,12 @@
   }
 }
 
+@layer components {
+  :root:not([data-far-buildings='on']) [data-far] {
+    display: none;
+  }
+}
+
 @custom-variant max-narrow (@container (width < 22.5rem));
 @custom-variant menu-open (:root[data-menu='open'] &);
 

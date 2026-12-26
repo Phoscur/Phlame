@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { staticGame } from '../playwright.config';
-import { languageChoice, menuButton, openMenu, speak } from './menu';
+import { arrive } from './game';
+import { closeMenu, languageChoice, menuButton, openMenu, speak } from './menu';
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 720 };
@@ -132,3 +133,27 @@ test('a menu left open on a desktop does not cover the page once it is narrow', 
   await page.setViewportSize(desktop);
   await expect(menu(page)).toBeVisible();
 });
+
+for (const width of [390, 1280]) {
+  test(`the eye shows the buildings that are far off, at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    const nanites = page.getByRole('button', { name: 'Nanite Factory', exact: true });
+    const eye = page.getByRole('button', { name: 'Show buildings that are far off' });
+    await expect(page.getByRole('button', { name: 'Robotics Factory', exact: true })).toBeVisible();
+    await expect(nanites).toBeHidden();
+
+    await openMenu(page);
+    await expect(eye).toHaveAttribute('aria-pressed', 'false');
+    await eye.click();
+    await expect(eye).toHaveAttribute('aria-pressed', 'true');
+    await closeMenu(page);
+    await expect(nanites).toBeVisible();
+
+    await page.reload();
+    await expect(nanites).toBeVisible();
+    await openMenu(page);
+    await eye.click();
+    await closeMenu(page);
+    await expect(nanites).toBeHidden();
+  });
+}
