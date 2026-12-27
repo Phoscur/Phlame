@@ -19,7 +19,6 @@ const words = {
     cancel: 'Cancel',
     upgrade: 'Upgrade',
     level: 'Level',
-    waits: 'starts in',
     language: 'English',
     other: 'Deutsch',
     mines: ['Metal Mine', 'Crystal Mine', 'Liquid Synthesizer', 'Solar Plant'],
@@ -32,7 +31,6 @@ const words = {
     cancel: 'Abbrechen',
     upgrade: 'ausbauen',
     level: 'Stufe',
-    waits: 'beginnt in',
     language: 'Deutsch',
     other: 'English',
     mines: ['Metallmine', 'Kristallmine', 'Gas-Synthetisierer', 'Solarkraftwerk'],
@@ -171,7 +169,7 @@ for (const lang of ['en', 'de'] as const) {
     await expect(slots).toHaveCount(2);
     await page.clock.fastForward(tick);
 
-    const waiting = page.locator('.queue-strip').getByRole('button', { name: word.waits });
+    const waiting = page.locator('.queue-strip .queue-slot:not([data-running])');
     await expect(waiting).toHaveCount(1);
     const cancel = page.locator('ph-queue').getByRole('button', { name: word.cancel });
     await slots.first().click();

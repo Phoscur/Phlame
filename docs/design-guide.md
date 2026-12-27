@@ -260,8 +260,8 @@ Above the buildings it is one strip, 56 px high, and an empty queue takes no roo
   that do not fit take another line. The strip never scrolls sideways, because sideways is the next
   planet.
 - A slot shows the building, the level the order leads to and a time of at most six characters: until
-  the running order is done, until a waiting one starts. An arrow down beside the level marks a
-  downgrade.
+  the order is done, whether it runs or waits. When a waiting one starts, its opened line says. An
+  arrow down beside the level marks a downgrade.
 - The picture is the scene of the card, cropped to the building. It has the same shapes, light and
   place. `focus` in [`building.drawings.ts`](../src/app/building.drawings.ts) says where to crop.
 - The border has the colour of the resource. The running order has a stronger border and a progress
