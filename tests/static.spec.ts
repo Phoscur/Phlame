@@ -32,7 +32,7 @@ const test = base.extend<{ staticFilesOnly: void }>({
   ],
 });
 
-const planet = (page: Page) => page.getByRole('heading', { name: 'Planet', exact: true });
+const planet = (page: Page) => page.locator('#planet h2');
 const queue = (page: Page) => page.locator('.buildingQueue li');
 const upgrade = (page: Page) => page.getByRole('button', { name: 'Upgrade' }).first();
 const lostHint = (page: Page) => page.getByText(/Logout to start a fresh one/);

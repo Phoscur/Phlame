@@ -8,7 +8,7 @@ for (const address of ['/', '/catalog.html', staticGame]) {
       if (request.resourceType() === 'font') fonts.push(request.url());
     });
     await page.goto(address);
-    await expect(page.getByRole('heading', { name: 'Planet', exact: true }).first()).toBeVisible();
+    await expect(page.locator('#planet h2').first()).toBeVisible();
 
     const status = () =>
       page.evaluate(() =>

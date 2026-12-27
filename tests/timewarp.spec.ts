@@ -7,7 +7,7 @@ const frontier = async (page: Page) => Number(await page.locator('.tickRange').g
 test('queue build action in the past using timewarp slider', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+  await expect(page.locator('#planet h2')).toBeVisible();
   const born = await frontier(page);
 
   // Fast forward time by 50 seconds (5 ticks)
@@ -39,7 +39,7 @@ test('queue build action in the past using timewarp slider', async ({ page }) =>
 test('slider and server clamp backdating to the observed frontier', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+  await expect(page.locator('#planet h2')).toBeVisible();
   const born = await frontier(page);
 
   // a command at the present lands on the server's tick (the fake clock runs ahead, the

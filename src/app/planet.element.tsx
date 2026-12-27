@@ -6,6 +6,7 @@ import { LONGEST_NAME } from '@phlame/engine';
 import { I18n } from './i18n';
 import { CheckIcon, CrossIcon, PencilIcon } from './icons.svg';
 import type { EmpireEntity, PhlameEntity } from './engine';
+import { givenNames } from './planet.names';
 import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
@@ -16,8 +17,8 @@ interface PlanetOptions {
   opened?: PhelopmentIdentifier;
   /** whether the links in the menu lead to this planet: an id may stand only once in the page */
   linked?: boolean;
-  /** its place among several planets, which have no names yet */
-  number?: number;
+  /** what it is called among several planets as long as the player has not named it */
+  givenName?: string;
 }
 
 interface CardsProps {
@@ -60,15 +61,6 @@ const Cards = ({ t, planet, opened, home, list }: CardsProps) => (
   </ul>
 );
 
-export function nameOfPlanet(t: I18n, { name }: PlanetName, number?: number) {
-  if (name) return name;
-  return number === undefined ? t('nav.planet') : t('nav.planet.number', number);
-}
-
-interface PlanetName {
-  name?: string;
-}
-
 /** a long name takes up to three lines on a phone */
 const sizeFor = (name: string) =>
   name.length > 10 ? 'text-2xl @4xl:text-5xl' : 'text-4xl @4xl:text-6xl';
@@ -80,18 +72,18 @@ const onPicture =
 const PlanetHeading = ({
   t,
   planet,
-  number,
+  givenName,
 }: {
   t: I18n;
   planet: PhlameEntity;
-  number?: number;
+  givenName: string;
 }) => (
   <>
     <div class="planet-heading relative flex min-h-11 min-w-0 items-center gap-2">
       <h2
-        class={`${sizeFor(nameOfPlanet(t, planet, number))} line-clamp-3 min-w-0 wrap-anywhere font-display font-bold uppercase text-on-picture`}
+        class={`${sizeFor(planet.name ?? givenName)} line-clamp-3 min-w-0 wrap-anywhere font-display font-bold uppercase text-on-picture`}
       >
-        {nameOfPlanet(t, planet, number)}
+        {planet.name ?? givenName}
       </h2>
       <button
         type="button"
@@ -107,7 +99,7 @@ const PlanetHeading = ({
         name="name"
         aria-label={t('planet.name')}
         maxlength={LONGEST_NAME}
-        placeholder={nameOfPlanet(t, {}, number)}
+        placeholder={givenName}
         data-stands={planet.name ?? ''}
         autocomplete="off"
         class="min-h-11 min-w-0 grow rounded border border-edge bg-panel px-3 text-lg text-ink @4xl:max-w-md"
@@ -135,7 +127,7 @@ const isIdle = (planet: PhlameEntity) =>
 export const planetToJSX = (
   t: I18n,
   planet: PhlameEntity,
-  { opened, linked = false, number, colonyCost }: PlanetOptions = {},
+  { opened, linked = false, givenName = givenNames([planet])[0], colonyCost }: PlanetOptions = {},
 ) => {
   const research = researchOf(planet);
   return (
@@ -145,7 +137,7 @@ export const planetToJSX = (
         data-link-target="planet"
         class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
       >
-        <PlanetHeading t={t} planet={planet} number={number} />
+        <PlanetHeading t={t} planet={planet} givenName={givenName} />
       </div>
       {colonyCost && <ColonyOffer t={t} planet={planet} cost={colonyCost} />}
       <div class="@container/planet mt-3 @4xl:mt-5">

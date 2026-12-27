@@ -15,7 +15,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 
 test('capture home screen', async ({ page }) => {
   await page.goto(game);
-  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+  await expect(page.locator('#planet h2')).toBeVisible();
   // the tick only counts once the elements run
   await expect(page.locator('ph-tick .tick')).toHaveText(/^[\d,]+$/);
   await page.screenshot({ path: 'screenshots/home.png', fullPage: true });
@@ -52,7 +52,7 @@ test('capture two planets and an opened order on a phone', async ({ page }) => {
   await page.locator('.queue-slot').nth(2).click();
   await expect(page.locator('.queue-detail').nth(2)).toBeVisible();
   await page.screenshot({ path: 'screenshots/planets-390-order.png' });
-  await page.getByRole('button', { name: 'Planet 2' }).click();
+  await page.locator('.planet-names button').nth(1).click();
   await expect(page.locator('.planet-column').nth(1)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'screenshots/planets-390-second.png' });
 });

@@ -6,7 +6,8 @@ import { PhelopmentIdentifier } from './engine/phelopments';
 import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
-import { nameOfPlanet, planetToJSX, type OpenDetails } from './planet.element';
+import { planetToJSX, type OpenDetails } from './planet.element';
+import { givenNames } from './planet.names';
 import { planetsToJSX } from './planets.element';
 import { stockToJSX } from './resources.element';
 import type { EmpireEntity, PhlameEntity } from './engine';
@@ -52,24 +53,25 @@ const PlanetColumn = ({
   planet,
   details,
   colonyCost,
-  number,
-}: PlanetProps & { number: number }) => (
+  givenName,
+  first,
+}: PlanetProps & { givenName: string; first: boolean }) => (
   <ph-ctx
     id={planet.id}
     role="region"
-    aria-label={nameOfPlanet(t, planet, number)}
+    aria-label={planet.name ?? givenName}
     class="planet-column @container relative block snap-start overflow-y-auto border-rule @3xl:not-last:border-r"
   >
     <header
-      class={`${number === 1 ? 'in-data-fits:pl-12 lg:menu-open:pl-0' : ''} sticky top-0 z-30 bg-panel pb-1`}
+      class={`${first ? 'in-data-fits:pl-12 lg:menu-open:pl-0' : ''} sticky top-0 z-30 bg-panel pb-1`}
     >
       {stockOf(t, planet)}
     </header>
     <div class="mx-auto w-full max-w-6xl p-3 @4xl:px-8 @4xl:py-5">
       <ph-planet>
         {planetToJSX(t, planet, {
-          linked: number === 1,
-          number,
+          linked: first,
+          givenName,
           opened: openedOn(planet, details),
           colonyCost,
         })}
@@ -93,20 +95,22 @@ export const gameToJSX = (
   empire: Empire<ResourceIdentifier, PhelopmentIdentifier>,
   details: OpenDetails = null,
   { hydrated = false } = {},
-) => (
-  <>
+) => {
+  const given = givenNames(empire.entities);
+  return (
     <empire-ctx class="contents" id={empire.id} {...(hydrated ? {} : saveOf(empire))}>
       {empire.entities.length > 1
         ? planetsToJSX(
             t,
-            empire.entities.map((planet, index) => nameOfPlanet(t, planet, index + 1)),
+            empire.entities.map((planet, index) => planet.name ?? given[index]),
             empire.entities.map((planet, index) => (
               <PlanetColumn
                 t={t}
                 planet={planet}
                 details={details}
                 colonyCost={empire.colonyCost}
-                number={index + 1}
+                givenName={given[index]}
+                first={index === 0}
               />
             )),
           )
@@ -114,8 +118,8 @@ export const gameToJSX = (
             <OnlyPlanet t={t} planet={planet} details={details} colonyCost={empire.colonyCost} />
           ))}
     </empire-ctx>
-  </>
-);
+  );
+};
 
 //@injectable()
 export class GameContextElement extends HTMLElement {
