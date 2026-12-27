@@ -5,7 +5,7 @@ test('queue build action', async ({ page }) => {
   page.on('console', (msg) => console.log(msg.text()));
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+  await expect(page.locator('#planet h2')).toBeVisible();
 
   // first building in the list: the metallic mine (starts at level 1)
   await page.getByRole('button', { name: 'Upgrade' }).first().click();
@@ -36,7 +36,7 @@ test('queue build action', async ({ page }) => {
 test('a cancelled build stays cancelled after a reload', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Planet', exact: true })).toBeVisible();
+  await expect(page.locator('#planet h2')).toBeVisible();
 
   const queue = page.locator('.buildingQueue li');
   const upgrade = page.getByRole('button', { name: 'Upgrade' }).first();

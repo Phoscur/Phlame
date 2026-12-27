@@ -1,6 +1,7 @@
 # 0033 — A planet has the name the player gives it
 
-Status: accepted (2026-12)
+Status: accepted (2026-12). What a planet without a name is called has changed since:
+[ADR 0035](0035-a-planet-is-given-a-name-by-its-id.md).
 
 ## Context
 

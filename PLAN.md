@@ -368,7 +368,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       another condition, picks exactly one, for example for mines, for research or for energy. The
       pick rules the others out, which is what makes it a strategy. Open: whether it is final, and
       which conditions open it. The pick is an action in the log.
-- [x] A planet can be renamed ([ADR 0033](docs/decisions/0033-a-planet-has-the-name-the-player-gives-it.md)).
+- [x] A planet can be renamed ([ADR 0033](docs/decisions/0033-a-planet-has-the-name-the-player-gives-it.md)),
+      and has a name of its own until then ([ADR 0035](docs/decisions/0035-a-planet-is-given-a-name-by-its-id.md)).
 - [x] Colonies: astrophysics makes room for them, and a button founds one
       ([ADR 0034](docs/decisions/0034-a-colony-is-founded-by-command.md)). Without ships for now.
 - [ ] Ships, and with them transports between Phlames (paired actions on two entities, the first

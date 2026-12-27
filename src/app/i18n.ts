@@ -387,7 +387,6 @@ const composite = {
     'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} to level ${level}`,
     'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
       `${name} down to level ${level}`,
-    'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Energy is short: the mines work at ${percent}%.`,
     'building.short': (_t: BasicIndex, list = '') => `Missing: ${list}`,
@@ -426,7 +425,6 @@ const composite = {
     'building.queue.up': (_t: BasicIndex, name = '', level = 0) => `${name} auf Stufe ${level}`,
     'building.queue.down': (_t: BasicIndex, name = '', level = 0) =>
       `${name} zurück auf Stufe ${level}`,
-    'nav.planet.number': (_t: BasicIndex, number = 0) => `Planet ${number}`,
     'building.energy.short': (_t: BasicIndex, percent = 0) =>
       `Die Energie reicht nicht: Die Minen arbeiten mit ${percent} %.`,
     'building.short': (_t: BasicIndex, list = '') => `Es fehlen: ${list}`,

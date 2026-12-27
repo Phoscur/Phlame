@@ -5,7 +5,10 @@ import { closeMenu, menuButton, openMenu, speak } from './menu';
 const row = (page: Page) => page.locator('.planet-columns');
 const columns = (page: Page) => page.locator('.planet-column');
 const names = (page: Page) => page.getByRole('navigation', { name: /^Planet(s|en)$/ });
-const inView = (page: Page) => names(page).locator('[aria-current=true]');
+const nameOf = (page: Page, planet: number) =>
+  names(page)
+    .getByRole('button')
+    .nth(planet - 1);
 const upgrades = (column: Locator) => column.locator('.buildingList .phlame-grade-btn:visible');
 const slot = (column: Locator) => column.locator('.queue-slot').last();
 
@@ -60,33 +63,33 @@ test('a phone shows one planet, and a sideways move stops on a planet', async ({
   await visitPlanets(page, 390);
   expect(await wholeColumns(page)).toEqual([1]);
   expect((await columns(page).first().boundingBox())!.width).toBe(390);
-  await expect(inView(page)).toHaveText('Planet 1');
+  await expect(nameOf(page, 1)).toHaveAttribute('aria-current', 'true');
 
   await row(page).evaluate((e) => e.scrollBy({ left: 260 }));
   await expect.poll(() => row(page).evaluate((e) => e.scrollLeft)).toBe(390);
   expect(await wholeColumns(page)).toEqual([2]);
-  await expect(inView(page)).toHaveText('Planet 2');
+  await expect(nameOf(page, 2)).toHaveAttribute('aria-current', 'true');
 });
 
 test('the row of names leads to a planet by click and by key', async ({ page }) => {
   await visitPlanets(page, 390);
-  await names(page).getByRole('button', { name: 'Planet 3' }).click();
+  await nameOf(page, 3).click();
   await expect.poll(() => wholeColumns(page)).toEqual([3]);
-  await expect(inView(page)).toHaveText('Planet 3');
-  await names(page).getByRole('button', { name: 'Planet 2' }).focus();
+  await expect(nameOf(page, 3)).toHaveAttribute('aria-current', 'true');
+  await nameOf(page, 2).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => wholeColumns(page)).toEqual([2]);
-  await expect(inView(page)).toHaveText('Planet 2');
+  await expect(nameOf(page, 2)).toHaveAttribute('aria-current', 'true');
 });
 
 test('the last planet can be chosen where it never reaches the left edge', async ({ page }) => {
   await visitPlanets(page, 900);
   expect(await wholeColumns(page)).toEqual([1, 2]);
-  await names(page).getByRole('button', { name: 'Planet 3' }).click();
+  await nameOf(page, 3).click();
   await expect.poll(() => wholeColumns(page)).toEqual([2, 3]);
   await page.clock.fastForward(tick);
   await expect(columns(page).last().locator('.resource-amount').first()).not.toHaveText('10,000');
-  await expect(inView(page)).toHaveText('Planet 3');
+  await expect(nameOf(page, 3)).toHaveAttribute('aria-current', 'true');
 });
 
 test('each stock stays at the top of its own planet', async ({ page }) => {
@@ -152,7 +155,7 @@ test('the size of the stock and the title follow the column, not the window', as
 
 test('a tick moves nothing, takes no focus and closes nothing', async ({ page }) => {
   await visitPlanets(page, 390, 600);
-  await names(page).getByRole('button', { name: 'Planet 2' }).click();
+  await nameOf(page, 2).click();
   await expect.poll(() => wholeColumns(page)).toEqual([2]);
   const second = columns(page).nth(1);
   await upgrades(second).nth(0).click();
@@ -178,12 +181,12 @@ test('a tick moves nothing, takes no focus and closes nothing', async ({ page })
   await page.clock.fastForward(tick);
   await expect(metal).toBeFocused();
   await expect(metal).toHaveAttribute('aria-expanded', 'true');
-  await expect(inView(page)).toHaveText('Planet 2');
+  await expect(nameOf(page, 2)).toHaveAttribute('aria-current', 'true');
 });
 
 test('the links in the menu lead to the planet in view, below its stock', async ({ page }) => {
   await visitPlanets(page, 390, 500);
-  await names(page).getByRole('button', { name: 'Planet 3' }).click();
+  await nameOf(page, 3).click();
   await expect.poll(() => wholeColumns(page)).toEqual([3]);
   const third = columns(page).nth(2);
   for (const [link, target] of [
@@ -252,12 +255,12 @@ test('Tab into the next planet shows the whole of it, also when a part was in vi
   if (await next.evaluate((e) => e === document.activeElement)) await page.keyboard.press('Tab');
   await expect(next.locator('.stock').first()).toBeFocused();
   await expect.poll(() => wholeColumns(page)).toEqual([2, 3]);
-  await expect(inView(page)).toHaveText('Planet 3');
+  await expect(nameOf(page, 3)).toHaveAttribute('aria-current', 'true');
 });
 
 test('another language and another width keep the planet in view', async ({ page }) => {
   await visitPlanets(page, 390);
-  await names(page).getByRole('button', { name: 'Planet 2' }).click();
+  await nameOf(page, 2).click();
   await expect.poll(() => wholeColumns(page)).toEqual([2]);
   await page.setViewportSize({ width: 640, height: 390 });
   await expect.poll(() => wholeColumns(page)).toEqual([2]);
@@ -265,7 +268,7 @@ test('another language and another width keep the planet in view', async ({ page
   await closeMenu(page);
   await expect(names(page)).toHaveAccessibleName('Planeten');
   await expect.poll(() => wholeColumns(page)).toEqual([2]);
-  await expect(inView(page)).toHaveText('Planet 2');
+  await expect(nameOf(page, 2)).toHaveAttribute('aria-current', 'true');
   expect(await wider(page)).toBe(0);
 });
 
