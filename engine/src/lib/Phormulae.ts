@@ -1,4 +1,5 @@
-import type { ResourceIdentifier } from './resources/Resource';
+import type { ResourceIdentifier, ResourceJSON } from './resources/Resource';
+import type { ResourceCollection } from './resources/ResourceCollection';
 import type { ProsumerIdentifier } from './resources/Prosumer';
 import type { PhelopmentRequirement, PhelopmentRequirementJSON } from './PhelopmentRequirement';
 import { Phormula, type PhormulaJSON } from './Phormula';
@@ -52,6 +53,15 @@ export interface ResearchNetwork {
   laboratory: PhelopmentIdentifier;
 }
 
+/** how an empire comes to more planets (ADR 0034) */
+export interface ColonyRules {
+  /** the technology that says how many planets an empire may have */
+  technology: PhelopmentIdentifier;
+  /** as many as that at its level, rounded down */
+  planets: Phormula;
+  cost: ResourceCollection<ResourceIdentifier>;
+}
+
 export interface PhormulaeJSON {
   resourceTypes: ResourceIdentifier[];
   energyTypes: ResourceIdentifier[];
@@ -68,6 +78,11 @@ export interface PhormulaeJSON {
   requirements: Partial<Record<PhelopmentIdentifier, PhelopmentRequirementJSON>>;
   prosumptions: PhormulasByResource;
   productionBoosts: PhormulasByResource;
+  colonies?: {
+    technology: PhelopmentIdentifier;
+    planets: PhormulaJSON;
+    cost: ResourceJSON<ResourceIdentifier>[];
+  };
 }
 
 type PhormulasByResource = Partial<
@@ -109,6 +124,7 @@ type Rules = Pick<
   | 'buildSpeed'
   | 'researchTime'
   | 'productionBoosts'
+  | 'colonies'
 >;
 
 /**
@@ -145,6 +161,8 @@ export class Phormulae {
     readonly researchTime: ResearchTime = { divisor: 2500 / 60, untimed: [], speed: {} },
     /** how many times as much of a resource a planet produces with a technology (ADR 0031) */
     readonly productionBoosts: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
+    /** left out where an empire keeps the planets it was born with */
+    readonly colonies?: ColonyRules,
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -172,6 +190,7 @@ export class Phormulae {
       rules.buildSpeed,
       rules.researchTime,
       rules.productionBoosts,
+      rules.colonies,
     );
   }
 
@@ -271,6 +290,13 @@ export class Phormulae {
       ),
       prosumptions: byResourceToJSON(this.prosumptions),
       productionBoosts: byResourceToJSON(this.productionBoosts),
+      ...(this.colonies && {
+        colonies: {
+          technology: this.colonies.technology,
+          planets: this.colonies.planets.toJSON(),
+          cost: this.colonies.cost.toJSON(),
+        },
+      }),
     };
   }
 }

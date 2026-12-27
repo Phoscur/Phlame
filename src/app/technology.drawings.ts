@@ -85,6 +85,14 @@ const motifs = {
     '<path class="shape" d="M76 48L50 38L55 48L50 58z"/>' +
     '<path class="edge" d="M55 48H68"/>' +
     disc('bead', 36, 48, 2.6),
+  'tech-astrophysics':
+    disc('shape', 48, 48, 14) +
+    '<ellipse class="orbit" cx="48" cy="48" rx="28" ry="8" transform="rotate(-24 48 48)"/>' +
+    '<path class="edge" d="M35.2 53.7A14 14 0 0 1 60.8 42.3"/>' +
+    disc('bead', 28, 27, 2.4) +
+    disc('bead', 70, 66, 2.8) +
+    disc('bead', 62, 23, 1.8) +
+    disc('bead', 32, 71, 1.8),
   'tech-network':
     '<path class="orbit" d="M48 48L28 34M48 48L69 32M48 48L66 66M48 48L31 67M28 34Q48 16 69 32M31 67Q48 80 66 66"/>' +
     disc('shape', 28, 34, 5.5) +

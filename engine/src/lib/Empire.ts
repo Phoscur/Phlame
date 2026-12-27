@@ -1,4 +1,4 @@
-import type { ResourceIdentifier, TimeUnit } from './resources';
+import type { ResourceCollection, ResourceIdentifier, TimeUnit } from './resources';
 import type { PhelopmentIdentifier } from './Phelopment';
 import type { Dependency } from './PhelopmentRequirement';
 import { Phlame, PhlameJSON } from './Phlame';
@@ -8,15 +8,18 @@ import {
   type Command,
   DependenciesUnmet,
   HighestLevelReached,
+  IdTaken,
   KnowledgeStays,
   LONGEST_NAME,
   nameFrom,
   NameTooLong,
+  NoRoomForColony,
   NoSuchSpeed,
   NotCancellable,
   NothingToDowngrade,
   NothingToRegulate,
   SPEEDS,
+  StockTooSmall,
   TickObserved,
 } from './Command';
 
@@ -29,6 +32,17 @@ export interface EmpireJSON<
   log: LogEntryJSON[];
   /** the technologies and their queue; left out in a universe without any */
   research?: PhlameJSON<ResourceType, PhelopmentType>;
+}
+
+/** the rules an empire founds planets by (ADR 0034); a universe hands them out */
+export interface Settlers<
+  ResourceType extends ResourceIdentifier,
+  PhelopmentType extends PhelopmentIdentifier,
+> {
+  technology: PhelopmentIdentifier;
+  cost: ResourceCollection<ResourceType>;
+  planetsAt(level: number): number;
+  found(id: ID, tick: TimeUnit): Phlame<ResourceType, PhelopmentType>;
 }
 
 /** the tick a snapshot was taken at */
@@ -54,11 +68,27 @@ export class Empire<
      * what they cost is taken from the planet that orders them
      */
     public readonly research?: Phlame<ResourceType, PhelopmentType>,
+    private readonly settlers?: Settlers<ResourceType, PhelopmentType>,
   ) {
-    if (!research) return;
-    const crew = [...entities, research];
+    this.gather();
+  }
+
+  private gather() {
+    if (!this.research) return;
+    const crew = [...this.entities, this.research];
     for (const member of crew) member.crew = crew;
-    research.teach(entities);
+    this.research.teach(this.entities);
+  }
+
+  /** as many planets as the empire may have; the ones it has where no rule lets it grow */
+  get planetLimit(): number {
+    if (!this.settlers) return this.entities.length;
+    return this.settlers.planetsAt(this.research?.levelOf(this.settlers.technology) ?? 0);
+  }
+
+  /** what one more planet costs; undefined while there is no room for it */
+  get colonyCost(): ResourceCollection<ResourceType> | undefined {
+    return this.entities.length < this.planetLimit ? this.settlers?.cost : undefined;
   }
 
   toString(): string {
@@ -113,6 +143,8 @@ export class Empire<
         const name = nameFrom(command.payload.name);
         return this.enqueue(ActionTypes.RENAME, { name }, [planet], at);
       }
+      case 'colonize':
+        return this.enqueue(ActionTypes.COLONIZE, command.payload, [planet], at);
       case 'update': {
         const { payload } = command;
         const concerns = this.concernedBy(planet, this.isTechnology(payload.phelopmentID));
@@ -149,6 +181,16 @@ export class Empire<
       if (planet.isNeeded(action) || this.research?.isNeeded(action)) {
         throw new NotCancellable(action, 'a later order counts on it');
       }
+      return;
+    }
+    if (command.type === 'colonize') {
+      const { id } = command.payload;
+      const cost = this.colonyCost;
+      if (!cost) throw new NoRoomForColony(this.entities.length);
+      if ([this, this.research, ...this.entities].some((taken) => taken?.id === id)) {
+        throw new IdTaken(id);
+      }
+      if (!planet.canPay(cost)) throw new StockTooSmall(planet.id, `${cost}`);
       return;
     }
     if (command.type === 'rename') {
@@ -241,6 +283,10 @@ export class Empire<
         entity.cancel(String(entry.payload['action']));
         continue;
       }
+      if (entry.type === ActionTypes.COLONIZE) {
+        this.colonize(planet, String(entry.payload['id']), entry.tick);
+        continue;
+      }
       if (entry.type === ActionTypes.RENAME) {
         entity.rename(String(entry.payload['name']));
         continue;
@@ -261,6 +307,15 @@ export class Empire<
       };
       entity.add(action);
     }
+  }
+
+  /** the new planet stands at once (ADR 0034) */
+  private colonize(payer: Phlame<ResourceType, PhelopmentType>, id: ID, tick: TimeUnit) {
+    if (!this.settlers) throw new Error(`No rule founds the planet ${id}`);
+    const { cost } = this.settlers;
+    if (!payer.pay(cost)) throw new StockTooSmall(payer.id, `${cost}`);
+    this.entities = [...this.entities, this.settlers.found(id, tick)];
+    this.gather();
   }
 
   /**

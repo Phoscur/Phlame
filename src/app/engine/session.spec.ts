@@ -39,6 +39,7 @@ const regulate = (speed: number, at: number): Command => ({
   at,
 });
 const rename = (name: string): Command => ({ type: 'rename', payload: { name } });
+const colonize: Command = { type: 'colonize', payload: { id: 'P-2' } };
 
 interface Played {
   port: CommandPort;
@@ -113,6 +114,7 @@ describe('both command ports', () => {
       cancel('nobody', BIRTH + 5),
       regulate(75, BIRTH + 5),
       rename('a'.repeat(21)),
+      colonize,
     ]) {
       await give(command).catch((e: Error) => refusals.push(e.message));
     }
@@ -142,6 +144,7 @@ describe('both command ports', () => {
         expect.stringContaining('Cannot cancel [nobody]'),
         expect.stringContaining('Cannot regulate to 75 %'),
         expect.stringContaining('Cannot rename'),
+        expect.stringContaining('Cannot colonize'),
       ]);
     }
   });

@@ -39,6 +39,7 @@ const names = {
   'tech-plasma': 'building.tech-plasma',
   'tech-hyperspace': 'building.tech-hyperspace',
   'tech-network': 'building.tech-network',
+  'tech-astrophysics': 'building.tech-astrophysics',
 } as const;
 
 /** for a list of technologies, where the word itself says nothing */
@@ -51,6 +52,7 @@ const shortNames = {
   'tech-plasma': 'research.short.tech-plasma',
   'tech-hyperspace': 'research.short.tech-hyperspace',
   'tech-network': 'research.short.tech-network',
+  'tech-astrophysics': 'research.short.tech-astrophysics',
 } as const;
 
 export function nameOfBuilding(t: I18n, type: string) {

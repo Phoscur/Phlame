@@ -310,6 +310,15 @@ export class Phlame<
     return this;
   }
 
+  canPay(cost: ResourceCollection<ResourceType>): boolean {
+    return this.economy.stock.isFetchable(cost);
+  }
+
+  /** how long its stock still grows until then, as things stand; Infinity when it never will */
+  ticksUntilItCanPay(cost: ResourceCollection<ResourceType>): TimeUnit {
+    return this.economy.ticksUntilAffordable(cost);
+  }
+
   /** whether something stands here whose speed makes a difference */
   isRegulable(type: PhelopmentIdentifier): boolean {
     return (this.levelOf(type) ?? 0) > 0 && this.economy.isRegulable(type);
@@ -394,8 +403,9 @@ export class Phlame<
     }
   }
 
-  protected pay(cost: ResourceCollection<ResourceType>): boolean {
-    if (!this.economy.stock.isFetchable(cost)) return false;
+  /** at once; false when its stock is too small, which then stays as it is */
+  pay(cost: ResourceCollection<ResourceType>): boolean {
+    if (!this.canPay(cost)) return false;
     this.economy = this.economy.fetch(cost);
     return true;
   }

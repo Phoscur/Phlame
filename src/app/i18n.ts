@@ -48,6 +48,7 @@ const buildings = {
   'building.tech-plasma': 'Plasma Technology',
   'building.tech-hyperspace': 'Hyperspace Technology',
   'building.tech-network': 'Research Network',
+  'building.tech-astrophysics': 'Astrophysics',
 } as const;
 
 export type BuildingEntry = keyof typeof buildings;
@@ -86,6 +87,7 @@ const basic = {
     'research.short.tech-plasma': 'Plasma',
     'research.short.tech-hyperspace': 'Hyperspace',
     'research.short.tech-network': 'Network',
+    'research.short.tech-astrophysics': 'Astrophysics',
     'building.about.tech-energy':
       'How energy is made, stored and moved. Every fusion plant of the empire yields more with it.',
     'building.about.tech-laser':
@@ -98,6 +100,8 @@ const basic = {
       'Hotter than any rock can bear. The mines of every planet bring up more with it.',
     'building.about.tech-hyperspace':
       'A shorter way between two places than the straight one. News takes it as well.',
+    'building.about.tech-astrophysics':
+      'Where a planet lies that can be lived on. Level 1 makes room for a second one, and every second level after that for one more.',
     'building.about.tech-network':
       'Joins laboratories. With each level, the highest one of another planet helps with every research that it could do itself.',
     'building.needs': 'Needs first:',
@@ -138,6 +142,8 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planets',
     'nav.buildings.far': 'Show buildings that are far off',
+    'colony.room': 'Room for another planet',
+    'colony.found': 'Found a colony',
     'planet.rename': 'Rename the planet',
     'planet.name': 'Name of the planet',
     'planet.name.keep': 'Keep this name',
@@ -220,6 +226,7 @@ const basic = {
     'research.short.tech-plasma': 'Plasma',
     'research.short.tech-hyperspace': 'Hyperraum',
     'research.short.tech-network': 'Netz',
+    'research.short.tech-astrophysics': 'Astrophysik',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Jedes Fusionskraftwerk des Reichs liefert damit mehr.',
     'building.about.tech-laser':
@@ -232,6 +239,8 @@ const basic = {
       'Heißer, als Fels es aushält. Damit fördern die Minen aller Planeten mehr.',
     'building.about.tech-hyperspace':
       'Ein kürzerer Weg zwischen zwei Orten als der gerade. Auch Nachrichten nehmen ihn.',
+    'building.about.tech-astrophysics':
+      'Wo ein Planet liegt, auf dem man leben kann. Stufe 1 schafft Platz für einen zweiten, danach jede zweite Stufe für einen weiteren.',
     'building.about.tech-network':
       'Verbindet Labore. Mit jeder Stufe hilft das höchste eines weiteren Planeten bei allem, was es selbst erforschen könnte.',
     'building.needs': 'Braucht zuerst:',
@@ -272,6 +281,8 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planeten',
     'nav.buildings.far': 'Auch ferne Gebäude zeigen',
+    'colony.room': 'Platz für einen weiteren Planeten',
+    'colony.found': 'Kolonie gründen',
     'planet.rename': 'Planet umbenennen',
     'planet.name': 'Name des Planeten',
     'planet.name.keep': 'Namen übernehmen',

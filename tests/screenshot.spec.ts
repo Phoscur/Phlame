@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import { components, previewWidths, showComponent, showWidth } from './catalog';
-import { arrive, visitPlanets } from './game';
+import { arrive, know, own, visitPlanets } from './game';
 import { openMenu, openSandbox, sandboxToggle } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
@@ -88,6 +88,19 @@ for (const width of previewWidths)
         scale: 'css',
       });
     });
+
+for (const width of [390, 1280]) {
+  test(`capture the founding of a colony at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    await know(page, 'tech-astrophysics', 1);
+    await page.screenshot({ path: `screenshots/colony-too-dear-${width}.png` });
+    await own(page, 50_000);
+    await page.screenshot({ path: `screenshots/colony-offer-${width}.png` });
+    await page.getByRole('button', { name: 'Found a colony' }).click();
+    await expect(page.locator('ph-planet')).toHaveCount(2);
+    await page.screenshot({ path: `screenshots/colony-founded-${width}.png` });
+  });
+}
 
 for (const width of [390, 1280]) {
   test(`capture the sandbox in the menu at ${width} px`, async ({ page }) => {

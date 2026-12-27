@@ -43,6 +43,7 @@ const highestLevels = {
   'tech-plasma': 12,
   'tech-hyperspace': 12,
   'tech-network': 10,
+  'tech-astrophysics': 15,
 };
 
 type Price = (factor: number) => MetallicResource | CrystallineResource | LiquidResource;
@@ -132,6 +133,15 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
       { type: 'tech-hyperspace', level: 8 },
     ],
   ),
+  'tech-astrophysics': requirement(
+    'tech-astrophysics',
+    [metal(4000), crystal(8000), liquid(4000)],
+    1.75,
+    [
+      { type: 'lab', level: 3 },
+      { type: 'tech-energy', level: 1 },
+    ],
+  ),
 };
 
 const growing = (coefficient: number) => Phormula.compound(coefficient, 1.1);
@@ -168,6 +178,7 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   'tech-plasma': {},
   'tech-hyperspace': {},
   'tech-network': {},
+  'tech-astrophysics': {},
 };
 
 /** ADR 0027 */
@@ -193,6 +204,17 @@ const productionBoosts = {
   },
 };
 
+/** ADR 0034 */
+const colonies = {
+  technology: 'tech-astrophysics',
+  planets: Phormula.linear(1.5, 0.5),
+  cost: ResourceCollection.fromArray<Resources>([
+    new MetallicResource(10_000),
+    new CrystallineResource(20_000),
+    new LiquidResource(10_000),
+  ]),
+};
+
 /**
  * The game's complete Phormulae (ADR 0014/0015): types + requirements + prosumptions.
  * Passed explicitly into every Economy (EngineFactory, services) - no global (ADR 0014).
@@ -200,7 +222,7 @@ const productionBoosts = {
 export const phormulae = resourcePhormulae
   .withRequirements(requirements)
   .withProsumptions(prosumptions)
-  .with({ buildSpeed, researchTime, productionBoosts });
+  .with({ buildSpeed, researchTime, productionBoosts, colonies });
 
 const phelopment =
   <Type extends string>(type: Type) =>
@@ -225,6 +247,7 @@ export const phelopments = {
   'tech-plasma': phelopment('tech-plasma'),
   'tech-hyperspace': phelopment('tech-hyperspace'),
   'tech-network': phelopment('tech-network'),
+  'tech-astrophysics': phelopment('tech-astrophysics'),
 } as const;
 
 export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] = [
@@ -248,6 +271,7 @@ export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] 
   phelopments['tech-plasma'](0),
   phelopments['tech-hyperspace'](0),
   phelopments['tech-network'](0),
+  phelopments['tech-astrophysics'](0),
 ];
 
 export const isTechnology = (type: string) =>

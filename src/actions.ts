@@ -33,6 +33,11 @@ export const actionSchema = z.discriminatedUnion('type', [
     payload: z.object({ name: z.string() }),
     at: orderedAt,
   }),
+  z.object({
+    type: z.literal('colonize'),
+    payload: z.object({ id: z.string().min(1) }),
+    at: orderedAt,
+  }),
 ]);
 
 /**

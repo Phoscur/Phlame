@@ -369,8 +369,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       pick rules the others out, which is what makes it a strategy. Open: whether it is final, and
       which conditions open it. The pick is an action in the log.
 - [x] A planet can be renamed ([ADR 0033](docs/decisions/0033-a-planet-has-the-name-the-player-gives-it.md)).
-- [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
-      transports = paired actions on two entities — first cross-entity consistency test).
+- [x] Colonies: astrophysics makes room for them, and a button founds one
+      ([ADR 0034](docs/decisions/0034-a-colony-is-founded-by-command.md)). Without ships for now.
+- [ ] Ships, and with them transports between Phlames (paired actions on two entities, the first
+      cross-entity consistency test). A flight can then take the place of the button.
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
       UGamela-era buildings and numbers. The live buildings and technologies already carry them. It
       stays frozen, so every new balance is measured against it with the same build lists.

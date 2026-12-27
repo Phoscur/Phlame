@@ -25,20 +25,35 @@ export async function visitPlanets(page: Page, width: number, height = 844) {
   await expect(page.locator('ph-tick .tick')).toHaveText('1');
 }
 
-/** the stored game with other amounts in its stock */
-export async function own(page: Page, amount: number) {
-  await page.evaluate((amount) => {
+interface Hand {
+  /** what every resource of every planet stands at */
+  amount?: number;
+  technology?: { type: string; level: number };
+}
+
+/** changes the stored game by hand, and starts it again */
+async function tamper(page: Page, hand: Hand) {
+  await page.evaluate(({ amount, technology }) => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
     return navigator.locks.request(key, () => {
-      const save = JSON.parse(localStorage.getItem(key)!);
-      for (const planet of save.empire.entities)
-        for (const resource of planet.stock.resources) resource.amount = amount;
-      localStorage.setItem(key, JSON.stringify(save));
+      const { empire, ...save } = JSON.parse(localStorage.getItem(key)!);
+      for (const planet of empire.entities)
+        for (const resource of planet.stock.resources) resource.amount = amount ?? resource.amount;
+      for (const known of empire.research.phelopments)
+        if (known.type === technology?.type) known.level = technology!.level;
+      localStorage.setItem(key, JSON.stringify({ ...save, empire }));
     });
-  }, amount);
+  }, hand);
   await page.reload();
   await expect(cells(page)).toHaveCount(4);
 }
+
+/** the stored game with other amounts in its stock */
+export const own = (page: Page, amount: number) => tamper(page, { amount });
+
+/** the stored game with a technology at a level */
+export const know = (page: Page, type: string, level: number) =>
+  tamper(page, { technology: { type, level } });
 
 /** how far the page can be moved to the side */
 export const wider = (page: Page) =>
