@@ -23,6 +23,11 @@ export const actionSchema = z.discriminatedUnion('type', [
     payload: z.object({ action: z.string().min(1) }),
     at: orderedAt,
   }),
+  z.object({
+    type: z.literal('regulate'),
+    payload: z.object({ phelopmentID: z.string(), speed: z.number() }),
+    at: orderedAt,
+  }),
 ]);
 
 /**

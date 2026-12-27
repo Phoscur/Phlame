@@ -347,10 +347,12 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
       the first. It has no effect of its own.
 - [ ] The fusion plant. It burns 10 liquid for 50 energy at level 1, both growing like the yield of
-      a mine, and needs the liquid mine at 5 and the energy technology at 3. First a way back: a
-      building that runs out of what it burns is halted, and nothing starts it again.
+      a mine, and needs the liquid mine at 5 and the energy technology at 3. It
+      stands at 0 % once there is nothing to burn, until the player sets it again.
       Its price is open. The old table gave it the crystal mine's 48 metal and 24 crystal,
       by a factor of 1.8, which looks like a copying mistake.
+- [x] The player sets the output of a mine or a power plant, from 0 to 100 % in tens
+      ([ADR 0029](docs/decisions/0029-the-player-sets-the-output.md)).
 - [ ] More technologies. One of them adds up the laboratory levels of several planets.
 - [x] The robotics factory, up to level 12: a planet builds 1 + level times as fast
       ([ADR 0027](docs/decisions/0027-what-builds-faster-is-a-rule.md)).

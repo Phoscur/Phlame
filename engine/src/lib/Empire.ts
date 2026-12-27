@@ -9,8 +9,11 @@ import {
   DependenciesUnmet,
   HighestLevelReached,
   KnowledgeStays,
+  NoSuchSpeed,
   NotCancellable,
   NothingToDowngrade,
+  NothingToRegulate,
+  SPEEDS,
   TickObserved,
 } from './Command';
 
@@ -97,14 +100,17 @@ export class Empire<
     // what is done by then counts, however long nobody has looked
     this.moveTo(at);
     this.refuseImpossible(planet, command);
-    return command.type === 'cancel'
-      ? this.cancel(command.payload.action, planet, at)
-      : this.enqueue(
-          ActionTypes.UPDATE,
-          command.payload,
-          this.concernedBy(planet, this.isTechnology(command.payload.phelopmentID)),
-          at,
-        );
+    switch (command.type) {
+      case 'cancel':
+        return this.cancel(command.payload.action, planet, at);
+      case 'regulate':
+        return this.enqueue(ActionTypes.REGULATE, command.payload, [planet], at);
+      case 'update': {
+        const { payload } = command;
+        const concerns = this.concernedBy(planet, this.isTechnology(payload.phelopmentID));
+        return this.enqueue(ActionTypes.UPDATE, payload, concerns, at);
+      }
+    }
   }
 
   isTechnology(type: PhelopmentIdentifier): boolean {
@@ -135,6 +141,12 @@ export class Empire<
       if (planet.isNeeded(action) || this.research?.isNeeded(action)) {
         throw new NotCancellable(action, 'a later order counts on it');
       }
+      return;
+    }
+    if (command.type === 'regulate') {
+      const { phelopmentID, speed } = command.payload;
+      if (!SPEEDS.includes(speed)) throw new NoSuchSpeed(speed);
+      if (!planet.isRegulable(phelopmentID)) throw new NothingToRegulate(phelopmentID);
       return;
     }
     const { phelopmentID, grade } = command.payload;
@@ -214,6 +226,11 @@ export class Empire<
       const entity = isResearch ? this.research! : planet;
       if (entry.type === ActionTypes.CANCEL) {
         entity.cancel(String(entry.payload['action']));
+        continue;
+      }
+      if (entry.type === ActionTypes.REGULATE) {
+        const { phelopmentID, speed } = entry.payload;
+        entity.regulate(phelopmentID as PhelopmentIdentifier, Number(speed));
         continue;
       }
       const action: Action<ActionType> = {

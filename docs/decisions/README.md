@@ -41,4 +41,5 @@ Reversing a decision gets a _new_ ADR that supersedes the old one — don't rewr
 - [0026 — The empire researches as a Phlame of its own](0026-the-empire-researches-as-a-phlame.md) `accepted`
 - [0027 — What builds faster is a rule](0027-what-builds-faster-is-a-rule.md) `accepted`
 - [0028 — A laboratory shortens research](0028-a-laboratory-shortens-research.md) `accepted`
+- [0029 — The player sets the output](0029-the-player-sets-the-output.md) `accepted`
 - [0032 — The numbers of the original](0032-the-numbers-of-the-original.md) `accepted`

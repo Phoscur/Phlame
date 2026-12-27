@@ -26,7 +26,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **ResourceCalculation / EnergyCalculation** — the solvers; advance a Stock through time, EnergyCalculation adds energy balancing on top.
 - **validFor** — how many ticks the current rates stay valid before some limit is hit; segment boundary of the tick loop.
 - **balanceFactor** — production degradation factor on energy deficit (`** 1.1` exponent); UI shows "Degraded to N%".
-- **recalculation strategy** — what happens at a segment boundary: buildings with unmeetable consumption are halted (speed 0).
+- **recalculation strategy** — what happens at a segment boundary: buildings with unmeetable consumption are halted (speed 0), until the player sets them again (ADR 0029).
 - **Phormula** — a single game formula as data: kind-discriminated descriptor (`zero`, `polynomial` = `k·lvl·lvl^exp`), evaluated via `at(level)` (ADR 0015). Functions don't hash; Phormulae do.
 - **Phormulae** — a universe's formula collection (plural of Phormula): the game rules as data (type registries, tuning constants, requirements, prosumption Phormulae — ADR 0014/0015); its canonical JSON is hashed into the universe **Phingerprint** (ADR 0011). Injected explicitly into every Economy — no global.
 - **Estimate** — what one up- or downgrade costs, how long it builds and how long the stock needs until it is affordable (`Economy.estimate`); a forecast, never stored. "Quote" is kept free for the prices of a later trade.

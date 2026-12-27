@@ -252,6 +252,7 @@ export function BuildingCard({ fold, far, ...props }: CardProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
   const next = nextLevel(planet, type);
+  const speed = planet.isRegulable(type) ? planet.speedOf(type)! : 100;
   const height = isTechnology(type) ? 'technology-scene min-h-32' : 'min-h-[12.25rem]';
   return (
     <li
@@ -295,6 +296,12 @@ export function BuildingCard({ fold, far, ...props }: CardProps) {
             <span class="sr-only">{t('building.level')} </span>
             {level}
             {ordered !== level && ` → ${ordered}`}
+            {speed < 100 && (
+              <span class="building-speed block font-mono text-sm leading-5 font-semibold text-short">
+                <span class="sr-only">{t('building.output')} </span>
+                {t('percent', speed)}
+              </span>
+            )}
           </p>
           {next && <NextPrice {...props} next={next} />}
           {next ? (

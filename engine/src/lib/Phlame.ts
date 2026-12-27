@@ -218,6 +218,11 @@ export class Phlame<
     return this.phelopments.find((phelopment) => phelopment.type === type)?.level;
   }
 
+  /** in percent, undefined when there is no such phelopment */
+  speedOf(type: PhelopmentIdentifier): number | undefined {
+    return this.phelopments.find((phelopment) => phelopment.type === type)?.speed;
+  }
+
   /** the level no upgrade leads beyond, Infinity where the rules know none */
   highestLevel(type: PhelopmentIdentifier): number {
     return this.economy.highestLevel(type);
@@ -271,6 +276,17 @@ export class Phlame<
     payer: Phlame<ResourceType, UnitType> = this,
   ): Estimate<ResourceType> | undefined {
     return this.economy.estimate(type, grade, payer === this ? undefined : payer.phelopments);
+  }
+
+  /** whether something stands here whose speed makes a difference */
+  isRegulable(type: PhelopmentIdentifier): boolean {
+    return (this.levelOf(type) ?? 0) > 0 && this.economy.isRegulable(type);
+  }
+
+  /** at once, and beside the queue (ADR 0029) */
+  regulate(type: PhelopmentIdentifier, speed: number) {
+    this.economy = this.economy.regulated(type, speed);
+    return this;
   }
 
   /** build queue capacity, ruled by the Phormulae (interpreted by the economy) */
@@ -359,8 +375,10 @@ export class Phlame<
     if (!estimate) return Infinity;
     const start = this.startOf(actionID(head));
     if (start !== undefined) return start + estimate.duration;
-    // checked again there: production may be throttled on the way
-    return this.tick + this.payerOf(head).economy.ticksUntilAffordable(estimate.cost);
+    const { economy } = this.payerOf(head);
+    // once a resource runs out the rates are others, and with them the time to wait
+    const sameRates = Math.max(1, economy.resources.validFor);
+    return this.tick + Math.min(sameRates, economy.ticksUntilAffordable(estimate.cost));
   }
 
   /** time passes, and what is done by then is done */

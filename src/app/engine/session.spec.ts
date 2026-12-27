@@ -33,6 +33,11 @@ const cancel = (action: string, at: number): Command => ({
   payload: { action },
   at,
 });
+const regulate = (speed: number, at: number): Command => ({
+  type: 'regulate',
+  payload: { phelopmentID: 'power-solar', speed },
+  at,
+});
 
 interface Played {
   port: CommandPort;
@@ -99,8 +104,13 @@ describe('both command ports', () => {
     atTick(BIRTH + 5);
     entries.push(await give(upgrade('A-3', BIRTH + 3))); // into the unobserved window
     entries.push(await give(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
+    entries.push(await give(regulate(70, BIRTH + 5)));
     const refusals: string[] = [];
-    for (const command of [upgrade('A-4', BIRTH + 4), cancel('nobody', BIRTH + 5)]) {
+    for (const command of [
+      upgrade('A-4', BIRTH + 4),
+      cancel('nobody', BIRTH + 5),
+      regulate(75, BIRTH + 5),
+    ]) {
       await give(command).catch((e: Error) => refusals.push(e.message));
     }
     return {
@@ -120,11 +130,13 @@ describe('both command ports', () => {
       [1, BIRTH, ActionTypes.UPDATE],
       [2, BIRTH + 3, ActionTypes.UPDATE],
       [3, BIRTH + 5, ActionTypes.CANCEL],
+      [4, BIRTH + 5, ActionTypes.REGULATE],
     ]);
     for (const { refusals } of [inBrowser, onServer]) {
       expect(refusals).toEqual([
         expect.stringContaining('Cannot backdate'),
         expect.stringContaining('Cannot cancel [nobody]'),
+        expect.stringContaining('Cannot regulate to 75 %'),
       ]);
     }
   });

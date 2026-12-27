@@ -119,6 +119,15 @@ export class EmpireService {
     });
   }
 
+  /** @throws when the port refuses, for a speed or a building that cannot be set */
+  async regulate(planetId: ID, type: PhelopmentIdentifier, speed: number) {
+    await this.#command(planetId, {
+      at: this.#zeit().tick,
+      type: 'regulate',
+      payload: { phelopmentID: type, speed },
+    });
+  }
+
   async #command(planetId: ID, command: Command) {
     this.follow([await this.#commands().command(this.#current.id, planetId, command)]);
   }

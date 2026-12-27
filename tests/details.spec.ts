@@ -161,3 +161,24 @@ test('the way down is a symbol on a phone, and a symbol with its word in a wide 
   await page.setViewportSize({ width: 1280, height: 844 });
   expect((await word.boundingBox())!.width).toBeGreaterThan(40);
 });
+
+test('a mine works at the output the player sets, also after the page was loaded again', async ({
+  page,
+}) => {
+  await arrive(page, 390);
+  const output = fold(page).getByRole('combobox', { name: 'Output' });
+  const share = card(page, 0).locator('.building-speed');
+  await nameOf(page, 0).click();
+  await expect(output).toHaveValue('100');
+  await output.selectOption('0%');
+  await expect(share).toHaveText('Output 0%');
+  await expect(fold(page).locator('.building-stopped')).toBeVisible();
+  await page.clock.runFor(3 * tick);
+  await expect(output, 'a tick leaves it as it was set').toHaveValue('0');
+
+  await page.reload();
+  await expect(share).toHaveText('Output 0%');
+  await nameOf(page, 0).click();
+  await output.selectOption('100%');
+  await expect(share).toHaveCount(0);
+});
