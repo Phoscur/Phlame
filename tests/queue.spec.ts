@@ -349,6 +349,7 @@ test('a research waits for its laboratory, then takes the place beside the build
   page,
 }) => {
   await arrive(page, 320);
+  await own(page, 10_000);
   const next = page.locator('.technologyList .phlame-grade-btn[data-type=tech-energy]');
   await expect(next).toHaveAccessibleName('locked: Research Energy Technology, level 1');
   await page.locator('.buildingList .phlame-grade-btn[data-type=lab]').click();

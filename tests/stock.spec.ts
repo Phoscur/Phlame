@@ -65,7 +65,7 @@ test('an amount opens its rate, and a tick takes neither it nor the focus away',
   await expect(metal).toHaveAttribute('aria-expanded', 'true');
 
   await page.clock.fastForward(tick);
-  await expect(metal).toContainText('10,033');
+  await expect(metal).toContainText('533');
   await expect(rate).toBeVisible();
   await expect(metal).toBeFocused();
 
@@ -109,7 +109,7 @@ test('a light runs below the stock, is full at the end of a tick and begins anew
   );
   expect((await filled(page)).share).toBe(1);
   await page.clock.fastForward(tick);
-  await expect(header(page).getByRole('button', { name: /^Metal/ })).toContainText('10,033');
+  await expect(header(page).getByRole('button', { name: /^Metal/ })).toContainText('533');
   expect((await filled(page)).share).toBeLessThan(0.9);
 });
 

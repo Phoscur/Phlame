@@ -100,6 +100,7 @@ test('the button says when the level would be done, and marks a stock that is to
   page,
 }) => {
   await arrive(page, 390);
+  await own(page, 10_000);
   const done = rows(page).locator('.building-done');
   const short = rows(page).locator('.building-done.text-short');
   await expect(short).toHaveCount(0);
