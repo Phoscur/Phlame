@@ -2,13 +2,26 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { clamp, clouds, hash, mix, noise, smooth, type Vector } from './noise';
+import { behind, floorOf, floors, type FloorName } from './floors';
 import { blend, worlds, type Colour, type Ground, type World } from './worlds';
 
 /**
- * Draws the pictures of the planets: npx tsx tools/planets/render.ts [name...]
+ * Draws the pictures of the planets: npm run planets -- [name...]
+ * --draft draws them small and rough, in seconds, into screenshots/planets
+ * --floor=belt, --floor=clouds or --floor=none lays another floor below them, as a draft
+ * --seed=<number> draws other stars and rocks
  * The name of a planet stands on the left, so the sun shines from the right and leaves it dark there.
  */
-const [width, height] = [1440, 480];
+const words = process.argv.slice(2);
+const option = (name: string) =>
+  words.find((word) => word.startsWith(`--${name}=`))?.slice(name.length + 3);
+const otherFloor = option('floor');
+if (otherFloor && otherFloor !== 'none' && !(otherFloor in floors))
+  throw new Error(
+    `No such floor: ${otherFloor}. There are none, ${Object.keys(floors).join(', ')}`,
+  );
+const draft = words.includes('--draft') || otherFloor !== undefined;
+const [width, height] = draft ? [720, 240] : [1440, 480];
 const across = width / height;
 const sun = unit([0.74, 0.36, 0.57]);
 
@@ -107,6 +120,8 @@ function ringAt(x: number, y: number, { rings, tilt = 0 }: World) {
 }
 
 function pointAt(x: number, y: number, world: World, seed: number): Colour {
+  const floor = world.floor && floorOf(world.floor);
+  if (floor && y > floor.horizon) return floor.at(x, y - floor.horizon, world, seed);
   let seen = skyAt(x, y, world, seed);
   const { moon, rings } = world;
   if (moon) {
@@ -132,7 +147,15 @@ function pointAt(x: number, y: number, world: World, seed: number): Colour {
     seen = plus(seen, world.air, air);
   }
   if (ring && ring.inFront > 0) seen = withRing(seen);
-  return times(seen, mix(0.55, 1, smooth(0, across * 0.5, x)));
+  const calm = times(seen, mix(0.55, 1, smooth(0, across * 0.5, x)));
+  return floor?.sky?.(calm, x, floor.horizon - y, world) ?? calm;
+}
+
+/** calms the colours to those of the building pictures, and lets the dark lean to their blue */
+function graded(light: Colour): Colour {
+  const grey = light[0] * 0.25 + light[1] * 0.6 + light[2] * 0.15;
+  const dark: Colour = [0.0032, 0.006, 0.0085];
+  return plus(times(blend(light, [grey, grey, grey], 0.32), 0.8), dark);
 }
 
 /** bright light loses its colour slowly instead of being cut off */
@@ -142,7 +165,7 @@ const exposed = (value: number) =>
       clamp((value * (2.51 * value + 0.03)) / (value * (2.43 * value + 0.59) + 0.14)) ** (1 / 2.2),
   );
 
-export function draw(world: World, seed: number, samples = 2): Buffer {
+function draw(world: World, seed: number, samples: number): Buffer {
   const pixels = Buffer.alloc(width * height * 3);
   for (let row = 0; row < height; row++)
     for (let column = 0; column < width; column++) {
@@ -152,7 +175,7 @@ export function draw(world: World, seed: number, samples = 2): Buffer {
         const dy = (Math.floor(part / samples) + 0.5) / samples;
         sum = plus(sum, pointAt((column + dx) / height, (row + dy) / height, world, seed));
       }
-      const light = times(sum, 1 / (samples * samples));
+      const light = graded(times(sum, 1 / (samples * samples)));
       const grain = hash(column, row, 1, seed) * 0.004;
       light.forEach((value, channel) => {
         pixels[(row * width + column) * 3 + channel] = exposed(value * 0.85 + grain);
@@ -161,9 +184,17 @@ export function draw(world: World, seed: number, samples = 2): Buffer {
   return pixels;
 }
 
-const target = join(import.meta.dirname, '../../public/planets');
+const target = join(import.meta.dirname, '../..', draft ? 'screenshots' : 'public', 'planets');
 mkdirSync(target, { recursive: true });
-const asked = process.argv.slice(2);
+const asked = words.filter((word) => !word.startsWith('--'));
+const unknown = asked.filter((name) => !(name in worlds));
+if (unknown.length > 0) throw new Error(`No such planet: ${unknown.join(', ')}`);
+
+function composed(world: World): World {
+  const floor = otherFloor === 'none' ? undefined : ((otherFloor as FloorName) ?? world.floor);
+  return floor ? { ...behind(world, floorOf(floor)), floor } : { ...world, floor };
+}
+
 for (const [index, [name, world]] of Object.entries<World>(worlds).entries()) {
   if (asked.length > 0 && !asked.includes(name)) continue;
   const size = `${width}x${height}`;
@@ -176,9 +207,9 @@ for (const [index, [name, world]] of Object.entries<World>(worlds).entries()) {
       '82',
       '-compression_level',
       '6',
-      join(target, `${name}.webp`),
+      join(target, `${otherFloor ? `${name}-${otherFloor}` : name}.webp`),
     ]),
-    { input: draw(world, 1000 + index * 17) },
+    { input: draw(composed(world), Number(option('seed') ?? 1000 + index * 17), draft ? 1 : 2) },
   );
   if (status !== 0) throw new Error(`ffmpeg could not write ${name}: ${stderr}`);
   console.log(name);

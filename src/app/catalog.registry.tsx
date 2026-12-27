@@ -39,6 +39,7 @@ import {
 import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
 import { planetPictures } from './planet.pictures';
+import { Visitor } from './planet.visitors';
 import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
@@ -501,8 +502,10 @@ export const catalog: readonly CatalogEntry[] = [
       draw: () => (
         <div
           data-picture={picture}
-          class="h-28 w-screen max-w-full rounded-lg bg-cover bg-center @4xl:h-40"
-        ></div>
+          class="relative h-28 w-screen max-w-full overflow-hidden rounded-lg bg-cover bg-center @4xl:h-40"
+        >
+          <Visitor picture={picture} />
+        </div>
       ),
     })),
   },
