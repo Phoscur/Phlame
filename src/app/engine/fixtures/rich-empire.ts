@@ -17,8 +17,8 @@ export const born = 100;
 
 export type Levels = Partial<Record<Exclude<PhelopmentIdentifier, 'null'>, number>>;
 
-/** one planet that can pay for everything, with these levels on it and in its empire */
-export function empireWith(levels: Levels) {
+/** planets that can pay for everything, with these levels on each and in their empire */
+export function empireWith(levels: Levels, planets = ['P']) {
   const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
     stock: new Stock<ResourceIdentifier>(
       ResourceCollection.fromArray<ResourceIdentifier>([
@@ -34,12 +34,12 @@ export function empireWith(levels: Levels) {
       phelopments[type]((levels as Partial<Record<string, number>>)[type] ?? 0),
     ),
   });
-  const genesis = universe.genesis('E', ['P'], born);
+  const genesis = universe.genesis('E', planets, born);
   const empire = universe.birth(genesis);
   const [planet] = empire.entities;
   const order = (phelopmentID: PhelopmentIdentifier) =>
     empire.command(
-      'P',
+      planet.id,
       {
         type: 'update',
         payload: { id: `A-${empire.log.length}`, phelopmentID, grade: 'up' },

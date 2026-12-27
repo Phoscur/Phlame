@@ -42,6 +42,14 @@ export interface ResearchTime {
   untimed: ResourceIdentifier[];
   /** how many times as fast it goes with a phelopment of the planet that pays; several multiply */
   speed: SpeedLookup<PhelopmentIdentifier>;
+  /** what lets laboratories of other planets help (ADR 0031); left out where nothing does */
+  network?: ResearchNetwork;
+}
+
+/** each level of the technology links one more laboratory to that of the planet that pays */
+export interface ResearchNetwork {
+  technology: PhelopmentIdentifier;
+  laboratory: PhelopmentIdentifier;
 }
 
 export interface PhormulaeJSON {
@@ -58,10 +66,28 @@ export interface PhormulaeJSON {
     speed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
   };
   requirements: Partial<Record<PhelopmentIdentifier, PhelopmentRequirementJSON>>;
-  prosumptions: Partial<
-    Record<PhelopmentIdentifier, Partial<Record<ResourceIdentifier, PhormulaJSON>>>
-  >;
+  prosumptions: PhormulasByResource;
+  productionBoosts: PhormulasByResource;
 }
+
+type PhormulasByResource = Partial<
+  Record<PhelopmentIdentifier, Partial<Record<ResourceIdentifier, PhormulaJSON>>>
+>;
+
+const byResourceToJSON = (
+  lookup: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier>,
+): PhormulasByResource =>
+  Object.fromEntries(
+    Object.entries(lookup).map(([type, entries]) => [
+      type,
+      Object.fromEntries(
+        Object.entries(entries ?? {}).map(([resource, phormula]) => [
+          resource,
+          (phormula as Phormula).toJSON(),
+        ]),
+      ),
+    ]),
+  );
 
 const speedsToJSON = (speeds: SpeedLookup<PhelopmentIdentifier>) =>
   Object.fromEntries(
@@ -82,6 +108,7 @@ type Rules = Pick<
   | 'researchSlots'
   | 'buildSpeed'
   | 'researchTime'
+  | 'productionBoosts'
 >;
 
 /**
@@ -116,6 +143,8 @@ export class Phormulae {
     /** what shortens the build times of a planet (ADR 0027); several multiply */
     readonly buildSpeed: SpeedLookup<PhelopmentIdentifier> = {},
     readonly researchTime: ResearchTime = { divisor: 2500 / 60, untimed: [], speed: {} },
+    /** how many times as much of a resource a planet produces with a technology (ADR 0031) */
+    readonly productionBoosts: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -142,6 +171,7 @@ export class Phormulae {
       rules.researchSlots,
       rules.buildSpeed,
       rules.researchTime,
+      rules.productionBoosts,
     );
   }
 
@@ -239,17 +269,8 @@ export class Phormulae {
           requirement?.toJSON(),
         ]),
       ),
-      prosumptions: Object.fromEntries(
-        Object.entries(this.prosumptions).map(([type, entries]) => [
-          type,
-          Object.fromEntries(
-            Object.entries(entries ?? {}).map(([resource, phormula]) => [
-              resource,
-              (phormula as Phormula).toJSON(),
-            ]),
-          ),
-        ]),
-      ),
+      prosumptions: byResourceToJSON(this.prosumptions),
+      productionBoosts: byResourceToJSON(this.productionBoosts),
     };
   }
 }

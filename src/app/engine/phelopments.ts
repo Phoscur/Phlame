@@ -37,6 +37,12 @@ const highestLevels = {
   nanites: 8,
   'tech-energy': 12,
   'tech-computer': 12,
+  'tech-laser': 12,
+  'tech-ion': 12,
+  'tech-shielding': 12,
+  'tech-plasma': 12,
+  'tech-hyperspace': 12,
+  'tech-network': 10,
 };
 
 type Price = (factor: number) => MetallicResource | CrystallineResource | LiquidResource;
@@ -92,6 +98,40 @@ export const requirements: RequirementLookup<Resources, PhelopmentIdentifier> = 
   'tech-computer': requirement('tech-computer', [crystal(400), liquid(600)], 2, [
     { type: 'lab', level: 1 },
   ]),
+  'tech-laser': requirement('tech-laser', [metal(200), crystal(100)], 2, [
+    { type: 'lab', level: 1 },
+    { type: 'tech-energy', level: 2 },
+  ]),
+  'tech-ion': requirement('tech-ion', [metal(1000), crystal(300), liquid(100)], 2, [
+    { type: 'lab', level: 4 },
+    { type: 'tech-energy', level: 4 },
+    { type: 'tech-laser', level: 5 },
+  ]),
+  'tech-shielding': requirement('tech-shielding', [metal(200), crystal(600)], 2, [
+    { type: 'lab', level: 6 },
+    { type: 'tech-energy', level: 3 },
+  ]),
+  'tech-plasma': requirement('tech-plasma', [metal(2000), crystal(4000), liquid(1000)], 2, [
+    { type: 'lab', level: 4 },
+    { type: 'tech-energy', level: 8 },
+    { type: 'tech-laser', level: 10 },
+    { type: 'tech-ion', level: 5 },
+  ]),
+  'tech-hyperspace': requirement('tech-hyperspace', [crystal(4000), liquid(2000)], 2, [
+    { type: 'lab', level: 7 },
+    { type: 'tech-energy', level: 5 },
+    { type: 'tech-shielding', level: 5 },
+  ]),
+  'tech-network': requirement(
+    'tech-network',
+    [metal(240_000), crystal(400_000), liquid(160_000)],
+    2,
+    [
+      { type: 'lab', level: 10 },
+      { type: 'tech-computer', level: 8 },
+      { type: 'tech-hyperspace', level: 8 },
+    ],
+  ),
 };
 
 const growing = (coefficient: number) => Phormula.compound(coefficient, 1.1);
@@ -122,6 +162,12 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   nanites: {},
   'tech-energy': {},
   'tech-computer': {},
+  'tech-laser': {},
+  'tech-ion': {},
+  'tech-shielding': {},
+  'tech-plasma': {},
+  'tech-hyperspace': {},
+  'tech-network': {},
 };
 
 /** ADR 0027 */
@@ -135,6 +181,16 @@ const researchTime = {
   divisor: 1000 / 60,
   untimed: [ResourceTypes.Liquid],
   speed: { lab: Phormula.linear(1, 1) },
+  network: { technology: 'tech-network', laboratory: 'lab' },
+};
+
+/** ADR 0031 */
+const productionBoosts = {
+  'tech-plasma': {
+    [ResourceTypes.Metallic]: Phormula.linear(1, 0.01),
+    [ResourceTypes.Crystalline]: Phormula.linear(1, 0.0066),
+    [ResourceTypes.Liquid]: Phormula.linear(1, 0.0033),
+  },
 };
 
 /**
@@ -144,7 +200,7 @@ const researchTime = {
 export const phormulae = resourcePhormulae
   .withRequirements(requirements)
   .withProsumptions(prosumptions)
-  .with({ buildSpeed, researchTime });
+  .with({ buildSpeed, researchTime, productionBoosts });
 
 const phelopment =
   <Type extends string>(type: Type) =>
@@ -163,6 +219,12 @@ export const phelopments = {
   nanites: phelopment('nanites'),
   'tech-energy': phelopment('tech-energy'),
   'tech-computer': phelopment('tech-computer'),
+  'tech-laser': phelopment('tech-laser'),
+  'tech-ion': phelopment('tech-ion'),
+  'tech-shielding': phelopment('tech-shielding'),
+  'tech-plasma': phelopment('tech-plasma'),
+  'tech-hyperspace': phelopment('tech-hyperspace'),
+  'tech-network': phelopment('tech-network'),
 } as const;
 
 export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] = [
@@ -180,6 +242,12 @@ export const defaultPhelopments: Phelopment<Resources, PhelopmentIdentifier>[] =
 export const defaultTechnologies: Phelopment<Resources, PhelopmentIdentifier>[] = [
   phelopments['tech-energy'](0),
   phelopments['tech-computer'](0),
+  phelopments['tech-laser'](0),
+  phelopments['tech-ion'](0),
+  phelopments['tech-shielding'](0),
+  phelopments['tech-plasma'](0),
+  phelopments['tech-hyperspace'](0),
+  phelopments['tech-network'](0),
 ];
 
 export const isTechnology = (type: string) =>

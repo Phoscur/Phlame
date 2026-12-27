@@ -33,6 +33,24 @@ const names = {
   nanites: 'building.nanites',
   'tech-energy': 'building.tech-energy',
   'tech-computer': 'building.tech-computer',
+  'tech-laser': 'building.tech-laser',
+  'tech-ion': 'building.tech-ion',
+  'tech-shielding': 'building.tech-shielding',
+  'tech-plasma': 'building.tech-plasma',
+  'tech-hyperspace': 'building.tech-hyperspace',
+  'tech-network': 'building.tech-network',
+} as const;
+
+/** for a list of technologies, where the word itself says nothing */
+const shortNames = {
+  'tech-energy': 'research.short.tech-energy',
+  'tech-computer': 'research.short.tech-computer',
+  'tech-laser': 'research.short.tech-laser',
+  'tech-ion': 'research.short.tech-ion',
+  'tech-shielding': 'research.short.tech-shielding',
+  'tech-plasma': 'research.short.tech-plasma',
+  'tech-hyperspace': 'research.short.tech-hyperspace',
+  'tech-network': 'research.short.tech-network',
 } as const;
 
 export function nameOfBuilding(t: I18n, type: string) {
@@ -223,7 +241,11 @@ const NextLevelButton = ({ t, planet, type, next }: NextProps) => {
 const Needs = ({ t, planet, type }: Omit<RowProps, 'level'>) => {
   const unmet = unmetFor(planet, type);
   if (unmet.length === 0) return null;
-  const list = unmet.map(({ type, level }) => `${nameOfBuilding(t, `${type}`)} ${level}`);
+  const nameOf = (needed: string) =>
+    isTechnology(type) && needed in shortNames
+      ? t(shortNames[needed as keyof typeof shortNames])
+      : nameOfBuilding(t, needed);
+  const list = unmet.map(({ type, level }) => `${nameOf(`${type}`)} ${level}`);
   return (
     <p class="building-needs outlined flex flex-wrap gap-x-2 text-sm leading-5 text-short">
       <span class="sr-only">{t('building.needs')}</span>
@@ -253,7 +275,7 @@ export function BuildingCard({ fold, far, ...props }: CardProps) {
   const ordered = orderedLevel(planet, type);
   const next = nextLevel(planet, type);
   const speed = planet.isRegulable(type) ? planet.speedOf(type)! : 100;
-  const height = isTechnology(type) ? 'technology-scene min-h-32' : 'min-h-[12.25rem]';
+  const height = isTechnology(type) ? 'technology-scene min-h-36' : 'min-h-[12.25rem]';
   return (
     <li
       data-far={far ? '' : undefined}

@@ -27,6 +27,12 @@ const orbit = (degrees: number) =>
   `<ellipse class="orbit" cx="${CENTRE}" cy="${CENTRE}" rx="28" ry="10.5"/>` +
   `${disc('bead', CENTRE + 28, CENTRE, 2.8)}</g>`;
 
+const turned = (degrees: number, part: string) =>
+  `<g transform="rotate(${degrees} ${CENTRE} ${CENTRE})">${part}</g>`;
+
+const around = (count: number, part: string) =>
+  Array.from({ length: count }, (_, i) => turned((i * 360) / count, part)).join('');
+
 const motifs = {
   'tech-energy':
     orbit(-28) +
@@ -42,6 +48,53 @@ const motifs = {
     disc('bead', 22, 48, 2.4) +
     '<path class="shape" d="M35 38a3 3 0 0 1 3-3H58a3 3 0 0 1 3 3V58a3 3 0 0 1-3 3H38a3 3 0 0 1-3-3z"/>' +
     '<path class="edge" d="M42 42H54V54H42zM42 48H48V54"/>',
+  'tech-laser': turned(
+    -32,
+    '<path class="orbit" d="M66 41V37M66 55V59M71 44L74 41M71 52L74 55M54 39V57"/>' +
+      '<path class="shape" d="M20 41H42V44H48V52H42V55H20z"/>' +
+      '<path class="edge" d="M48 48H70M27 41V55M34 41V55"/>' +
+      disc('bead', 70, 48, 3),
+  ),
+  'tech-ion':
+    '<path class="orbit" d="M66.5 34A23 23 0 1 0 66.5 62"/>' +
+    disc('bead', 29.5, 34.3, 2.8) +
+    disc('bead', 41, 69.9, 2.8) +
+    '<path class="orbit" d="M61 48H70"/>' +
+    disc('bead', 74, 48, 3.2) +
+    disc('shape', 48, 48, 11) +
+    '<path class="edge" d="M48 42.5V53.5M42.5 48H53.5"/>',
+  'tech-shielding':
+    '<path class="orbit" d="M23 33A29 29 0 0 0 23 63M73 33A29 29 0 0 1 73 63"/>' +
+    '<path class="shape" d="M48 22L66 29V47C66 59 58 68 48 74C38 68 30 59 30 47V29z"/>' +
+    '<path class="edge" d="M48 30L59 34.5V47C59 55 54.5 61 48 65.5"/>' +
+    disc('bead', 19.5, 48, 2.6) +
+    disc('bead', 76.5, 48, 2.6),
+  'tech-plasma':
+    around(6, '<path class="orbit" d="M48 34C43 30 54 27 48 21"/>') +
+    '<ellipse class="orbit" cx="48" cy="48" rx="21" ry="21" stroke-dasharray="9 13"/>' +
+    disc('shape', 48, 48, 12) +
+    '<path class="edge" d="M41 49C44 42 48 54 55 47"/>' +
+    around(3, disc('bead', 48, 73, 2.2)),
+  'tech-hyperspace':
+    [28, 20, 13]
+      .map(
+        (r, i) => `<ellipse class="orbit" cx="${48 - i * 4}" cy="48" rx="${r * 0.55}" ry="${r}"/>`,
+      )
+      .join('') +
+    '<path class="orbit" d="M22 34H30M19 48H27M22 62H30"/>' +
+    '<path class="shape" d="M76 48L50 38L55 48L50 58z"/>' +
+    '<path class="edge" d="M55 48H68"/>' +
+    disc('bead', 36, 48, 2.6),
+  'tech-network':
+    '<path class="orbit" d="M48 48L28 34M48 48L69 32M48 48L66 66M48 48L31 67M28 34Q48 16 69 32M31 67Q48 80 66 66"/>' +
+    disc('shape', 28, 34, 5.5) +
+    disc('shape', 69, 32, 4.5) +
+    disc('shape', 66, 66, 6) +
+    disc('shape', 31, 67, 4.5) +
+    disc('bead', 38, 41, 2.2) +
+    disc('bead', 57, 57, 2.2) +
+    disc('shape', 48, 48, 8.5) +
+    '<path class="edge" d="M45.5 43.5V47L43 52H53L50.5 47V43.5"/>',
 };
 
 export type DrawnTechnology = keyof typeof motifs;

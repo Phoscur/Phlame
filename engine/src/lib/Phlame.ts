@@ -287,7 +287,14 @@ export class Phlame<
     grade: Grade,
     payer: Phlame<ResourceType, UnitType> = this,
   ): Estimate<ResourceType> | undefined {
-    return this.economy.estimate(type, grade, payer === this ? undefined : payer.phelopments);
+    if (payer === this) return this.economy.estimate(type, grade);
+    const others = this.crew.filter((member) => member !== payer && member !== this);
+    return this.economy.estimate(
+      type,
+      grade,
+      payer.phelopments,
+      others.map(({ phelopments }) => phelopments),
+    );
   }
 
   /** whether something stands here whose speed makes a difference */

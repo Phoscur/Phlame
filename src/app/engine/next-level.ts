@@ -115,7 +115,10 @@ const economyWith = (planet: PhlameEntity, type: PhelopmentIdentifier, level: nu
     ),
   );
 
-/** a research goes by the laboratory of its planet, as it stands once every order is done */
+/**
+ * a research goes by the laboratory of its planet, as it stands once every order is done, and by those
+ * of the other planets as they stand now
+ */
 const upgradeFrom = (planet: PhlameEntity, type: PhelopmentIdentifier, level: number) =>
   economyWith(planet, type, level).estimate(
     type,
@@ -123,6 +126,7 @@ const upgradeFrom = (planet: PhlameEntity, type: PhelopmentIdentifier, level: nu
     isTechnology(type)
       ? planet.phelopments.map(({ type }) => ({ type, level: orderedLevel(planet, type) }))
       : undefined,
+    planet.crew.filter((other) => other !== planet).map(({ phelopments }) => phelopments),
   );
 
 /** what goes faster with it, and how many times as fast at a level; undefined when nothing does */
@@ -132,6 +136,12 @@ export function speedOf(type: PhelopmentIdentifier, level: number) {
   if (research) return { of: 'research', times: research.at(level) } as const;
   return undefined;
 }
+
+/** by which share a technology raises what the mines give, with each of its levels */
+export const boostsOf = (type: PhelopmentIdentifier) =>
+  Object.entries(phormulae.productionBoosts[type] ?? {}).map(
+    ([resource, boost]) => [resource as ResourceIdentifier, boost!.at(1) - boost!.at(0)] as const,
+  );
 
 /**
  * What the next free level of a building takes, counted from the orders that already wait.
