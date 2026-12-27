@@ -96,6 +96,45 @@
   }
 }
 
+@layer components {
+  [data-picture='ocean'] {
+    background-image: url('/planets/ocean.webp');
+  }
+  [data-picture='jungle'] {
+    background-image: url('/planets/jungle.webp');
+  }
+  [data-picture='lava'] {
+    background-image: url('/planets/lava.webp');
+  }
+  [data-picture='ice'] {
+    background-image: url('/planets/ice.webp');
+  }
+  [data-picture='desert'] {
+    background-image: url('/planets/desert.webp');
+  }
+  [data-picture='rust'] {
+    background-image: url('/planets/rust.webp');
+  }
+  [data-picture='moon'] {
+    background-image: url('/planets/moon.webp');
+  }
+  [data-picture='sulphur'] {
+    background-image: url('/planets/sulphur.webp');
+  }
+  [data-picture='crystal'] {
+    background-image: url('/planets/crystal.webp');
+  }
+  [data-picture='amber'] {
+    background-image: url('/planets/amber.webp');
+  }
+  [data-picture='ringed'] {
+    background-image: url('/planets/ringed.webp');
+  }
+  [data-picture='azure'] {
+    background-image: url('/planets/azure.webp');
+  }
+}
+
 @custom-variant max-narrow (@container (width < 22.5rem));
 @custom-variant menu-open (:root[data-menu='open'] &);
 

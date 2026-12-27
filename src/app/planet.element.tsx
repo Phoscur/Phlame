@@ -6,7 +6,7 @@ import { LONGEST_NAME } from '@phlame/engine';
 import { I18n } from './i18n';
 import { CheckIcon, CrossIcon, PencilIcon } from './icons.svg';
 import type { EmpireEntity, PhlameEntity } from './engine';
-import { givenNames } from './planet.names';
+import { givenLooks, type GivenLook } from './planet.names';
 import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
@@ -17,8 +17,8 @@ interface PlanetOptions {
   opened?: PhelopmentIdentifier;
   /** whether the links in the menu lead to this planet: an id may stand only once in the page */
   linked?: boolean;
-  /** what it is called among several planets as long as the player has not named it */
-  givenName?: string;
+  /** its look among several planets */
+  look?: GivenLook;
 }
 
 interface CardsProps {
@@ -79,9 +79,9 @@ const PlanetHeading = ({
   givenName: string;
 }) => (
   <>
-    <div class="planet-heading relative flex min-h-11 min-w-0 items-center gap-2">
+    <div class="planet-heading outlined relative flex min-h-11 min-w-0 scheme-dark items-center gap-2">
       <h2
-        class={`${sizeFor(planet.name ?? givenName)} line-clamp-3 min-w-0 wrap-anywhere font-display font-bold uppercase text-on-picture`}
+        class={`${sizeFor(planet.name ?? givenName)} -mx-1 line-clamp-3 min-w-0 px-1 wrap-anywhere font-display font-bold uppercase text-on-picture`}
       >
         {planet.name ?? givenName}
       </h2>
@@ -127,7 +127,7 @@ const isIdle = (planet: PhlameEntity) =>
 export const planetToJSX = (
   t: I18n,
   planet: PhlameEntity,
-  { opened, linked = false, givenName = givenNames([planet])[0], colonyCost }: PlanetOptions = {},
+  { opened, linked = false, look = givenLooks([planet])[0], colonyCost }: PlanetOptions = {},
 ) => {
   const research = researchOf(planet);
   return (
@@ -135,9 +135,10 @@ export const planetToJSX = (
       <div
         id={linked ? 'planet' : undefined}
         data-link-target="planet"
-        class="flex h-28 items-center rounded-lg bg-cover bg-center bg-[url('/dall-e-planet.png')] px-4 @4xl:h-40 @4xl:px-8"
+        data-picture={look.picture}
+        class="flex h-28 items-center rounded-lg bg-cover bg-center px-4 @4xl:h-40 @4xl:px-8"
       >
-        <PlanetHeading t={t} planet={planet} givenName={givenName} />
+        <PlanetHeading t={t} planet={planet} givenName={look.name} />
       </div>
       {colonyCost && <ColonyOffer t={t} planet={planet} cost={colonyCost} />}
       <div class="@container/planet mt-3 @4xl:mt-5">

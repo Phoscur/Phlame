@@ -79,8 +79,8 @@ table and computes each pair by night and by day. A pair that is not here is not
 Text on a picture has no ground that could be computed. It brings its own: the class `outlined` lays an
 outline of `halo` around the letters, 2 px wide and even on all sides, which fades out into a short
 shadow. The text is readable on whatever lies behind it, without a box that hides the picture. A button
-that holds such text takes the outline over. The name of a planet needs none, because it stays in the
-dark sky at the top left of its picture.
+that holds such text takes the outline over. The name of a planet has the
+dark outline by day too, because its picture always is dark at that side.
 
 ## Layout and menu
 
@@ -110,7 +110,7 @@ picture, its queue and its buildings, as a phone shows them.
   planet.
 - Each column scrolls up and down by itself, so its stock stays at its top.
 - While not all columns fit, a row at the top names the planets, marks the one in view and leads to
-  each. Planets have no names yet, so they are numbered.
+  each.
 - When several are in view, the marked one is the last that was chosen or used.
 - Sizes follow the width of the column, not the window's.
 

@@ -5,6 +5,7 @@ export const components = [
   'Game page',
   'Several planets',
   'Planet panel',
+  'Planet pictures',
   'Queue of orders',
   'Stock',
   'Building pictures',
