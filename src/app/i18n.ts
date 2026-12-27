@@ -107,6 +107,7 @@ const basic = {
     'nav.home': 'Home',
     'nav.planet': 'Planet',
     'nav.planets': 'Planets',
+    'nav.buildings.far': 'Show buildings that are far off',
     'nav.buildings': 'Buildings',
     'nav.technologies': 'Technologies',
     'session.lost.hint':
@@ -211,6 +212,7 @@ const basic = {
     'nav.home': 'Übersicht',
     'nav.planet': 'Planet',
     'nav.planets': 'Planeten',
+    'nav.buildings.far': 'Auch ferne Gebäude zeigen',
     'nav.buildings': 'Gebäude',
     'nav.technologies': 'Technologien',
     'session.lost.hint':

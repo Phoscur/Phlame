@@ -184,6 +184,8 @@ const planets = {
       robotics: 12,
       nanites: 8,
     }),
+  'nanites in sight': () =>
+    planetFixture('catalog-nanites', [10000, 10000, 10000], { ...startLevels, robotics: 8 }),
   'energy deficit': () =>
     planetFixture('catalog-deficit', [10000, 10000, 10000], {
       'mine-metallic': 4,
@@ -416,7 +418,11 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'Planet panel',
     states: Object.entries(planets).map(([name, planet]) => ({
       name,
-      draw: () => <ph-planet class="@container block">{planetToJSX(t, planet())}</ph-planet>,
+      draw: () => (
+        <ph-planet class="@container block w-screen max-w-full">
+          {planetToJSX(t, planet())}
+        </ph-planet>
+      ),
     })),
   },
   {

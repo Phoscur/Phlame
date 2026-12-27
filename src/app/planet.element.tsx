@@ -3,7 +3,7 @@ import { BuildingCard } from './building.element';
 import { queueToJSX } from './queue.element';
 import { I18n } from './i18n';
 import { PhlameEntity } from './engine';
-import { researchOf } from './engine/next-level';
+import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
 interface PlanetOptions {
@@ -24,6 +24,22 @@ interface CardsProps {
   list: 'buildingList' | 'technologyList';
 }
 
+/**
+ * What shows only once something else stands at a level: far off, it would be a riddle. A button in
+ * the menu shows it all the same (far-buildings.ts).
+ */
+const comesIntoSight: Partial<
+  Record<PhelopmentIdentifier, { with: PhelopmentIdentifier; at: number }>
+> = {
+  nanites: { with: 'robotics', at: 8 },
+};
+
+export function isInSight(planet: PhlameEntity, type: PhelopmentIdentifier) {
+  const sight = comesIntoSight[type];
+  if (!sight || levelOf(planet, type) > 0 || orderedLevel(planet, type) > 0) return true;
+  return levelOf(planet, sight.with) >= sight.at;
+}
+
 const Cards = ({ t, planet, opened, home, list }: CardsProps) => (
   <ul class={`${list} cards mt-3 grid items-start gap-3 @min-[45rem]:grid-cols-2`}>
     {home.phelopments.map(({ type, level }) => (
@@ -32,6 +48,7 @@ const Cards = ({ t, planet, opened, home, list }: CardsProps) => (
         planet={planet}
         type={type}
         level={level}
+        far={!isInSight(planet, type)}
         fold={type === opened && <BuildingFold t={t} planet={planet} type={type} />}
       />
     ))}

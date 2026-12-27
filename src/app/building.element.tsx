@@ -241,18 +241,24 @@ const beatOf = (text: string) =>
 interface CardProps extends RowProps {
   /** what is folded out below the scene */
   fold?: unknown;
+  /** not in sight yet, unless the player wants to see it all */
+  far?: boolean;
 }
 
 export const foldId = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
   `fold-${planet.id}-${type}`;
 
-export function BuildingCard({ fold, ...props }: CardProps) {
+export function BuildingCard({ fold, far, ...props }: CardProps) {
   const { t, planet, type, level } = props;
   const ordered = orderedLevel(planet, type);
   const next = nextLevel(planet, type);
   const height = isTechnology(type) ? 'technology-scene min-h-32' : 'min-h-[12.25rem]';
   return (
-    <li class="overflow-hidden rounded-lg bg-panel" style={`--beat:${beatOf(planet.id + type)}`}>
+    <li
+      data-far={far ? '' : undefined}
+      class="overflow-hidden rounded-lg bg-panel"
+      style={`--beat:${beatOf(planet.id + type)}`}
+    >
       <div
         class={`${height} building-scene relative isolate flex flex-col justify-end overflow-hidden`}
       >

@@ -87,6 +87,15 @@ export const ChevronIcon = ({ className }: Icon) => (
   </svg>
 );
 
+/** struck through while the button around it is not pressed */
+export const EyeIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <path d="M2 10c2-3.5 5-5 8-5s6 1.5 8 5c-2 3.5-5 5-8 5s-6-1.5-8-5z" />
+    <circle cx="10" cy="10" r="2.2" />
+    <path class="group-aria-pressed:hidden" d="M4 16L16 4" />
+  </svg>
+);
+
 export const CrossIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
     <path d="M5 5l10 10M15 5L5 15" />

@@ -1,4 +1,6 @@
+import { farBuildingsShow, showFarBuildings } from './far-buildings';
 import type { I18n, Language } from './i18n';
+import { EyeIcon } from './icons.svg';
 import { LanguageSelect } from './language.dropdown.element';
 import { menuFillsTheScreen, menuIsOpen, setMenu, watchMenu } from './menu';
 
@@ -46,10 +48,19 @@ export const Menu = ({ t, language, timeSlider }: MenuProps) => (
             {t('nav.planet')}
           </a>
         </li>
-        <li>
-          <a href="#buildings" class={link}>
+        <li class="flex">
+          <a href="#buildings" class={`${link} grow`}>
             {t('nav.buildings')}
           </a>
+          <button
+            type="button"
+            aria-pressed="false"
+            aria-label={t('nav.buildings.far')}
+            title={t('nav.buildings.far')}
+            class="far-buildings-toggle group grid size-11 shrink-0 place-items-center rounded text-muted hover:bg-hover aria-pressed:text-action"
+          >
+            <EyeIcon className="size-6" />
+          </button>
         </li>
         <li>
           <a href="#technologies" class={link}>
@@ -94,7 +105,12 @@ export class MenuElement extends HTMLElement {
     this.#stopWatching();
   }
 
+  get #farToggle() {
+    return this.querySelector<HTMLElement>('.far-buildings-toggle')!;
+  }
+
   #show = () => {
+    this.#farToggle.setAttribute('aria-pressed', `${farBuildingsShow()}`);
     this.#toggle.setAttribute('aria-expanded', `${menuIsOpen()}`);
     this.#page?.toggleAttribute('inert', menuIsOpen() && menuFillsTheScreen());
   };
@@ -105,6 +121,9 @@ export class MenuElement extends HTMLElement {
       setMenu(!menuIsOpen());
       // not every browser focuses a button that is clicked
       this.#toggle.focus();
+    } else if (target.closest('.far-buildings-toggle')) {
+      showFarBuildings(!farBuildingsShow());
+      this.#show();
     } else if (target.closest('a') && menuFillsTheScreen()) {
       setMenu(false);
       this.#show();

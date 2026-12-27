@@ -312,6 +312,33 @@ describe('a card at the highest level', () => {
   });
 });
 
+describe('the nanite factory', () => {
+  const planetAt = (robotics: number, nanites = 0) =>
+    poor(1, [phelopments.robotics(robotics), phelopments.nanites(nanites)]);
+  const isShown = (planet: PhlameEntity) =>
+    !row(page(planet), 1).hasAttribute('data-far') &&
+    !row(page(planet), 0).hasAttribute('data-far');
+
+  it('comes into sight with the robotics factory at 8, before it can be ordered', () => {
+    expect([0, 7, 8, 12].map((level) => isShown(planetAt(level)))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(row(page(planetAt(8)), 1).querySelector('.building-needs')).not.toBeNull();
+  });
+
+  it('is not in sight for a robotics factory that is only ordered', () => {
+    expect(isShown(order(planetAt(7), 'robotics', 'up'))).toBe(false);
+  });
+
+  it('stays in sight once it stands or is ordered, whatever becomes of the robotics factory', () => {
+    expect(isShown(planetAt(0, 1))).toBe(true);
+    expect(isShown(order(planetAt(0), 'nanites', 'up'))).toBe(true);
+  });
+});
+
 describe('a duration', () => {
   it('is told in its two largest units', () => {
     const told = [0, 40, 100, 3600, 7260, 86400 * 2 + 3600 * 3 + 59].map(duration);
