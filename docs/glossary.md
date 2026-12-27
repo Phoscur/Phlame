@@ -45,7 +45,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **Command** — what a player asks of one planet: upgrade, downgrade or cancel (`Command` in the engine). `Empire.command` appends it to the log or throws a `CommandRefused`; its _Action_ is the projection in the planet's queue.
 - **Wartefunktion** — the 2008 queue semantics (docs/history.md): players queue builds regardless of current resources; the queue waits until each becomes affordable, fetches the cost, then builds.
 - **Empire log** — the one totally ordered action log per Empire (`(tick, seq)`, `concerns: ID[]` tags); source of truth under event sourcing (ADR 0012).
-- **Sandbox** — a game without a player's session: one empire whose time only moves when told, played from the console or by an agent over MCP (`tools/sandbox/`). It may rebase. The MCP tools call it a session.
+- **Sandbox** — a game without a player's session: one empire whose time only moves when told, played from the console or by an agent over MCP (`tools/sandbox/`). It may rebase. The MCP tools call it a session. The switch **Sandbox** in the browser's menu is something smaller: it shows the time slider of the player's own game, where the deployment offers it (`VITE_SANDBOX`).
 - **Session / sid** — 8-char nanoid cookie identifying a saved `{ sid, zeit, empire }` snapshot in `data/session/`.
 
 ## Universe (vision, 2.0+)

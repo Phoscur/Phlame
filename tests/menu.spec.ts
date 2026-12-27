@@ -1,7 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { staticGame } from '../playwright.config';
-import { arrive } from './game';
-import { closeMenu, languageChoice, menuButton, openMenu, speak } from './menu';
+import { arrive, tick } from './game';
+import {
+  closeMenu,
+  languageChoice,
+  menuButton,
+  openMenu,
+  openSandbox,
+  sandboxToggle,
+  speak,
+} from './menu';
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 720 };
@@ -132,6 +140,31 @@ test('a menu left open on a desktop does not cover the page once it is narrow', 
   await expect(menu(page)).toBeHidden();
   await page.setViewportSize(desktop);
   await expect(menu(page)).toBeVisible();
+});
+
+test('the sandbox holds the slider, and closing it brings the present back', async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await page.clock.install();
+  await page.goto('/');
+  await openMenu(page);
+  const slider = page.getByRole('slider');
+  await expect(sandboxToggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(slider).toBeHidden();
+
+  await openSandbox(page);
+  await page.reload();
+  await expect(sandboxToggle(page)).toHaveAttribute('aria-pressed', 'true');
+  const born = Number(await slider.getAttribute('min'));
+  await page.clock.runFor(3 * tick);
+  await slider.fill(`${born}`);
+  const clock = page.locator('ph-tick .tick');
+  await expect(clock).toHaveText(born.toLocaleString('en'));
+
+  await sandboxToggle(page).click();
+  await page.clock.runFor(1000);
+  await expect(slider).toBeHidden();
+  const now = async () => Number((await clock.innerText()).replaceAll(',', ''));
+  expect(await now()).toBeGreaterThanOrEqual(born + 3);
 });
 
 for (const width of [390, 1280]) {

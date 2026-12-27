@@ -28,7 +28,7 @@ interface CardsProps {
 
 /**
  * What shows only once something else stands at a level: far off, it would be a riddle. A button in
- * the menu shows it all the same (far-buildings.ts).
+ * the menu shows it all the same (page-setting.ts).
  */
 const comesIntoSight: Partial<
   Record<PhelopmentIdentifier, { with: PhelopmentIdentifier; at: number }>

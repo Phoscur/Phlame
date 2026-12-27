@@ -54,10 +54,9 @@ npm run e2e          # Playwright (or: npm run ci)
 npm run catalog:up   # component catalog with hot reload, in Docker: no npm install needed
 ```
 
-The time slider is a development tool, switched by the environment variable `VITE_TIME_SLIDER`
-(`src/app/time-slider.ts`). Unset, `npm start` shows it, while the static build and the production
-server do not. `on` or `off` decides for any of them: set it for `npm run build:static`, which
-builds it in, or for the server process.
+The sandbox is a switch in the menu that shows the time slider. A game offers it only where the
+environment says `VITE_SANDBOX=on` (`src/app/sandbox.ts`), and that goes for `npm start` too. Set it
+for `npm run build:static`, which builds it in, or for the server process.
 
 ## Commits & sign-off (DCO)
 

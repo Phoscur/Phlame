@@ -144,6 +144,7 @@ const basic = {
     'planet.name.leave': 'Leave the name as it is',
     'nav.buildings': 'Buildings',
     'nav.technologies': 'Technologies',
+    'nav.sandbox': 'Sandbox',
     'session.lost.hint':
       'Your session could not be loaded. Use Menu → Logout to start a fresh one.',
     'save.logout.description':
@@ -277,6 +278,7 @@ const basic = {
     'planet.name.leave': 'Namen lassen, wie er ist',
     'nav.buildings': 'Gebäude',
     'nav.technologies': 'Technologien',
+    'nav.sandbox': 'Sandbox',
     'session.lost.hint':
       'Deine Session konnte nicht geladen werden. Über Menü → Ausloggen kannst du eine neue starten.',
     'save.logout.description':

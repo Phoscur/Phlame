@@ -16,6 +16,15 @@ export async function closeMenu(root: Page | Locator) {
   if ((await button.getAttribute('aria-expanded')) === 'true') await button.click();
 }
 
+export const sandboxToggle = (root: Page | Locator) =>
+  root.getByRole('button', { name: 'Sandbox', exact: true });
+
+export async function openSandbox(page: Page) {
+  await openMenu(page);
+  await sandboxToggle(page).click();
+  await expect(sandboxToggle(page)).toHaveAttribute('aria-pressed', 'true');
+}
+
 export const languageChoice = (root: Page | Locator) =>
   root.getByRole('combobox', { name: /^(Language|Sprache)$/ });
 

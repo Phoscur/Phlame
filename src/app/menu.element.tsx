@@ -1,19 +1,20 @@
-import { farBuildingsShow, showFarBuildings } from './far-buildings';
 import type { I18n, Language } from './i18n';
-import { EyeIcon } from './icons.svg';
+import { EyeIcon, SwitchIcon } from './icons.svg';
 import { LanguageSelect } from './language.dropdown.element';
 import { menuFillsTheScreen, menuIsOpen, setMenu, watchMenu } from './menu';
+import { farBuildings, sandbox } from './page-setting';
+import type { TickSliderElement } from './tick/slider.element';
 
 interface MenuProps {
   t: I18n;
   language: Language;
-  /** whether this deployment shows the time slider (time-slider.ts) */
-  timeSlider?: boolean;
+  /** whether this deployment offers the sandbox (sandbox.ts) */
+  offersSandbox?: boolean;
 }
 
 const link = 'flex min-h-11 items-center rounded px-3 hover:bg-hover';
 
-export const Menu = ({ t, language, timeSlider }: MenuProps) => (
+export const Menu = ({ t, language, offersSandbox }: MenuProps) => (
   <>
     <button
       type="button"
@@ -73,7 +74,19 @@ export const Menu = ({ t, language, timeSlider }: MenuProps) => (
       </app-i18n-select>
       <app-session class="block border-t border-rule pt-4" />
       <div class="mt-auto space-y-1 border-t border-rule pt-3 text-sm text-muted">
-        {timeSlider && <ph-tick-slider class="block" />}
+        {offersSandbox && (
+          <>
+            <button
+              type="button"
+              aria-pressed="false"
+              class="sandbox-toggle group -mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center justify-between rounded px-3 text-base text-ink hover:bg-hover"
+            >
+              {t('nav.sandbox')}
+              <SwitchIcon className="size-7 text-muted group-aria-pressed:text-action" />
+            </button>
+            <ph-tick-slider class="menu-sandbox block" />
+          </>
+        )}
         <app-clock class="block" />
         <ph-tick class="block" />
       </div>
@@ -105,12 +118,12 @@ export class MenuElement extends HTMLElement {
     this.#stopWatching();
   }
 
-  get #farToggle() {
-    return this.querySelector<HTMLElement>('.far-buildings-toggle')!;
-  }
-
   #show = () => {
-    this.#farToggle.setAttribute('aria-pressed', `${farBuildingsShow()}`);
+    for (const [toggle, setting] of [
+      ['.far-buildings-toggle', farBuildings],
+      ['.sandbox-toggle', sandbox],
+    ] as const)
+      this.querySelector(toggle)?.setAttribute('aria-pressed', `${setting.isOn()}`);
     this.#toggle.setAttribute('aria-expanded', `${menuIsOpen()}`);
     this.#page?.toggleAttribute('inert', menuIsOpen() && menuFillsTheScreen());
   };
@@ -122,7 +135,12 @@ export class MenuElement extends HTMLElement {
       // not every browser focuses a button that is clicked
       this.#toggle.focus();
     } else if (target.closest('.far-buildings-toggle')) {
-      showFarBuildings(!farBuildingsShow());
+      farBuildings.toggle();
+      this.#show();
+    } else if (target.closest('.sandbox-toggle')) {
+      sandbox.toggle();
+      if (!sandbox.isOn())
+        this.querySelector<TickSliderElement>('ph-tick-slider')!.returnToThePresent();
       this.#show();
     } else if (target.closest('a') && menuFillsTheScreen()) {
       setMenu(false);

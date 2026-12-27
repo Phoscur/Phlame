@@ -97,7 +97,7 @@ export default defineConfig({
             command: 'npm start',
             url: 'http://localhost:4200/ready',
             reuseExistingServer: !process.env.CI,
-            env: { NODE_ENV: 'test' },
+            env: { NODE_ENV: 'test', VITE_SANDBOX: 'on' },
             timeout: 60_000,
           },
         ]),

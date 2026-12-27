@@ -4,8 +4,8 @@ import { ConsoleDebug, Debug } from './debug.element';
 import { defineElements } from './elements';
 import { COMMAND_PORT } from './engine/services';
 import { defaultLang, type Language, languages, useTranslations } from './i18n';
+import { sandboxIsOffered } from './sandbox';
 import { LOGOUT, SAVE_FILES } from './session.element';
-import { timeSliderIsOn } from './time-slider';
 
 function languageFromCookie(): Language {
   const lang = /(?:^|; )lang=([^;]*)/.exec(document.cookie)?.[1];
@@ -36,7 +36,7 @@ async function serveFromBrowser(app: DOMInjector) {
     title: document.title,
     language,
     environment: 'static',
-    timeSlider: timeSliderIsOn(),
+    offersSandbox: sandboxIsOffered(),
     ...(await session.start()),
   })}`;
   document.body.prepend(root);

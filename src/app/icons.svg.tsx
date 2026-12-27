@@ -96,6 +96,15 @@ export const EyeIcon = ({ className }: Icon) => (
   </svg>
 );
 
+/** its knob is on the right while the button around it is pressed */
+export const SwitchIcon = ({ className }: Icon) => (
+  <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
+    <rect x="1" y="5" width="18" height="10" rx="5" />
+    <circle class="group-aria-pressed:hidden" cx="6" cy="10" r="2" />
+    <circle class="hidden group-aria-pressed:block" cx="14" cy="10" r="2" fill="currentColor" />
+  </svg>
+);
+
 export const PencilIcon = ({ className }: Icon) => (
   <svg viewBox="0 0 20 20" class={className} aria-hidden="true" {...line}>
     <path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3" />

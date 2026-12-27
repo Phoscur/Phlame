@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import { components, previewWidths, showComponent, showWidth } from './catalog';
 import { arrive, visitPlanets } from './game';
-import { openMenu } from './menu';
+import { openMenu, openSandbox, sandboxToggle } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
  * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads these files as the
@@ -88,6 +88,18 @@ for (const width of previewWidths)
         scale: 'css',
       });
     });
+
+for (const width of [390, 1280]) {
+  test(`capture the sandbox in the menu at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await openMenu(page);
+    await expect(sandboxToggle(page)).toBeVisible();
+    await page.screenshot({ path: `screenshots/sandbox-closed-${width}.png` });
+    await openSandbox(page);
+    await page.screenshot({ path: `screenshots/sandbox-open-${width}.png` });
+  });
+}
 
 for (const width of [390, 1280]) {
   test(`capture the eye in the menu that shows far buildings at ${width} px`, async ({ page }) => {

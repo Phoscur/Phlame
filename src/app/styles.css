@@ -69,7 +69,8 @@
 }
 
 @layer components {
-  :root:not([data-far-buildings='on']) [data-far] {
+  :root:not([data-far-buildings='on']) [data-far],
+  :root:not([data-sandbox='on']) .menu-sandbox {
     display: none;
   }
 }

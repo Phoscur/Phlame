@@ -16,12 +16,13 @@ describe('GameRenderer', () => {
       emptyEmpire('E-render', 'P-render', 7),
     );
 
-  it('sends the time slider only where the deployment turns it on', () => {
-    vi.stubEnv('VITE_TIME_SLIDER', undefined);
+  it('sends the sandbox only where the deployment turns it on', () => {
+    vi.stubEnv('VITE_SANDBOX', undefined);
     expect(page()).toMatch(/<ph-tick[ >]/);
     expect(page()).not.toContain('ph-tick-slider');
+    expect(page()).not.toContain('sandbox-toggle');
 
-    vi.stubEnv('VITE_TIME_SLIDER', 'on');
+    vi.stubEnv('VITE_SANDBOX', 'on');
     expect(page()).toContain('<ph-tick-slider');
   });
 });

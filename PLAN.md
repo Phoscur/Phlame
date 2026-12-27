@@ -268,11 +268,11 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
         birth tick is not recoverable (`zeit` in a v1 save was the last save time) — old
         sessions hit the Logout hint, ADR 0011 allows pre-1.0 saves to break.
   - [ ] P0b — who sees the time slider. Ruled 2026-12-23: **the slider is a development
-        tool**, and a deployment decides whether it exists. `VITE_TIME_SLIDER` does that
-        (CONTRIBUTING.md): on for the dev server, off on GitHub Pages and a production
-        server. Still open, each after a discussion: the player's own toggle
-        (`settings.timewarp` waits in the save for it, `false` for new sessions since P0)
-        and the truthful view of the past (P3a), without which the slider confuses players.
+        tool**, and a deployment decides whether it exists. Since 2026-12-26 `VITE_SANDBOX=on` does that
+        (CONTRIBUTING.md), for the dev server too, and a player then opens the slider with
+        the switch "Sandbox" in the menu. The browser keeps that choice, so
+        `settings.timewarp` still waits in the save. Open, after a discussion: the truthful
+        view of the past (P3a), without which the slider confuses players.
   - [x] P1 — `SaveStore { load, save, exists }` with a zod schema at the boundary
         ([ticket](docs/archive/plans/save-store-behind-one-interface.md))
         (replaces the late "corrupt = 401"); file backend = today's `Data` trimmed,

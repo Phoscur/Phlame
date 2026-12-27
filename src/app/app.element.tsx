@@ -19,8 +19,8 @@ export interface AppProps {
   environment: string;
   /** the sid cookie points to a session the server could not load (stale/corrupt) */
   sessionLost?: boolean;
-  /** whether this deployment shows the time slider (time-slider.ts) */
-  timeSlider?: boolean;
+  /** whether this deployment offers the sandbox (sandbox.ts) */
+  offersSandbox?: boolean;
   /** the engine runs in this page already, so the markup hands no save over */
   hydrated?: boolean;
 }
@@ -33,7 +33,7 @@ export function App({
   language,
   environment,
   sessionLost,
-  timeSlider,
+  offersSandbox,
   hydrated,
 }: AppProps) {
   return (
@@ -41,7 +41,7 @@ export function App({
       <div class="wrapper">
         <zeit-ctx time={timeMS} tick={tick}>
           <app-menu>
-            <Menu t={t} language={language} timeSlider={timeSlider} />
+            <Menu t={t} language={language} offersSandbox={offersSandbox} />
           </app-menu>
           <main class="@container flex flex-col has-[ph-planets]:h-dvh lg:menu-open:pl-60">
             <h1 class="sr-only" environment={environment}>
@@ -264,7 +264,7 @@ export class AppElement extends HTMLElement {
         language={newValue as Language}
         environment={environment}
         sessionLost={this.querySelector('.session-lost') !== null}
-        timeSlider={this.querySelector('ph-tick-slider') !== null}
+        offersSandbox={this.querySelector('ph-tick-slider') !== null}
         hydrated
       />,
       this,

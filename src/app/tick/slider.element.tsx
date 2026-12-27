@@ -81,8 +81,7 @@ export class TickSliderElement extends HTMLElement {
         zeit.stop();
         this.onHold = true;
       } else {
-        zeit.start();
-        this.onHold = false;
+        this.returnToThePresent();
       }
     };
 
@@ -95,6 +94,12 @@ export class TickSliderElement extends HTMLElement {
     this.#cleanup = () => {
       destroyTick();
     };
+  }
+
+  returnToThePresent() {
+    const zeit = this.#zeit();
+    if (!zeit.running) zeit.start();
+    this.onHold = false;
   }
 
   disconnectedCallback() {
