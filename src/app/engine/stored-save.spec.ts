@@ -22,10 +22,10 @@ const homes = [
   [moved.empire.entities[0], newborn.entities[0]],
   [moved.empire.research!, newborn.research!],
 ];
-for (const [{ phelopments }, { phelopments: all }] of homes) {
-  const known = phelopments.map(({ type }) => type);
-  phelopments.push(...all.filter(({ type }) => !known.includes(type)));
-}
+for (const [home, { phelopments }] of homes)
+  home.phelopments = phelopments.map(
+    (born) => home.phelopments.find(({ type }) => type === born.type) ?? born,
+  );
 const movedText = JSON.stringify(moved);
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 

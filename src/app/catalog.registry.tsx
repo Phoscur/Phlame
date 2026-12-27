@@ -98,6 +98,7 @@ const startLevels: Levels = {
   'mine-crystalline': 1,
   'mine-liquid': 0,
   'power-solar': 1,
+  'power-fusion': 0,
   lab: 0,
   robotics: 0,
   nanites: 0,
@@ -107,6 +108,7 @@ const levelZero: Levels = {
   'mine-crystalline': 0,
   'mine-liquid': 0,
   'power-solar': 0,
+  'power-fusion': 0,
   lab: 0,
   robotics: 0,
   nanites: 0,
@@ -180,6 +182,7 @@ const planets = {
       'mine-crystalline': 35,
       'mine-liquid': 35,
       'power-solar': 40,
+      'power-fusion': 20,
       lab: 12,
       robotics: 12,
       nanites: 8,
@@ -194,6 +197,16 @@ const planets = {
       'power-solar': 1,
     }),
 } satisfies Record<string, () => PhlameEntity>;
+
+const tooLittleFuel = () =>
+  oneTickLater(
+    planetFixture('catalog-fuel', [90000, 90000, 90000], {
+      'mine-metallic': 9,
+      'mine-liquid': 5,
+      'power-solar': 9,
+      'power-fusion': 12,
+    }),
+  );
 
 const queues = {
   'building and waiting': () =>
@@ -519,6 +532,11 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
       { name: 'half its output', type: 'mine-metallic', planet: regulated('mine-metallic', 50) },
       { name: 'stands still', type: 'power-solar', planet: regulated('power-solar', 0) },
+      {
+        name: 'burns more than comes in',
+        type: 'power-fusion',
+        planet: tooLittleFuel,
+      },
       { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
       { name: 'researches faster', type: 'lab', planet: freshPlanet },
       { name: 'builds faster', type: 'robotics', planet: freshPlanet },

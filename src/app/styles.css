@@ -754,7 +754,7 @@
 :is(.phb, .queue-slot)[data-type='mine-liquid'] {
   --tone: var(--color-liquid);
 }
-:is(.phb, .queue-slot)[data-type='power-solar'] {
+:is(.phb, .queue-slot):is([data-type='power-solar'], [data-type='power-fusion']) {
   --tone: var(--color-energy);
 }
 :is(.phb, .queue-slot)[data-type='lab'] {

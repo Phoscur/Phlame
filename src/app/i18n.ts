@@ -69,6 +69,8 @@ const basic = {
     'building.speed': 'Building',
     'building.output': 'Output',
     'building.stopped': 'It stands still until you raise its output.',
+    'building.about.power-fusion':
+      'Burns liquid for a lot of energy, and the more, the better energy is understood. Without liquid it stands still.',
     'research.speed': 'Research',
     'building.about.tech-energy':
       'How energy is made, stored and moved. A stronger kind of plant will build on it.',
@@ -176,6 +178,8 @@ const basic = {
     'building.speed': 'Bautempo',
     'building.output': 'Leistung',
     'building.stopped': 'Steht still, bis du die Leistung wieder erhöhst.',
+    'building.about.power-fusion':
+      'Verbrennt Flüssiges für viel Energie, umso mehr, je weiter die Energietechnik ist. Ist nichts mehr da, steht das Kraftwerk still.',
     'research.speed': 'Tempo',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
@@ -303,6 +307,9 @@ const composite = {
     'research.to': (_t: BasicIndex, name = '', level = 0) => `Research ${name}, level ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} per tick`,
     percent: (_t: BasicIndex, percent = 0) => `${percent}%`,
+    'building.consumption': (_t: BasicIndex, resource = '') => `${resource} burnt per tick`,
+    'building.fuel.lasts': (_t: BasicIndex, resource = '', time = '') =>
+      `Burns more than comes in (${resource}): in ${time} it stands still.`,
     'building.cost': (_t: BasicIndex, resource = '') => `Cost in ${resource.toLowerCase()}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `Cancel ${name}, level ${level}`,
@@ -338,6 +345,9 @@ const composite = {
     'research.to': (_t: BasicIndex, name = '', level = 0) => `${name} erforschen, Stufe ${level}`,
     'building.production': (_t: BasicIndex, resource = '') => `${resource} je Tick`,
     percent: (_t: BasicIndex, percent = 0) => `${percent} %`,
+    'building.consumption': (_t: BasicIndex, resource = '') => `${resource} verbraucht je Tick`,
+    'building.fuel.lasts': (_t: BasicIndex, resource = '', time = '') =>
+      `Verbraucht mehr, als nachkommt (${resource}): Steht in ${time} still.`,
     'building.cost': (_t: BasicIndex, resource = '') => `Kosten in ${resource}`,
     'building.queue.cancel': (_t: BasicIndex, name = '', level = 0) =>
       `${name}, Stufe ${level} abbrechen`,

@@ -55,6 +55,7 @@ export class Empire<
     if (!research) return;
     const crew = [...entities, research];
     for (const member of crew) member.crew = crew;
+    research.teach(entities);
   }
 
   toString(): string {

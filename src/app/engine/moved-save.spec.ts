@@ -81,6 +81,7 @@ describe('a save from before a building was added', () => {
       'mine-metallic': 2,
       'mine-crystalline': 1,
       'power-solar': 1,
+      'power-fusion': 0,
       lab: 0,
       robotics: 0,
       nanites: 0,

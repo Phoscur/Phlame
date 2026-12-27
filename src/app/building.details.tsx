@@ -20,6 +20,7 @@ const about = {
   'mine-crystalline': 'building.about.mine-crystalline',
   'mine-liquid': 'building.about.mine-liquid',
   'power-solar': 'building.about.power-solar',
+  'power-fusion': 'building.about.power-fusion',
   lab: 'building.about.lab',
   robotics: 'building.about.robotics',
   nanites: 'building.about.nanites',
@@ -39,7 +40,9 @@ const quiet =
   'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded px-3 hover:bg-hover aria-disabled:opacity-60';
 
 function nameOfRate(t: I18n, type: ResourceIdentifier, rate: number) {
-  if (type !== EnergyTypes.Electricity) return t('building.production', nameOfResource(t, type));
+  if (type !== EnergyTypes.Electricity) {
+    return t(rate < 0 ? 'building.consumption' : 'building.production', nameOfResource(t, type));
+  }
   return t(rate < 0 ? 'building.energy.demand' : 'building.energy.supply');
 }
 
@@ -146,8 +149,14 @@ const Output = ({ t, planet, type }: DetailsProps) => {
 const Shortages = ({ t, planet, type }: DetailsProps) => {
   const next = nextLevel(planet, type);
   const share = energyShare(planet);
-  const usesEnergy = scaling(planet, type, 0)[0].rates.some(
-    ([resource, rate]) => resource === EnergyTypes.Electricity && rate < 0,
+  const taken = scaling(planet, type, 0)[0]
+    .rates.filter(([, rate]) => rate < 0)
+    .map(([resource]) => resource);
+  const usesEnergy = taken.includes(EnergyTypes.Electricity);
+  const fuels = taken.filter((resource) => resource !== EnergyTypes.Electricity);
+  const running = planet.speedOf(type) !== 0;
+  const shrinking = planet.productionTable.filter(
+    ([resource, rate]) => running && rate < 0 && fuels.some((fuel) => fuel === resource),
   );
   const amounts = (next?.missing ?? []).map(({ type, amount }) =>
     t('building.short.amount', written(t, amount), nameOfResource(t, type)),
@@ -159,6 +168,15 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
           {t('building.energy.short', Math.round(share * 100))}
         </p>
       )}
+      {shrinking.map(([resource, rate, amount]) => (
+        <p class="building-fuel-lasts mt-2 text-short">
+          {t(
+            'building.fuel.lasts',
+            nameOfResource(t, resource),
+            duration(inSeconds(Math.floor(amount / -rate))),
+          )}
+        </p>
+      ))}
       {next?.lacksStock && (
         <p class="building-missing mt-2 text-short">
           {amounts.length > 0 ? t('building.short', amounts.join(', ')) : t('building.short.ahead')}

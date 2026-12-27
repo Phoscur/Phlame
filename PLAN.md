@@ -345,12 +345,10 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       1 + level times as fast with it ([ADR 0028](docs/decisions/0028-a-laboratory-shortens-research.md)).
 - [x] Research: the empire is a Phlame whose phelopments are the technologies
       ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
-      the first. It has no effect of its own.
-- [ ] The fusion plant. It burns 10 liquid for 50 energy at level 1, both growing like the yield of
-      a mine, and needs the liquid mine at 5 and the energy technology at 3. It
-      stands at 0 % once there is nothing to burn, until the player sets it again.
-      Its price is open. The old table gave it the crystal mine's 48 metal and 24 crystal,
-      by a factor of 1.8, which looks like a copying mistake.
+      the first. It raises what a fusion plant yields.
+- [x] The fusion plant, up to level 20, with the numbers of the original
+      ([ADR 0030](docs/decisions/0030-planets-know-what-the-empire-knows.md)). It stands at 0 % once
+      there is nothing to burn, until the player sets it again.
 - [x] The player sets the output of a mine or a power plant, from 0 to 100 % in tens
       ([ADR 0029](docs/decisions/0029-the-player-sets-the-output.md)).
 - [ ] More technologies. One of them adds up the laboratory levels of several planets.
@@ -372,7 +370,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the
       UGamela-era buildings and numbers. The live buildings and technologies already carry them. It
       stays frozen, so every new balance is measured against it with the same build lists.
-      Still missing, besides the fusion plant and more technologies:
+      Still missing, besides more technologies:
   - [ ] Storages, which limit how much of a resource a planet keeps.
   - [ ] A hangar that builds ships with cargo space.
   - [ ] The space on a planet, and what expands it.

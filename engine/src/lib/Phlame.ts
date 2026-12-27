@@ -73,6 +73,8 @@ export class Phlame<
    * for them together. Only itself until an empire with technologies takes it in.
    */
   crew: readonly Phlame<ResourceType, UnitType>[] = [this];
+  /** the planets that go by the technologies which are researched here (ADR 0030) */
+  private pupils: readonly Phlame<ResourceType, UnitType>[] = [];
 
   constructor(
     public readonly id: ID,
@@ -172,9 +174,13 @@ export class Phlame<
     const copies = this.crew.map((member) =>
       member.rehearsal(member === this ? commands : member.open),
     );
-    for (const copy of copies) copy.crew = copies;
+    const copyOf = (member: Phlame<ResourceType, UnitType>) => copies[this.crew.indexOf(member)];
+    copies.forEach((copy, i) => {
+      copy.crew = copies;
+      copy.pupils = this.crew[i].pupils.map(copyOf);
+    });
     play(copies, Infinity);
-    const copy = copies[this.crew.indexOf(this)];
+    const copy = copyOf(this);
     return commands
       .filter((action) => copy.echoOf(actionID(action), 'completed')?.payload['event'] !== 'voided')
       .map((action) => ({
@@ -188,6 +194,12 @@ export class Phlame<
   protected rehearsal(commands: Action<ActionType>[]): Phlame<ResourceType, UnitType> {
     const started = commands.flatMap((action) => this.echoOf(actionID(action), 'started') ?? []);
     return new Phlame(this.id, this.economy, [...commands], this.tick, started);
+  }
+
+  /** lets the planets go by what is known here, now and after every research */
+  teach(pupils: readonly Phlame<ResourceType, UnitType>[]) {
+    this.pupils = pupils;
+    for (const pupil of pupils) pupil.economy = pupil.economy.knowing(this.phelopments);
   }
 
   /** the level of a phelopment once every open command is done; undefined when there is none */
@@ -389,6 +401,7 @@ export class Phlame<
     if (!head || this.startOf(actionID(head)) === undefined || this.nextEvent > tick) return;
     const { type, grade } = gradeOf(head);
     this.economy = this.economy.graded(type, grade);
+    for (const pupil of this.pupils) pupil.economy = pupil.economy.knowing(this.phelopments);
     this.echo(head, 'completed', tick);
   }
 

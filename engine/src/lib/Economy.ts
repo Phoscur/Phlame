@@ -27,7 +27,7 @@ export interface EconomyJSON<
 
 export type Grade = 'up' | 'down';
 
-/** what stands somewhere, as far as it speeds something up */
+/** what stands somewhere, or is known, as far as it has an effect elsewhere */
 export type Built = readonly { type: PhelopmentIdentifier; level: number }[];
 
 /** what a grade takes at the moment it was asked for */
@@ -62,6 +62,8 @@ export class Economy<
     readonly phelopments: Phelopment<ResourceType, PhelopmentType>[] = [],
     // rules are explicit now - no Phormulae.current fallback (ADR 0014, injection done)
     readonly phormulae: Phormulae = new Phormulae(),
+    /** the technologies of the empire, which no save repeats on each planet (ADR 0030) */
+    readonly knowledge: Built = [],
   ) {
     this.resources = this.getResourceCalculation(resources, phelopments);
   }
@@ -79,9 +81,11 @@ export class Economy<
   ): Prosumer<ResourceType> {
     const prosumption = this.phormulae.prosumptionFor(phelopment.type);
     const energyTypes = this.phormulae.energyTypes;
+    const levelOf = (type: PhelopmentIdentifier) =>
+      this.knowledge.find((technology) => technology.type === type)?.level ?? 0;
     const processes = Object.keys(prosumption).map((type) => {
       const phormula = prosumption[type as ResourceType]!; // keys are never undefined
-      const rate = phormula.at(phelopment.level);
+      const rate = phormula.at(phelopment.level, levelOf);
       // energy isn't stocked (balanced, not stored) - build its placeholder from the
       // rules; only the rules-aware Economy knows which types are energy (ADR 0014)
       const stocked = energyTypes.includes(type)
@@ -235,7 +239,12 @@ export class Economy<
     resources: Stock<ResourceType>,
     phelopments: Phelopment<ResourceType, PhelopmentType>[],
   ): Economy<ResourceType, PhelopmentType> {
-    return new Economy(this.name, resources, phelopments, this.phormulae);
+    return new Economy(this.name, resources, phelopments, this.phormulae, this.knowledge);
+  }
+
+  /** the same economy in an empire that knows these technologies */
+  knowing(knowledge: Built): Economy<ResourceType, PhelopmentType> {
+    return new Economy(this.name, this.stock, this.phelopments, this.phormulae, knowledge);
   }
 
   /**
