@@ -68,6 +68,16 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('capture the strip of orders on a phone', async ({ page }) => {
+  await arrive(page, 390);
+  for (const building of ['Metal Mine', 'Solar Plant', 'Crystal Mine']) {
+    await page.getByRole('button', { name: `Upgrade ${building}` }).click();
+  }
+  await page.clock.fastForward(10_000);
+  await expect(page.locator('.queue-slot[data-running]')).toHaveCount(1);
+  await page.locator('ph-queue .queue-row').screenshot({ path: 'screenshots/orders-390.png' });
+});
+
 for (const width of [390, 1280]) {
   test(`capture an unfolded card at ${width} px`, async ({ page }) => {
     await arrive(page, width);

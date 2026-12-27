@@ -103,16 +103,12 @@ export function shortTime(t: I18n, ticks: number) {
 }
 
 function nameOfOrder(t: I18n, order: PlannedOrder) {
-  const { type, grade, level, started, lacksStock, startsIn, left } = order;
+  const { type, grade, level, lacksStock, left } = order;
   const what = t(`building.queue.${grade}`, nameOfBuilding(t, type), level);
   const short = lacksStock ? [t('building.queue.slot.short')] : [];
-  const when = () => {
-    if (started) return `${t('building.queue.slot.done')} ${time(left)}`;
-    if (startsIn === 0) return t('building.queue.slot.starts.now');
-    if (startsIn < Infinity) return `${t('building.queue.slot.starts')} ${time(startsIn)}`;
-    return t(lacksStock ? 'building.queue.slot.never' : 'building.queue.slot.blocked');
-  };
-  return [what, ...short, when()].join(', ');
+  const blocked = lacksStock ? 'building.queue.slot.never' : 'building.queue.slot.blocked';
+  const when = left < Infinity ? `${t('building.queue.slot.done')} ${time(left)}` : t(blocked);
+  return [what, ...short, when].join(', ');
 }
 
 /** the same picture is the same object, so that a tick leaves it alone */
@@ -138,7 +134,7 @@ const Crop = ({ type, level }: { type: string; level: number }) => {
 const detailOf = (planet: PhlameEntity, { id }: PlannedOrder) => `order-${planet.id}-${id}`;
 
 const Slot = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
-  const { type, grade, level, started, startsIn, left, progress } = order;
+  const { type, grade, level, started, left, progress } = order;
   return (
     <li>
       <button
@@ -159,7 +155,7 @@ const Slot = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
           {level}
         </span>
         <span class="queue-time queue-calm inset-x-0 bottom-0 h-5 text-center leading-4 whitespace-nowrap">
-          {shortTime(t, started ? left : startsIn)}
+          {shortTime(t, left)}
           {started && (
             <span
               class="queue-progress absolute bottom-0 left-0 h-1"

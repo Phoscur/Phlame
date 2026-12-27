@@ -189,7 +189,7 @@ describe('the build queue', () => {
       expect(label(shown(planet, 'de'))).toBe('Bauliste, 4 von 5');
     });
 
-    it('says in the name of a slot what the order does and when, in both languages', () => {
+    it('says in the name of a slot what the order does and when it is done, in both languages', () => {
       const planet = planetWith(10_000, [
         ['mine-metallic', 'up'],
         ['power-solar', 'up'],
@@ -197,15 +197,25 @@ describe('the build queue', () => {
       ]);
       planet.update(born + 1);
       expect(names(shown(planet))).toEqual([
-        expect.stringMatching(/^Metal Mine to level 2, done in \d+s$/),
-        expect.stringMatching(/^Solar Plant to level 2, starts in \d+s$/),
-        expect.stringMatching(/^Solar Plant down to level 1, starts in \d+s$/),
+        'Metal Mine to level 2, done in 10s',
+        'Solar Plant to level 2, done in 40s',
+        'Solar Plant down to level 1, done in 1m',
       ]);
       expect(names(shown(planet, 'de'))).toEqual([
-        expect.stringMatching(/^Metallmine auf Stufe 2, fertig in \d+s$/),
-        expect.stringMatching(/^Solarkraftwerk auf Stufe 2, beginnt in \d+s$/),
-        expect.stringMatching(/^Solarkraftwerk zurück auf Stufe 1, beginnt in \d+s$/),
+        'Metallmine auf Stufe 2, fertig in 10s',
+        'Solarkraftwerk auf Stufe 2, fertig in 40s',
+        'Solarkraftwerk zurück auf Stufe 1, fertig in 1m',
       ]);
+    });
+
+    it.each([0, 1])('shows when each order is done, %d ticks after the first', (passed) => {
+      const planet = mines(4);
+      planet.update(born + passed);
+      const ends = planet.queue.map(({ completeAt }) => completeAt - born - passed);
+      expect(new Set(ends).size).toBe(4);
+      const inSlots = texts(shown(planet), '.queue-time');
+      expect(inSlots).toEqual(ends.map((ticks) => shortTime(useTranslations('en'), ticks)));
+      expect(new Set(inSlots).size).toBe(4);
     });
 
     it('says in the name of a slot what an order lacks', () => {

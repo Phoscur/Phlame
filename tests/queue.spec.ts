@@ -102,7 +102,7 @@ test('a slot opens one line below the strip, and only one at a time', async ({ p
   await page.clock.fastForward(tick);
   const [metal, solar] = [slots(page).nth(0), slots(page).nth(1)];
   await expect(metal).toHaveAccessibleName('Metal Mine to level 2, done in 10s');
-  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, starts in 10s');
+  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, done in 40s');
   await expect(opened(page)).toHaveCount(0);
 
   await metal.click();
@@ -300,7 +300,7 @@ test('an order that lacks stock says so and when it starts', async ({ page }) =>
   await own(page, 0);
   await build(page, 0);
   const slot = slots(page).first();
-  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, starts in 30s');
+  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, done in 50s');
   await slot.click();
   await expect(opened(page)).toContainText(/Lacks stock.*30s/s);
   await page.clock.fastForward(tick);
@@ -358,7 +358,7 @@ test('a research waits for its laboratory, then takes the place beside the build
 
   await next.click();
   const research = page.locator('.research-strip').getByRole('button');
-  await expect(research).toHaveAccessibleName(/^Energy Technology to level 1, starts now$/);
+  await expect(research).toHaveAccessibleName('Energy Technology to level 1, done in 4m');
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await build(page, 0);
   const [mine, energy] = [await slots(page).first().boundingBox(), await research.boundingBox()];
