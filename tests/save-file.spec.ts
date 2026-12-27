@@ -92,12 +92,11 @@ test('a refused or cancelled import leaves the stored save as it was', async ({
   const before = await stored(page);
   expect(before).toEqual([text]);
 
-  const { universe, empire: snapshot } = JSON.parse(text);
+  const { empire: snapshot } = JSON.parse(text);
   const richer = JSON.parse(text);
   richer.empire.entities[0].stock.resources[0].amount += 1;
   const refused: [string, RegExp][] = [
     ['{}', /not a Phlame save/],
-    [JSON.stringify(richer).replaceAll(universe, 'deadbeef'), /another universe/],
     [JSON.stringify(richer), /replaying the orders/],
   ];
   for (const [file, message] of refused) {
@@ -115,6 +114,26 @@ test('a refused or cancelled import leaves the stored save as it was', async ({
   await question(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(question(page)).toBeHidden();
   expect(await stored(page)).toEqual(before);
+});
+
+test('an import from other rules asks how to move on before it does', async ({ page }) => {
+  await page.goto(game);
+  await expect(empire(page)).toHaveAttribute('id', /^E-/);
+  await openMenu(page);
+  const { text } = await exportSave(page);
+  const older = JSON.parse(text);
+  older.empire.entities[0].stock.resources[0].amount += 1;
+  const file = JSON.stringify(older).replaceAll(older.universe, 'deadbeef');
+
+  await importSave(page, file);
+  await question(page).getByRole('button', { name: 'Confirm' }).click();
+  const moving = page.getByRole('dialog', { name: 'The rules of the game have changed' });
+  await expect(moving).toBeVisible();
+  expect(JSON.parse((await stored(page))[0]!)).toEqual(JSON.parse(file));
+
+  await moving.getByRole('button', { name: 'Play on' }).click();
+  await expect(moving).toHaveCount(0);
+  expect(JSON.parse((await stored(page))[0]!).universe).toBe(older.universe);
 });
 
 test('an import asks again when another tab went on playing', async ({ page, context }) => {

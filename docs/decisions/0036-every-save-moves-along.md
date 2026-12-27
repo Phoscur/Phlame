@@ -27,7 +27,7 @@ that claims more than its log leads to brings nothing along.
 
 **The player decides when.** The browser shows a dialog: the stocks before and after, and the orders that are
 done later, are not done yet or were not carried out. Nothing is stored until the player plays on. The old save
-can be exported there.
+can be exported there. A file that is imported is stored as it is, so the same dialog asks.
 
 **A better order is an offer.** The same orders, given at the same times, change places with their neighbours
 as long as that gets them done sooner (`Universe.moveInBetterOrder`). It is off until the player asks for it,

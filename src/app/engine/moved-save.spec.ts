@@ -210,9 +210,13 @@ describe.each([
     expect(second.showAnew).toHaveBeenCalled();
   });
 
-  it('moves along through the import', async () => {
+  it('is imported as it is, and waits until the player goes on', async () => {
     const proof = await tab().session.proveImport({ size: text.length, text: async () => text });
     await (proof as ImportReady).accept();
+    expect(JSON.parse(stored())).toEqual(JSON.parse(text));
+
+    const { pendingMove } = await tab().open();
+    await pendingMove!.accept(pendingMove!.move);
     expectToPlayOn(JSON.parse(stored()) as PhlameSave);
   });
 
