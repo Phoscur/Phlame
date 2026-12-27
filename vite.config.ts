@@ -126,6 +126,7 @@ export default defineConfig({
         /.*\.tsx?($|\?)/,
         /.*\.(s?css|less)($|\?)/,
         /.*\.(svg|png|woff2)($|\?)/,
+        /.*\.json\?import/,
         /^\/@.+$/,
         /^\/favicon\.ico$/,
         /^\/catalog\.html$/,

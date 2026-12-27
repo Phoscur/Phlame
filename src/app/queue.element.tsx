@@ -7,7 +7,7 @@ import type { I18n } from './i18n';
 import { ChevronIcon, ClockIcon, CrossIcon, HourglassIcon } from './icons.svg';
 import { TechnologyPicture } from './technology.element';
 
-const time = (ticks: number) => duration(inSeconds(ticks));
+export const time = (ticks: number) => duration(inSeconds(ticks));
 
 function wordForWork({ type, grade }: PlannedOrder) {
   if (isTechnology(type)) return 'research.runs';

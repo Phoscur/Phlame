@@ -95,7 +95,7 @@ function escapeMarkup(text: string): string {
   return element.innerHTML;
 }
 
-function download({ name, text }: SaveFile) {
+export function download({ name, text }: SaveFile) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = name;

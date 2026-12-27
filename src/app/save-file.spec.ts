@@ -39,6 +39,7 @@ const edited = (text: string, edit: (save: Record<string, any>) => void) => {
   return JSON.stringify(save);
 };
 
+const withoutPlanets = (save: Record<string, any>) => void (save.empire.entities = []);
 const withOneMoreMetal = (save: Record<string, any>) =>
   void (save.empire.entities[0].stock.resources[0].amount += 1);
 
@@ -147,17 +148,17 @@ describe('a save file', () => {
       (text) => edited(text, (save) => (save.empire.entities[0].tick = '1020')),
     ],
     [
-      'from another universe, whose rules led to another stock',
+      'from another universe, without a planet',
       { refused: 'universe' },
-      (text) => edited(text.replaceAll(universe.phingerprint, 'deadbeef'), withOneMoreMetal),
+      (text) => edited(text.replaceAll(universe.phingerprint, 'deadbeef'), withoutPlanets),
     ],
     [
-      'born in another universe, whose rules led to another stock',
+      'born in another universe, without a planet',
       { refused: 'universe' },
       (text) =>
         edited(text, (save) => {
           save.genesis.universe = 'deadbeef';
-          withOneMoreMetal(save);
+          withoutPlanets(save);
         }),
     ],
     [

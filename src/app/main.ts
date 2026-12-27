@@ -5,6 +5,7 @@ import { defineElements } from './elements';
 import { COMMAND_PORT } from './engine/services';
 import { defaultLang, type Language, languages, useTranslations } from './i18n';
 import { sandboxIsOffered } from './sandbox';
+import { PENDING_MOVE } from './move.element';
 import { LOGOUT, SAVE_FILES } from './session.element';
 
 function languageFromCookie(): Language {
@@ -28,6 +29,9 @@ async function serveFromBrowser(app: DOMInjector) {
     },
   });
 
+  const { pendingMove, ...started } = await session.start();
+  app.providers.set(PENDING_MOVE, { value: pendingMove ?? null });
+
   const language = languageFromCookie();
   const root = document.createElement('app-root');
   root.setAttribute('lang', language);
@@ -37,8 +41,9 @@ async function serveFromBrowser(app: DOMInjector) {
     language,
     environment: 'static',
     offersSandbox: sandboxIsOffered(),
-    ...(await session.start()),
+    ...started,
   })}`;
+  if (pendingMove) root.append(document.createElement('app-move'));
   document.body.prepend(root);
   session.watch();
 }

@@ -466,7 +466,7 @@ describe('a save with research', () => {
     expect(research).toMatchObject({ phelopments: [{ type: ENERGY, level: 0 }], actions: [] });
   });
 
-  it('moves along when a technology is added, and not when it claims to know more', () => {
+  it('moves along when a technology is added, and knows no more than its log leads to', () => {
     const save = saved();
     const OTHER = 109;
     const withMore = universeWith({
@@ -475,7 +475,8 @@ describe('a save with research', () => {
     const moved = copy(withMore.adopt(save)!);
     expect(moved.empire.research!.phelopments.map(({ type }) => type)).toEqual([ENERGY, OTHER]);
 
+    const known = save.empire.research!.phelopments[0].level;
     save.empire.research!.phelopments[0].level += 1;
-    expect(withMore.adopt(save)).toBeUndefined();
+    expect(copy(withMore.adopt(save)!).empire.research!.phelopments[0].level).toBe(known);
   });
 });

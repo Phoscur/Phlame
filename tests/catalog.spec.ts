@@ -21,6 +21,7 @@ test('the catalog shows every registry entry, offline from the game', async ({ p
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/catalog.html');
+  expect(pageErrors).toEqual([]);
   await expect(page.getByRole('heading', { name: 'Phlame catalog', exact: true })).toBeVisible();
 
   const picker = componentPicker(page);

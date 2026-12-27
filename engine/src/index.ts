@@ -7,6 +7,7 @@ export * from './lib/PhelopmentRequirement';
 export * from './lib/Economy';
 export * from './lib/Action';
 export * from './lib/EmpireLog';
+export type { MovedOrder } from './lib/PatientReplay';
 export * from './lib/Command';
 export * from './lib/Phlame';
 export * from './lib/Empire';

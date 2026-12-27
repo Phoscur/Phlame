@@ -429,11 +429,11 @@ describe('BrowserSession', () => {
     ['is no JSON', () => '{'],
     ['does not match the schema', ({ genesis: _genesis, ...save }) => JSON.stringify(save)],
     [
-      'is from another universe, whose rules led to other levels',
+      'is from another universe and has no whole tick',
       (save) => {
         const elsewhere = structuredClone(save);
         elsewhere.universe = 'deadbeef';
-        elsewhere.empire.entities[0].phelopments[0].level += 1;
+        elsewhere.empire.entities[0].tick += 0.5;
         return JSON.stringify(elsewhere);
       },
     ],
