@@ -12,6 +12,8 @@ export interface PhlameJSON<
 > {
   id: ID;
   tick: TimeUnit;
+  /** what the player calls it; its id as long as it has no name (ADR 0033) */
+  name: string;
   stock: StockJSON<ResourceType>;
   phelopments: PhelopmentJSON<UnitType>[];
   actions: (Omit<Action<ActionType>, 'concerns'> & { concerns: ID })[];
@@ -295,6 +297,17 @@ export class Phlame<
       payer.phelopments,
       others.map(({ phelopments }) => phelopments),
     );
+  }
+
+  /** undefined until the player gives it one */
+  get name(): string | undefined {
+    return this.economy.name === this.id ? undefined : this.economy.name;
+  }
+
+  /** at once; without a letter it is nameless again */
+  rename(name: string) {
+    this.economy = this.economy.named(name || this.id);
+    return this;
   }
 
   /** whether something stands here whose speed makes a difference */

@@ -23,6 +23,7 @@ import { BuildingCard, BuildingPicture } from './building.element';
 import { colourTokens } from './colours';
 import { useTranslations } from './i18n';
 import {
+  CheckIcon,
   ChevronIcon,
   ClockIcon,
   CrossIcon,
@@ -31,6 +32,7 @@ import {
   HourglassIcon,
   LevelDownIcon,
   LevelUpIcon,
+  PencilIcon,
   ResourceIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
@@ -188,6 +190,7 @@ const planets = {
       robotics: 12,
       nanites: 8,
     }),
+  'with a name': () => freshPlanet().rename('Alpha Centauri Bb'),
   'nanites in sight': () =>
     planetFixture('catalog-nanites', [10000, 10000, 10000], { ...startLevels, robotics: 8 }),
   'energy deficit': () =>
@@ -351,6 +354,8 @@ const icons = {
   downgrade: () => <LevelDownIcon className="size-10" />,
   destroy: () => <DestroyIcon className="size-10" />,
   'close, cancel': () => <CrossIcon className="size-10" />,
+  rename: () => <PencilIcon className="size-10" />,
+  'keep what is typed': () => <CheckIcon className="size-10" />,
   'next in line': () => <ChevronIcon className="size-10" />,
 };
 

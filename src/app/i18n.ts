@@ -138,6 +138,10 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planets',
     'nav.buildings.far': 'Show buildings that are far off',
+    'planet.rename': 'Rename the planet',
+    'planet.name': 'Name of the planet',
+    'planet.name.keep': 'Keep this name',
+    'planet.name.leave': 'Leave the name as it is',
     'nav.buildings': 'Buildings',
     'nav.technologies': 'Technologies',
     'session.lost.hint':
@@ -267,6 +271,10 @@ const basic = {
     'nav.planet': 'Planet',
     'nav.planets': 'Planeten',
     'nav.buildings.far': 'Auch ferne Gebäude zeigen',
+    'planet.rename': 'Planet umbenennen',
+    'planet.name': 'Name des Planeten',
+    'planet.name.keep': 'Namen übernehmen',
+    'planet.name.leave': 'Namen lassen, wie er ist',
     'nav.buildings': 'Gebäude',
     'nav.technologies': 'Technologien',
     'session.lost.hint':

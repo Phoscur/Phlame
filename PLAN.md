@@ -368,6 +368,7 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
       another condition, picks exactly one, for example for mines, for research or for energy. The
       pick rules the others out, which is what makes it a strategy. Open: whether it is final, and
       which conditions open it. The pick is an action in the log.
+- [x] A planet can be renamed ([ADR 0033](docs/decisions/0033-a-planet-has-the-name-the-player-gives-it.md)).
 - [ ] Colonization + transports between Phlames (Empire already holds multiple planets;
       transports = paired actions on two entities — first cross-entity consistency test).
 - [ ] Rules as named presets. A preset is one complete `Phormulae`. The first is `classic`: the

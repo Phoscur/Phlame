@@ -28,6 +28,11 @@ export const actionSchema = z.discriminatedUnion('type', [
     payload: z.object({ phelopmentID: z.string(), speed: z.number() }),
     at: orderedAt,
   }),
+  z.object({
+    type: z.literal('rename'),
+    payload: z.object({ name: z.string() }),
+    at: orderedAt,
+  }),
 ]);
 
 /**

@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { tick, visitPlanets, wider } from './game';
+import { arrive, tick, visitPlanets, wider } from './game';
 import { closeMenu, menuButton, openMenu, speak } from './menu';
 
 const row = (page: Page) => page.locator('.planet-columns');
@@ -279,3 +279,37 @@ test('an order goes to the planet it was given on', async ({ page }) => {
   await expect(orders(0)).toHaveCount(4);
   await expect(orders(2)).toHaveCount(0);
 });
+
+for (const width of [320, 1280]) {
+  test(`a planet takes the name it is given, and keeps it, at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    const name = page.locator('#planet h2');
+    const pencil = page.getByRole('button', { name: 'Rename the planet' });
+    const field = page.getByRole('textbox', { name: 'Name of the planet' });
+    const { x, y, height } = (await name.boundingBox())!;
+    await page.mouse.click(x + 5, y + height / 2);
+    await expect(name).toBeHidden();
+    await expect(field).toBeFocused();
+    await field.fill('Alpha Centauri Bb IV');
+    await page.clock.runFor(tick);
+    await expect(field, 'a tick leaves the draft alone').toHaveValue('Alpha Centauri Bb IV');
+    expect(await wider(page)).toBe(0);
+    await page.keyboard.press('Enter');
+    await expect(name).toHaveText('Alpha Centauri Bb IV');
+    const lines = (h2: Element) => {
+      const text = document.createRange();
+      text.selectNodeContents(h2);
+      return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
+    };
+    expect(await name.evaluate(lines), 'more would be cut off').toBeLessThanOrEqual(3);
+    await expect(pencil).toBeFocused();
+    await expect(pencil).toBeInViewport({ ratio: 1 });
+    const focused = await name.screenshot();
+    await pencil.blur();
+    const left = await name.screenshot();
+    expect(left.equals(focused), 'the name shows where the keyboard is').toBe(false);
+
+    await page.reload();
+    await expect(name).toHaveText('Alpha Centauri Bb IV');
+  });
+}

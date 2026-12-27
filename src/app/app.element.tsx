@@ -4,7 +4,7 @@ import { Debug } from './debug.element';
 import { Zeitgeber } from './signals/zeitgeber';
 import { EmpireEntity, EmpireService } from './engine';
 import { gameToJSX } from './game.element';
-import type { OpenDetails, RegulateDetail } from './planet.element';
+import type { OpenDetails, RegulateDetail, RenameDetail } from './planet.element';
 import { Menu } from './menu.element';
 import { render } from 'hono/jsx/dom';
 import { createRoot, type Root } from 'hono/jsx/dom/client';
@@ -150,6 +150,18 @@ export class AppElement extends HTMLElement {
     }
   };
 
+  #handleRename = async (e: Event) => {
+    this.#pending += 1;
+    const { planetId, name } = (e as CustomEvent<RenameDetail>).detail;
+    try {
+      await this.#empire().rename(planetId, name);
+    } catch (err) {
+      this.#logger().log('[ERROR] Failed to rename', err);
+    } finally {
+      this.#pending -= 1;
+    }
+  };
+
   #handleDetails = (e: Event) => {
     this.#details = (e as CustomEvent<OpenDetails>).detail;
     this.#drawGame(this.#empire().current);
@@ -160,6 +172,7 @@ export class AppElement extends HTMLElement {
     this.addEventListener('phlame:grade', this.#handleGrade);
     this.addEventListener('phlame:cancel', this.#handleCancel);
     this.addEventListener('phlame:regulate', this.#handleRegulate);
+    this.addEventListener('phlame:rename', this.#handleRename);
     const logger = this.#logger();
     const zeit = this.#zeit();
 
@@ -200,6 +213,7 @@ export class AppElement extends HTMLElement {
       this.removeEventListener('phlame:grade', this.#handleGrade);
       this.removeEventListener('phlame:cancel', this.#handleCancel);
       this.removeEventListener('phlame:regulate', this.#handleRegulate);
+      this.removeEventListener('phlame:rename', this.#handleRename);
     };
     logger.log('AppElement connected!', this.environment);
   }

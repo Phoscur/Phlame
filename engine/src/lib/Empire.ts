@@ -9,6 +9,9 @@ import {
   DependenciesUnmet,
   HighestLevelReached,
   KnowledgeStays,
+  LONGEST_NAME,
+  nameFrom,
+  NameTooLong,
   NoSuchSpeed,
   NotCancellable,
   NothingToDowngrade,
@@ -106,6 +109,10 @@ export class Empire<
         return this.cancel(command.payload.action, planet, at);
       case 'regulate':
         return this.enqueue(ActionTypes.REGULATE, command.payload, [planet], at);
+      case 'rename': {
+        const name = nameFrom(command.payload.name);
+        return this.enqueue(ActionTypes.RENAME, { name }, [planet], at);
+      }
       case 'update': {
         const { payload } = command;
         const concerns = this.concernedBy(planet, this.isTechnology(payload.phelopmentID));
@@ -142,6 +149,11 @@ export class Empire<
       if (planet.isNeeded(action) || this.research?.isNeeded(action)) {
         throw new NotCancellable(action, 'a later order counts on it');
       }
+      return;
+    }
+    if (command.type === 'rename') {
+      const name = nameFrom(command.payload.name);
+      if ([...name].length > LONGEST_NAME) throw new NameTooLong(name);
       return;
     }
     if (command.type === 'regulate') {
@@ -227,6 +239,10 @@ export class Empire<
       const entity = isResearch ? this.research! : planet;
       if (entry.type === ActionTypes.CANCEL) {
         entity.cancel(String(entry.payload['action']));
+        continue;
+      }
+      if (entry.type === ActionTypes.RENAME) {
+        entity.rename(String(entry.payload['name']));
         continue;
       }
       if (entry.type === ActionTypes.REGULATE) {

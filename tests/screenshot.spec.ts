@@ -101,6 +101,21 @@ for (const width of [390, 1280]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`capture a planet that gets a name at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    const planet = page.locator('#planet');
+    await page.getByRole('button', { name: 'Rename the planet' }).click();
+    await page.getByRole('textbox', { name: 'Name of the planet' }).fill('Alpha Centauri Bb');
+    await planet.screenshot({ path: `screenshots/rename-asks-${width}.png` });
+    await page.keyboard.press('Enter');
+    await expect(planet.locator('h2')).toHaveText('Alpha Centauri Bb');
+    await planet.screenshot({ path: `screenshots/rename-by-keyboard-${width}.png` });
+    await page.getByRole('button', { name: 'Rename the planet' }).blur();
+    await planet.screenshot({ path: `screenshots/rename-done-${width}.png` });
+  });
+}
+
 /** one by one, small enough for the description of a pull request */
 for (const title of [
   'Planet panel',
