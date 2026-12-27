@@ -28,11 +28,15 @@ Thanks for your interest! Phlame is a spare-time passion project under
   `npm run lint` checks both.
 - Update the docs you invalidate (CONTEXT.md, PLAN.md, glossary) in the same PR.
 - **Prepare the review, not only the change.** Tests prove that a change works; a reviewer
-  still has to judge whether it is right. A pull request that changes what a player sees ends
-  with a **Look here** section: a screenshot or a short recording of the changed screen in the
-  state that matters, and one line on what to look at. Playwright makes both
-  (`tests/screenshot.spec.ts`). A change to the rules ends with a small match instead: the same
+  still has to judge whether it is right. A change to the rules ends with a small match: the same
   build lists before and after, as a table.
+- **A change to what a player sees carries its pictures.** A pull request that adds or changes
+  anything on the screen ends with a **Look here** section: pictures of the changed screen in the
+  state that matters, in the description itself, and one line on what to look at. Show the phone
+  and the wide screen when both change, and the old picture beside the new one when something looks
+  different than before. Playwright takes them (`tests/screenshot.spec.ts`). Drop them into the
+  description on GitHub, or let `npm run pictures -- <topic> <picture.png>...` put them on the
+  branch `pictures` and print the Markdown.
 - **CI takes the standard pictures.** Every pull request's "Playwright Tests" run uploads the
   game page by day and by night, every component of the catalog at three widths and the open modal
   as the artifact `screens`, linked in the run's job summary. Your Look here section can point there
