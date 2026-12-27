@@ -50,6 +50,6 @@ jobs:
           curl -sf localhost:4000/ > index.out
           grep -q 'app-root' index.out
           css=$(grep -oE '/assets/[^"]+\.css' index.out)
-          for path in $css /favicon.ico /dall-e-planet.png; do
+          for path in $css /favicon.ico /planets/ocean.webp; do
             curl -sf -o /dev/null "localhost:4000$path" || { echo "missing $path"; cat preview.log; exit 1; }
           done

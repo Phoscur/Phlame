@@ -7,7 +7,7 @@ import { Empire } from '@phlame/engine';
 //import { raw } from 'hono/html';
 //import { EmpireService } from './engine/services';
 import { planetToJSX, type OpenDetails } from './planet.element';
-import { givenNames } from './planet.names';
+import { givenLooks, type GivenLook } from './planet.names';
 import { planetsToJSX } from './planets.element';
 import { stockToJSX } from './resources.element';
 import type { EmpireEntity, PhlameEntity } from './engine';
@@ -53,13 +53,13 @@ const PlanetColumn = ({
   planet,
   details,
   colonyCost,
-  givenName,
+  look,
   first,
-}: PlanetProps & { givenName: string; first: boolean }) => (
+}: PlanetProps & { look: GivenLook; first: boolean }) => (
   <ph-ctx
     id={planet.id}
     role="region"
-    aria-label={planet.name ?? givenName}
+    aria-label={planet.name ?? look.name}
     class="planet-column @container relative block snap-start overflow-y-auto border-rule @3xl:not-last:border-r"
   >
     <header
@@ -71,7 +71,7 @@ const PlanetColumn = ({
       <ph-planet>
         {planetToJSX(t, planet, {
           linked: first,
-          givenName,
+          look,
           opened: openedOn(planet, details),
           colonyCost,
         })}
@@ -96,20 +96,20 @@ export const gameToJSX = (
   details: OpenDetails = null,
   { hydrated = false } = {},
 ) => {
-  const given = givenNames(empire.entities);
+  const looks = givenLooks(empire.entities);
   return (
     <empire-ctx class="contents" id={empire.id} {...(hydrated ? {} : saveOf(empire))}>
       {empire.entities.length > 1
         ? planetsToJSX(
             t,
-            empire.entities.map((planet, index) => planet.name ?? given[index]),
+            empire.entities.map((planet, index) => planet.name ?? looks[index].name),
             empire.entities.map((planet, index) => (
               <PlanetColumn
                 t={t}
                 planet={planet}
                 details={details}
                 colonyCost={empire.colonyCost}
-                givenName={given[index]}
+                look={looks[index]}
                 first={index === 0}
               />
             )),

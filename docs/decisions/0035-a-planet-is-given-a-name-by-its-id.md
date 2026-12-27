@@ -17,8 +17,12 @@ is no name for a place to build on.
 - **Within an empire no name is given twice**, as long as there are enough. A later planet takes the next free
   one and changes none that is there.
 - An empty name in the field brings the given one back.
+- **Its picture is drawn the same way**, from twelve in [`public/planets`](../../public/planets). Name and
+  picture do not go together. `npm run planets` draws the pictures anew from
+  [`tools/planets/worlds.ts`](../../tools/planets/worlds.ts), and needs ffmpeg for it.
 
 ## Consequences
 
 - Saves stay as they are, and a planet from before has a name too.
-- Changing the order of the list, or its length, gives other names to planets the player has not named.
+- Changing the order of the list, or its length, gives other names to planets the player has not named. With
+  the pictures it is the same.

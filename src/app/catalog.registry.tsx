@@ -38,6 +38,7 @@ import {
 } from './icons.svg';
 import { Menu } from './menu.element';
 import { planetToJSX } from './planet.element';
+import { planetPictures } from './planet.pictures';
 import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
@@ -490,6 +491,18 @@ export const catalog: readonly CatalogEntry[] = [
         <ph-planet class="@container block w-screen max-w-full">
           {planetToJSX(t, planet())}
         </ph-planet>
+      ),
+    })),
+  },
+  {
+    title: 'Planet pictures',
+    states: planetPictures.map((picture) => ({
+      name: picture,
+      draw: () => (
+        <div
+          data-picture={picture}
+          class="h-28 w-screen max-w-full rounded-lg bg-cover bg-center @4xl:h-40"
+        ></div>
       ),
     })),
   },
