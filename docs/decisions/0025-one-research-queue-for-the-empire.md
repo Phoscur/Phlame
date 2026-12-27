@@ -28,4 +28,5 @@ own.
 ## Not decided here
 
 - On which planet a laboratory has to stand for an order. One planet cannot tell the answers apart.
-- Whether a laboratory shortens a research, and by how much.
+- Whether a laboratory shortens a research, and by how much: it does, see
+  [0028](./0028-a-laboratory-shortens-research.md).

@@ -226,13 +226,13 @@ describe('a building card', () => {
       /Metal\s+\d+.*Crystal\s+\d+/s,
     );
     expect(metal.querySelector('.building-price .building-time')!.textContent).toMatch(
-      /Build time\s+40s/,
+      /Build time\s+20s/,
     );
     const [name, up, ...others] = metal.querySelectorAll('button');
     expect(name.textContent).toBe('Metal Mine');
     expect(up.firstElementChild!.tagName, 'a symbol stands before the text').toBe('svg');
-    expect(up.textContent!.replace(/\s+/g, ' ').trim()).toBe('Level 240s');
-    expect(up.getAttribute('aria-description')).toBe('Done in 40s');
+    expect(up.textContent!.replace(/\s+/g, ' ').trim()).toBe('Level 220s');
+    expect(up.getAttribute('aria-description')).toBe('Done in 20s');
     expect(up.getAttribute('aria-label')).toBe('Upgrade Metal Mine to level 2');
     expect(others).toEqual([]);
   });
@@ -262,7 +262,7 @@ describe('a building card', () => {
     const button = (planet: PhlameEntity) =>
       row(page(planet), 0).querySelector('.phlame-grade-btn')!;
     const done = (planet: PhlameEntity) => button(planet).querySelector('.building-done')!;
-    expect(done(fresh()).textContent).toBe('40s');
+    expect(done(fresh()).textContent).toBe('20s');
     expect(done(fresh()).classList).not.toContain('text-short');
 
     const { startsIn, duration: build } = nextLevel(poor(), 'mine-metallic')!;
@@ -274,13 +274,13 @@ describe('a building card', () => {
 
     const behind = order(fresh(), 'mine-metallic', 'up');
     expect(done(behind).classList, 'only the queue is ahead').not.toContain('text-short');
-    expect(done(behind).textContent).toBe('1m 40s');
+    expect(done(behind).textContent).toBe('1m');
   });
 
   it('counts the stock that the orders ahead will take, and the fold says why', () => {
-    const planet = order(poor(205), 'mine-metallic', 'up');
+    const planet = order(poor(140), 'mine-metallic', 'up');
     const { cost } = nextLevel(planet, 'mine-metallic')!;
-    expect(Math.max(...cost.asArray.map(({ amount }) => amount))).toBeLessThan(205);
+    expect(Math.max(...cost.asArray.map(({ amount }) => amount))).toBeLessThan(140);
     const element = page(planet, 'en', 'mine-metallic');
     const wait = row(element, 0).querySelector('.building-done')!;
     expect(wait.classList).toContain('text-short');

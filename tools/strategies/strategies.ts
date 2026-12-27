@@ -89,9 +89,9 @@ export function withOfficer(officer: Officer, share: number): Phormulae {
   const building = officers[officer];
   if (!building) return buildingFaster(1 + share);
   const raised = Object.entries(phormulae.prosumptionFor(building)).map(([type, phormula]) => {
-    const { coefficient, exponent } = phormula!;
-    const isYield = coefficient > 0;
-    return [type, isYield ? Phormula.polynomial(coefficient * (1 + share), exponent) : phormula];
+    const json = phormula!.toJSON();
+    if (json.kind !== 'compound' || json.coefficient < 0) return [type, phormula];
+    return [type, Phormula.fromJSON({ ...json, coefficient: json.coefficient * (1 + share) })];
   });
   return phormulae.withProsumptions({
     ...phormulae.prosumptions,

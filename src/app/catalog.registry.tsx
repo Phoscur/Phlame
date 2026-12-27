@@ -509,7 +509,7 @@ export const catalog: readonly CatalogEntry[] = [
       { name: 'energy deficit', type: 'mine-liquid', planet: planets['energy deficit'] },
       { name: 'power plant', type: 'power-solar', planet: stocks.thousands },
       { name: 'highest level', type: 'mine-crystalline', planet: planets['highest level'] },
-      { name: 'yields nothing', type: 'lab', planet: freshPlanet },
+      { name: 'researches faster', type: 'lab', planet: freshPlanet },
       { name: 'builds faster', type: 'robotics', planet: freshPlanet },
     ].map(({ name, type, planet }) => ({
       name,
@@ -518,7 +518,7 @@ export const catalog: readonly CatalogEntry[] = [
         const card = { t, planet: planet(), type: id };
         const { level } = card.planet.phelopments.find((phelopment) => phelopment.type === id)!;
         return (
-          <ul class="cards @container max-w-lg">
+          <ul class="cards @container w-lg max-w-full">
             <BuildingCard {...card} level={level} fold={<BuildingFold {...card} />} />
           </ul>
         );

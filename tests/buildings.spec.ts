@@ -103,12 +103,12 @@ test('the button says when the level would be done, and marks a stock that is to
   const done = rows(page).locator('.building-done');
   const short = rows(page).locator('.building-done.text-short');
   await expect(short).toHaveCount(0);
-  await expect(done.first()).toHaveText('40s');
+  await expect(done.first()).toHaveText('20s');
   await own(page, 0);
   await expect(short).toHaveCount(await possible(page));
   await expect(done.first()).toHaveText(/^(\d+[hms] ?)+$/);
-  await expect(done.first()).not.toHaveText('40s');
-  await expect(rows(page).locator('.building-price .building-time').first()).toContainText('40s');
+  await expect(done.first()).not.toHaveText('20s');
+  await expect(rows(page).locator('.building-price .building-time').first()).toContainText('20s');
 });
 
 test('two cards stand in a row of 744 px, and one on a phone, filled by their pictures', async ({

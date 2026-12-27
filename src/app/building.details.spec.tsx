@@ -91,7 +91,7 @@ describe('the fold below a building card', () => {
       '/tickMetal per tick',
       'Energy demand',
     ]);
-    expect(built).toEqual(['1', '', '', '', '30', '-10']);
+    expect(built).toEqual(['1', '', '', '', '33', '-11']);
     expect([next, ...later].map(([level]) => level)).toEqual(['3', '4', '5', '6', '7']);
 
     const { cost, duration: build } = nextLevel(planet, 'mine-metallic')!;
@@ -126,13 +126,13 @@ describe('the fold below a building card', () => {
     const [head, built] = cells(cardOf(planetWith(10_000), 'power-solar', { lang: 'de' }));
     expect(head.at(-1)).toBe('Energieertrag');
     expect(head).toHaveLength(5);
-    expect(built.at(-1)).toBe('20');
+    expect(built.at(-1)).toBe('22');
   });
 
   it('says what is missing only while something is', () => {
     expect(text(cardOf(planetWith(10_000), 'mine-metallic'), '.building-missing')).toBeUndefined();
     expect(text(cardOf(planetWith(10), 'mine-metallic'), '.building-missing')).toBe(
-      'Missing: 125 metal, 23 crystal',
+      'Missing: 80 metal, 12 crystal',
     );
     const never = cardOf(planetWith(10, [phelopments['mine-metallic'](0)]), 'mine-metallic');
     expect(text(never, '.building-missing')).toContain('it never gets there');

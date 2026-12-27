@@ -54,8 +54,8 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
   await page.getByRole('button', { name: 'Upgrade' }).first().click();
-  await page.clock.fastForward(2 * tick);
-  await expect(queue(page).filter({ hasText: /Level 2.*20s/ })).toBeVisible();
+  await page.clock.fastForward(tick);
+  await expect(queue(page).filter({ hasText: /Level 2.*10s/ })).toBeVisible();
   const amount = (await metal(page).textContent())!;
 
   await openMenu(page);
@@ -74,7 +74,7 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await question(page).getByRole('button', { name: 'Confirm' }).click();
 
   await expect(empire(page)).toHaveAttribute('id', id);
-  await expect(queue(page).filter({ hasText: /Level 2.*20s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 2.*10s/ })).toBeVisible();
   await expect(metal(page)).toHaveText(amount);
 
   // it is a game again, not a picture of one

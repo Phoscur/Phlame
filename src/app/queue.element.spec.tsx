@@ -108,7 +108,7 @@ describe('the build queue', () => {
       'Metal Mine → Level 2',
       'Liquid Synthesizer → Level 1',
     ]);
-    expect(texts(page, '.building-order')).toEqual(['Starts now', 'Starts in40s']);
+    expect(texts(page, '.building-order')).toEqual(['Starts now', 'Starts in20s']);
     expect(texts(page, 'li > span:first-child')).toEqual(['1', '2']);
   });
 
@@ -117,11 +117,11 @@ describe('the build queue', () => {
       ['mine-metallic', 'up'],
       ['power-solar', 'up'],
     ]);
-    planet.update(born + 3);
+    planet.update(born + 1);
     const page = shown(planet, 'de');
     expect(texts(page, '.building-order')).toEqual(['Im Bau10s', 'Beginnt in10s']);
     const bars = [...page.querySelectorAll<HTMLElement>('.building-progress')];
-    expect(bars.map((bar) => bar.style.width)).toEqual(['75%']);
+    expect(bars.map((bar) => bar.style.width)).toEqual(['50%']);
     const cancels = [...page.querySelectorAll('.buildingQueue .phlame-cancel-btn')];
     expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
     expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Stufe 2 abbrechen');
@@ -136,7 +136,7 @@ describe('the build queue', () => {
 
   it('says which order lacks stock, and which only waits for it', () => {
     const poor = shown(planetWith(10, [['mine-metallic', 'up']]));
-    expect(texts(poor, '.building-order')).toEqual(['Lacks stock50s']);
+    expect(texts(poor, '.building-order')).toEqual(['Lacks stock30s']);
 
     const none = [phelopments['mine-metallic'](0), phelopments['power-solar'](0)];
     const stuck = planetWith(
@@ -199,12 +199,12 @@ describe('the build queue', () => {
       expect(names(shown(planet))).toEqual([
         expect.stringMatching(/^Metal Mine to level 2, done in \d+s$/),
         expect.stringMatching(/^Solar Plant to level 2, starts in \d+s$/),
-        expect.stringMatching(/^Solar Plant down to level 1, starts in \d+m( \d+s)?$/),
+        expect.stringMatching(/^Solar Plant down to level 1, starts in \d+s$/),
       ]);
       expect(names(shown(planet, 'de'))).toEqual([
         expect.stringMatching(/^Metallmine auf Stufe 2, fertig in \d+s$/),
         expect.stringMatching(/^Solarkraftwerk auf Stufe 2, beginnt in \d+s$/),
-        expect.stringMatching(/^Solarkraftwerk zurück auf Stufe 1, beginnt in \d+m( \d+s)?$/),
+        expect.stringMatching(/^Solarkraftwerk zurück auf Stufe 1, beginnt in \d+s$/),
       ]);
     });
 

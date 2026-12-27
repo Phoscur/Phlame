@@ -47,7 +47,7 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
   const [built, ...ahead] = scaling(planet, type, rowsAhead);
   const costs = ahead[0]?.cost?.asArray.map((resource) => resource.type) ?? [];
   const yields = (ahead[0] ?? built).rates;
-  const speedsUp = speedOf(type, 0) !== undefined;
+  const speedsUp = speedOf(type, 0)?.of;
   const head = 'whitespace-nowrap pb-1 pl-1.5 text-right font-normal max-narrow:pl-1';
   const cell = 'whitespace-nowrap py-1 pl-1.5 text-right font-mono max-narrow:pl-1';
   return (
@@ -85,7 +85,7 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
             ))}
             {speedsUp && (
               <th scope="col" class={head}>
-                {t('building.speed')}
+                {t(speedsUp === 'research' ? 'research.speed' : 'building.speed')}
               </th>
             )}
           </tr>
@@ -107,7 +107,7 @@ const Scaling = ({ t, planet, type }: DetailsProps) => {
               {yields.map(([resource]) => (
                 <td class={cell}>{written(t, new Map(rates).get(resource) ?? 0)}</td>
               ))}
-              {speedsUp && <td class={cell}>×{speedOf(type, level)}</td>}
+              {speedsUp && <td class={cell}>×{speedOf(type, level)?.times}</td>}
             </tr>
           ))}
         </tbody>

@@ -59,7 +59,7 @@ const basic = {
     'building.about.power-solar':
       'Turns light into energy. When it is short, every mine yields less.',
     'building.about.lab':
-      'Examines what fell from the sky. Every technology needs one, the later ones a higher level.',
+      'Examines what fell from the sky. Every technology needs one, and each level finds out faster.',
     'building.about.robotics':
       'Makes robots that build. The more there are, the faster every building of this planet goes up.',
     'building.about.nanites':
@@ -67,6 +67,7 @@ const basic = {
     'building.about.tech-computer':
       'Steers more at once than anyone could by hand. Machines too small to see need it.',
     'building.speed': 'Building',
+    'research.speed': 'Research',
     'building.about.tech-energy':
       'How energy is made, stored and moved. A stronger kind of plant will build on it.',
     'building.needs': 'Needs first:',
@@ -162,7 +163,7 @@ const basic = {
       'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.about.lab':
-      'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, die späteren eine höhere Stufe.',
+      'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, und jede Stufe forscht schneller.',
     'building.about.robotics':
       'Stellt Roboter her, die bauen. Je mehr es sind, desto schneller wächst jedes Gebäude hier.',
     'building.about.nanites':
@@ -170,6 +171,7 @@ const basic = {
     'building.about.tech-computer':
       'Steuert mehr zugleich, als es von Hand ginge. Maschinen, die niemand sieht, brauchen das.',
     'building.speed': 'Bautempo',
+    'research.speed': 'Tempo',
     'building.about.tech-energy':
       'Wie man Energie gewinnt, speichert und bewegt. Ein stärkeres Kraftwerk wird darauf aufbauen.',
     'building.needs': 'Braucht zuerst:',

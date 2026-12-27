@@ -54,11 +54,11 @@ test('the fold stays open and current while ticks pass', async ({ page }) => {
   await nameOf(page, 0).click();
   const missing = fold(page).locator('.building-missing');
   const next = fold(page).locator('.building-scaling tbody tr').nth(1);
-  await expect(missing).toContainText('Missing: 135 metal, 33 crystal');
+  await expect(missing).toContainText('Missing: 90 metal, 22 crystal');
   await expect(next).toContainText(/^2/);
   await button(page, 'Destroy').focus();
   await page.clock.fastForward(tick);
-  await expect(missing).toContainText('Missing: 105 metal, 13 crystal');
+  await expect(missing).toContainText('Missing: 57 metal');
   await expect(button(page, 'Destroy')).toBeFocused();
   await page.clock.fastForward(4 * tick);
   await expect(missing).toHaveCount(0);

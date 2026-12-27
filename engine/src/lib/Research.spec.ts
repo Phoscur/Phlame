@@ -265,6 +265,45 @@ describe('a stock that a build and a research draw on', () => {
   });
 });
 
+describe('the time of a research', () => {
+  const timed = (untimed: string[] = []) => {
+    const universe = new Universe<Resources, PhelopmentIdentifier>(
+      rules.with({
+        buildSpeed: { [LAB]: Phormula.constant(100) },
+        researchTime: { divisor: 5, untimed, speed: { [LAB]: Phormula.linear(1, 1) } },
+      }),
+      {
+        stock: stockOf(5000),
+        phelopments: [new Phelopment(MINE, 1), new Phelopment(LAB, 1)],
+        technologies: [new Phelopment(ENERGY, 0)],
+      },
+    );
+    return universe.birth(universe.genesis('E', ['P1', 'P2'], BIRTH));
+  };
+
+  it('goes by the laboratory of the planet that pays, and by nothing that builds faster', () => {
+    const empire = timed();
+    empire.command('P2', order('lab', LAB), BIRTH);
+    empire.update(LATER);
+    const [first, second] = empire.entities.map(
+      (planet) => empire.research!.estimate(ENERGY, 'up', planet)!.duration,
+    );
+    expect(first).toBe(200 / 5 / 2);
+    expect(second).toBe(Math.floor(200 / 5 / 3));
+
+    empire.command('P2', order('energy'), LATER);
+    empire.update(LATER + LATER);
+    const [started, completed] = empire.research!.echoes;
+    expect(completed.at - started.at).toBe(second);
+  });
+
+  it('leaves out what costs no time', () => {
+    const [planet] = timed().entities;
+    const free = timed([new SaltyResource(0).type]).research!;
+    expect(free.estimate(ENERGY, 'up', planet)!.duration).toBe(rules.minBuildTime);
+  });
+});
+
 describe('a save with research', () => {
   type Save = SaveJSON<Resources, PhelopmentIdentifier>;
   function saved(setup?: Setup) {

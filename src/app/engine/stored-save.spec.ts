@@ -11,19 +11,21 @@ import { BROWSER_SID, BrowserSession } from './session';
 import { universe } from './universe';
 
 const MS_PER_TICK = 10_000;
-/** the snapshot is from tick 1701: one build runs and one waits */
+/** the snapshot is from tick 1701: a build and a research run, and a build waits */
 const LATER = 2500;
 const save = JSON.parse(storedByAnEarlierVersion) as PhlameSave;
 const text = JSON.stringify(save);
 /** the rules have changed since, and led to the same planet: they have another name and new buildings */
 const moved = JSON.parse(text.replaceAll(save.universe, universe.phingerprint)) as PhlameSave;
-for (const { phelopments } of moved.empire.entities) {
+const newborn = universe.birth(moved.genesis).toJSON();
+const homes = [
+  [moved.empire.entities[0], newborn.entities[0]],
+  [moved.empire.research!, newborn.research!],
+];
+for (const [{ phelopments }, { phelopments: all }] of homes) {
   const known = phelopments.map(({ type }) => type);
-  const newborn = universe.planet('newborn').toJSON().phelopments;
-  phelopments.push(...newborn.filter(({ type }) => !known.includes(type)));
+  phelopments.push(...all.filter(({ type }) => !known.includes(type)));
 }
-const { research } = universe.birth(moved.genesis).update(moved.empire.entities[0].tick).toJSON();
-moved.empire.research = research;
 const movedText = JSON.stringify(moved);
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 

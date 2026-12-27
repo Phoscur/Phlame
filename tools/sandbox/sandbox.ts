@@ -199,7 +199,7 @@ export class Sandbox {
     const planet = this.planet(planetID);
     const all = [...planet.phelopments, ...(researchOf(planet)?.phelopments ?? [])];
     return all.map(({ type, level, speed }) => {
-      const upgrade = homeOf(planet, type).estimate(type, 'up');
+      const upgrade = homeOf(planet, type).estimate(type, 'up', planet);
       return {
         type,
         level,
@@ -216,7 +216,7 @@ export class Sandbox {
     direction: Grade,
   ): Estimate<ResourceIdentifier> {
     const home = homeOf(planet, type as PhelopmentIdentifier);
-    const estimate = home.estimate(type, direction);
+    const estimate = home.estimate(type, direction, planet);
     if (!estimate && home.levelOf(type) !== undefined) {
       throw new Error(`${type} is at its highest level, ${planet.highestLevel(type)}`);
     }

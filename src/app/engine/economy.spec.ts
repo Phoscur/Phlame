@@ -17,17 +17,17 @@ describe("Phelopment's Economy", () => {
 
     const factory = new Economy('Default', emptyStock, defaultPhelopments, phormulae);
     const table: ResourceTable<ResourceIdentifier> = [
-      ['energy', 0, 20],
-      ['metallic', 30, 0, Infinity, 0],
-      ['crystalline', 20, 0, Infinity, 0],
+      ['energy', 0, 22],
+      ['metallic', 33, 0, Infinity, 0],
+      ['crystalline', 22, 0, Infinity, 0],
       ['liquid', 0, 0, Infinity, 0],
     ];
     expect(factory.resources.productionTable).to.eql(table);
     expect(factory.toString()).to.eql(
       'Default (Processing energy&resources: ' +
-        '0/20 energy, ' +
-        '0metallic(0, Infinity): +30, ' +
-        '0crystalline(0, Infinity): +20, ' +
+        '0/22 energy, ' +
+        '0metallic(0, Infinity): +33, ' +
+        '0crystalline(0, Infinity): +22, ' +
         '0liquid(0, Infinity): 0' +
         ') [' +
         'Phelopment(mine-metallic, 1, 100%), ' +
@@ -54,9 +54,9 @@ describe("Phelopment's Economy", () => {
     );
     const factory = new Economy('Factory', stock, defaultPhelopments, phormulae);
     const table: ResourceTable<ResourceIdentifier> = [
-      ['energy', 0, 20],
-      ['metallic', 30, 0, Infinity, 0],
-      ['crystalline', 20, 0, Infinity, 0],
+      ['energy', 0, 22],
+      ['metallic', 33, 0, Infinity, 0],
+      ['crystalline', 22, 0, Infinity, 0],
       ['liquid', 0, 30, Infinity, 0],
     ];
     expect(factory.resources.productionTable).to.eql(table);
