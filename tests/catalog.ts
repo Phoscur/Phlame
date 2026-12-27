@@ -23,6 +23,8 @@ export const components = [
   'Tick slider',
 ] as const;
 
+export const previewWidths = [390, 1280, 2560] as const;
+
 export const componentPicker = (page: Page) => page.getByRole('combobox', { name: 'Component' });
 
 /** shows one component alone */
@@ -31,4 +33,12 @@ export async function showComponent(page: Page, title: (typeof components)[numbe
   const entry = page.locator('.catalog-entry').filter({ visible: true });
   await expect(entry.getByRole('heading', { name: title, exact: true, level: 2 })).toBeVisible();
   return entry;
+}
+
+/** gives the window and the components in it one of the widths the catalog offers */
+export async function showWidth(page: Page, width: (typeof previewWidths)[number]) {
+  await page.setViewportSize({ width, height: 900 });
+  const preview = page.getByRole('button', { name: `${width} px` });
+  await preview.click();
+  await expect(preview).toHaveAttribute('aria-pressed', 'true');
 }

@@ -6,11 +6,16 @@ on:
     branches: [main]
 jobs:
   browser:
-    name: Browser tests (${{ matrix.browser }})
+    name: Browser tests (${{ matrix.browser }} ${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - { browser: chromium, part: 1, of: 1 }
+          - { browser: firefox, part: 1, of: 1 }
+          # the slowest by far on this runner: two halves take their turns side by side
+          - { browser: webkit, part: 1, of: 2 }
+          - { browser: webkit, part: 2, of: 2 }
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
@@ -25,12 +30,12 @@ jobs:
 
       - name: Run server and tests
         run: |
-          npm run ci -- --project=${{ matrix.browser }}
+          npm run ci -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/${{ matrix.of }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.part }}
           path: playwright-report/
           retention-days: 30
 
@@ -40,17 +45,14 @@ jobs:
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
         with:
           name: screens
-          path: |
-            screenshots/home.png
-            screenshots/catalog/
-            screenshots/modal.png
+          path: screenshots/
           if-no-files-found: error
           retention-days: 30
       - name: Link the screens in the job summary
         if: ${{ !cancelled() && steps.screens.outputs.artifact-url }}
         env:
           SCREENS_URL: ${{ steps.screens.outputs.artifact-url }}
-        run: echo "[Download the screens]($SCREENS_URL) (game page, catalog, open modal)" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "[Download the screens]($SCREENS_URL) (the game by day and night, the catalog, the open modal)" >> "$GITHUB_STEP_SUMMARY"
 
   every-browser-passed:
     # The branch protection on main names this check: do not rename it alone.
