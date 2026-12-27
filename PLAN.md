@@ -426,8 +426,8 @@ landed.
       between them ([design guide](docs/design-guide.md)).
 - [x] Every save moves along when the rules change, and a dialog says what comes later
       ([ADR 0036](docs/decisions/0036-every-save-moves-along.md)).
-- [ ] A harder move: a planet starts with what the original gives it, 500 metal, 500 crystal and no
-      liquid. Every save from before starts poorer in its replay.
+- [x] A harder move: a planet starts with what the original gives it, 500 metal, 500 crystal and no
+      liquid ([ADR 0037](docs/decisions/0037-every-planet-starts-as-in-the-original.md)).
 - [ ] **Who wants to keep the old rules forks the game.** The dialog of a save that moves offers a second
       way on: fork the game on GitHub and stay on the version the save is from, for a while or for good. A
       fork already gets its own site ([README](README.md)), and the save goes there as a file. This is

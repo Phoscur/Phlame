@@ -49,3 +49,4 @@ Reversing a decision gets a _new_ ADR that supersedes the old one — don't rewr
 - [0034 — A colony is founded by command](0034-a-colony-is-founded-by-command.md) `accepted`
 - [0035 — A planet is given a name by its id](0035-a-planet-is-given-a-name-by-its-id.md) `accepted`
 - [0036 — Every save moves along](0036-every-save-moves-along.md) `accepted`
+- [0037 — Every planet starts as in the original](0037-every-planet-starts-as-in-the-original.md) `accepted`

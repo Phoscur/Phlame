@@ -8,13 +8,14 @@ import type { ImportReady } from '../save-file';
 import { BrowserSaveStore } from '../save-store.browser';
 import { beforeTheDearerMetal, beforeTheLiquidMine, playedIn } from './fixtures/earlier-universe';
 import storedBeforeTheOriginalNumbers from './fixtures/before-the-original-numbers.json?raw';
+import storedByAnEarlierVersion from './fixtures/stored-save.json?raw';
 import { EmpireService } from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 import { universe } from './universe';
 
 const MS_PER_TICK = 10_000;
 const BIRTH = 1000;
-const LATER = 1500;
+const LATER = 2500;
 const SID = 'AAAAAAAA';
 const key = new BrowserSaveStore().keyOf(BROWSER_SID);
 const stored = () => localStorage.getItem(key)!;
@@ -168,13 +169,14 @@ describe.each([
     'yields and prices became those of the original',
     JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave,
   ],
+  ['a planet started as poor as today', JSON.parse(storedByAnEarlierVersion) as PhlameSave],
 ])('a save from before %s', (_, save) => {
   const text = JSON.stringify(save);
-  const commandsIn = ({ empire }: PhlameSave) => empire.log.map(({ payload }) => payload);
-  const expectToPlayOn = (moved: PhlameSave) => {
-    expect(universe.owns(moved)).toBe(true);
-    expect(commandsIn(moved)).toEqual(commandsIn(save));
-    expect(Sandbox.fromJSON(moved).replayCheck().ok).toBe(true);
+  const moved = JSON.stringify(universe.adopt(save));
+  const expectToPlayOn = (there: PhlameSave) => {
+    expect(universe.owns(there)).toBe(true);
+    expect(JSON.stringify(there)).toBe(moved);
+    expect(Sandbox.fromJSON(there).replayCheck().ok).toBe(true);
   };
 
   it('waits in the browser as it is, until the player goes on', async () => {
@@ -229,6 +231,19 @@ describe.each([
 
   it('moves along into the sandbox', () => {
     expect(Sandbox.fromJSON(save).replayCheck().ok).toBe(true);
+  });
+});
+
+describe('a real save, on a planet that starts poorer now', () => {
+  const save = JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave;
+
+  it.each([
+    ['as it was ordered', universe.move(save)!],
+    ['in a better order', universe.moveInBetterOrder(save)!],
+  ])('keeps every order and all that was done, %s', (_, { save: moved, orders }) => {
+    expect(orders.filter(({ unplayed }) => unplayed)).toEqual([]);
+    expect(orders.filter(({ was, is }) => was !== undefined && is === undefined)).toEqual([]);
+    expect(moved.empire.log).toHaveLength(save.empire.log.length);
   });
 });
 

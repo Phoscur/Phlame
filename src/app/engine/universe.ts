@@ -6,30 +6,16 @@ import {
   phormulae,
   type PhelopmentIdentifier,
 } from './phelopments';
-import {
-  CrystallineResource,
-  LiquidResource,
-  MetallicResource,
-  type ResourceIdentifier,
-} from './resources';
+import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './resources';
 
+/** what the original gives every planet, the first one and a colony alike (ADR 0037) */
 export const startingStock = new Stock<ResourceIdentifier>(
-  ResourceCollection.fromArray([
-    new MetallicResource(10000),
-    new CrystallineResource(10000),
-    new LiquidResource(10000),
-  ]),
-);
-
-/** what the original gives every planet; the first one here has more (ADR 0034) */
-export const colonyStock = new Stock<ResourceIdentifier>(
   ResourceCollection.fromArray([new MetallicResource(500), new CrystallineResource(500)]),
 );
 
 /** the universe this version of the game plays in */
 export const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
   stock: startingStock,
-  colony: colonyStock,
   phelopments: defaultPhelopments,
   technologies: defaultTechnologies,
 });

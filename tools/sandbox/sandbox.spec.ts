@@ -180,8 +180,10 @@ describe('Sandbox (console/MCP)', () => {
     const sandbox = Sandbox.create('research');
     expect(() => sandbox.grade('tech-energy', 'up')).toThrow('lab');
 
+    sandbox.grade('mine-liquid', 'up');
+    sandbox.grade('power-solar', 'up');
     sandbox.grade('lab', 'up');
-    sandbox.advance(100);
+    sandbox.advance(300);
     const { duration } = sandbox.grade('tech-energy', 'up');
     expect(sandbox.upcoming()).toHaveLength(1);
     sandbox.advance(duration);

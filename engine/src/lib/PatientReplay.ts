@@ -1,5 +1,6 @@
 import { ActionTypes, type ID } from './Action';
 import { type Command, CommandRefused } from './Command';
+import type { Grade } from './Economy';
 import type { Empire, EmpireJSON } from './Empire';
 import type { LogEntryJSON } from './EmpireLog';
 import type { PhelopmentIdentifier } from './Phelopment';
@@ -24,7 +25,8 @@ export interface MovedOrder {
 /**
  * Give the commands of a log again, each at its tick or as soon after it as the rules let it
  * (ADR 0036). A command that has to wait holds up those behind it on the same planet, or in the
- * queue of the research. One that the rules refuse for good is left out.
+ * queue of the research. An order that nothing there will ever pay for lets them pass until something
+ * does, or it would block the queue. One that the rules refuse for good is left out.
  * @returns the commands that were not carried out
  */
 export function replayPatiently<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
@@ -75,6 +77,7 @@ function playDue<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
       }
       continue;
     }
+    if (isBeyondMeans(empire, planet, entry)) continue;
     try {
       const { type, payload } = entry;
       empire.command(planet, { type, payload } as Command, now);
@@ -89,6 +92,20 @@ function playDue<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
     open = open.filter((other) => other !== entry);
   }
   return { open, refused };
+}
+
+/** whether the planet lacks something for an order that it does not make either */
+function isBeyondMeans<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
+  empire: Empire<R, P>,
+  planet: ID,
+  entry: LogEntryJSON,
+): boolean {
+  if (entry.type !== ActionTypes.UPDATE) return false;
+  const payer = empire.entities.find(({ id }) => id === planet)!;
+  const home = isResearch(empire, entry) ? empire.research : payer;
+  const { phelopmentID, grade } = entry.payload as { phelopmentID: P; grade: Grade };
+  const estimate = home?.estimate(phelopmentID, grade, payer);
+  return !!estimate && payer.ticksUntilItCanPay(estimate.cost) === Infinity;
 }
 
 /** the planet a command was given on: a research names the empire as well (ADR 0025) */
@@ -134,16 +151,19 @@ const queuesOf = <R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
   research,
 }: Snapshot<R, P>): PhlameJSON<R, P>[] => (research ? [...entities, research] : entities);
 
-/** how long the orders took together; one that is not done counts as if it took the time twice over */
+/**
+ * How long the orders took together. One that is not done counts as if it took the time twice over, and
+ * as more than all others together if it was done before: nothing is worth giving that up.
+ */
 export function timeTaken<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
+  before: Snapshot<R, P>,
   empire: Snapshot<R, P>,
-  log: readonly LogEntryJSON[],
   until: TimeUnit,
 ): TimeUnit {
-  const done = doneIn(empire);
-  return log
-    .filter(({ type }) => type === ActionTypes.UPDATE)
-    .reduce((sum, entry) => sum + (done.get(orderOf(entry)) ?? 2 * until), 0);
+  const [was, is] = [doneIn(before), doneIn(empire)];
+  const orders = before.log.filter(({ type }) => type === ActionTypes.UPDATE).map(orderOf);
+  const undone = (id: string) => 2 * until * (was.has(id) ? orders.length : 1);
+  return orders.reduce((sum, id) => sum + (is.get(id) ?? undone(id)), 0);
 }
 
 function doneIn<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(

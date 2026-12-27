@@ -4,6 +4,8 @@ import type { Resources } from './examples';
 import { Phelopment, type PhelopmentIdentifier } from './Phelopment';
 import { PhelopmentRequirement } from './PhelopmentRequirement';
 import { Phormula } from './Phormula';
+import { ResourceCollection } from './resources';
+import { BlubbResource } from './resources/examples';
 import { Universe } from './Universe';
 
 type Save = SaveJSON<Resources, PhelopmentIdentifier>;
@@ -135,6 +137,24 @@ describe('a command that the other rules do not let through at once', () => {
     const done = moved.empire.entities[0].consequences.find(({ id }) => id === 'first:completed')!;
     expect(givenAt.get('second')).toBe(done.at);
     expect(moved.empire.log.map(({ seq }) => seq)).toEqual([0, 1, 2]);
+  });
+
+  it('lets others pass while nothing on its planet will ever pay for it', () => {
+    const save = played([
+      ['P1', 'power', POWER, BIRTH],
+      ['P1', 'mine', MINE, BIRTH],
+    ]);
+    const unpaid = new PhelopmentRequirement(
+      POWER,
+      ResourceCollection.fromArray([new BlubbResource(1e6)]),
+      2,
+      [],
+    );
+    const { save: moved, orders } = universeWith({ [POWER]: unpaid }).move(save)!;
+
+    expect(ordersIn(moved)).toEqual(['mine']);
+    expect(levelIn(moved, 0, MINE)).toBe(levelIn(save, 0, MINE));
+    expect(orders.find(({ id }) => id === 'power')).toMatchObject({ unplayed: true });
   });
 
   it('waits until there is what it needs', () => {

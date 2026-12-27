@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { PhelopmentIdentifier } from './phelopments';
-import { colonyStock, universe } from './universe';
+import { startingStock, universe } from './universe';
 
 const FOUNDED = 100;
 const buildings: PhelopmentIdentifier[] = [
@@ -17,7 +17,7 @@ const listsOf = (length: number): PhelopmentIdentifier[][] =>
     : listsOf(length - 1).flatMap((list) => buildings.map((building) => [...list, building]));
 
 function played(list: PhelopmentIdentifier[]) {
-  const planet = universe.planet('P', FOUNDED, colonyStock);
+  const planet = universe.planet('P', FOUNDED, startingStock);
   const empire = universe.birth(universe.genesis('E', ['P'], FOUNDED));
   empire.entities = [planet];
   for (const [i, phelopmentID] of list.entries()) {
@@ -26,7 +26,7 @@ function played(list: PhelopmentIdentifier[]) {
   return planet;
 }
 
-describe('a planet that starts as poor as a colony', () => {
+describe('a planet that starts without liquid', () => {
   it('plays on, whatever is built first', () => {
     for (const list of listsOf(3)) {
       expect(() => played(list).update(FOUNDED + 2000), list.join(', ')).not.toThrow();
