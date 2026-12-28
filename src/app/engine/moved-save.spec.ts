@@ -183,23 +183,26 @@ describe.each([
     localStorage.setItem(key, text);
     const { open, showAnew } = tab();
 
-    const { sessionLost, pendingMove } = await open();
+    const { sessionLost, pendingMigration } = await open();
 
     expect(sessionLost).toBe(false);
     expect(stored()).toBe(text);
-    await pendingMove!.accept(pendingMove!.move);
+    await pendingMigration!.accept(pendingMigration!.move);
     expectToPlayOn(JSON.parse(stored()) as PhlameSave);
     expect(showAnew).toHaveBeenCalledOnce();
 
     const next = await tab().open();
-    expect(next.pendingMove).toBeUndefined();
+    expect(next.pendingMigration).toBeUndefined();
     expect(next.empire.id).toBe(save.empire.id);
   });
 
   it('is not overwritten when another tab has gone on already', async () => {
     localStorage.setItem(key, text);
     const [first, second] = [tab(), tab()];
-    const [one, other] = [(await first.open()).pendingMove!, (await second.open()).pendingMove!];
+    const [one, other] = [
+      (await first.open()).pendingMigration!,
+      (await second.open()).pendingMigration!,
+    ];
     await one.accept(one.move);
     const reloaded = tab();
     await reloaded.open();
@@ -217,8 +220,8 @@ describe.each([
     await (proof as ImportReady).accept();
     expect(JSON.parse(stored())).toEqual(JSON.parse(text));
 
-    const { pendingMove } = await tab().open();
-    await pendingMove!.accept(pendingMove!.move);
+    const { pendingMigration } = await tab().open();
+    await pendingMigration!.accept(pendingMigration!.move);
     expectToPlayOn(JSON.parse(stored()) as PhlameSave);
   });
 

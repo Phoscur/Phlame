@@ -27,7 +27,7 @@ The usual way is `Universe.move`:
 The result is a game that could have been played under the present rules, and its log proves it. A snapshot
 that claims more than its log leads to brings nothing along.
 
-**The player decides when.** The browser shows a dialog: the stocks before and after, and the orders that are
+**The player decides when.** The browser shows the migration modal: the stocks before and after, and the orders that are
 done later, are not done yet or were not carried out. Nothing is stored until the player plays on. The old save
 can be exported there. A file that is imported is stored as it is, so the same dialog asks.
 

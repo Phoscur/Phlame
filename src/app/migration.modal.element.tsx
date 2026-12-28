@@ -11,20 +11,23 @@ import { time } from './queue.element';
 import { written } from './resources.element';
 import { download, SAVE_FILES } from './session.element';
 
-export type SaveMove = Move<ResourceIdentifier, PhelopmentIdentifier>;
+export type Migration = Move<ResourceIdentifier, PhelopmentIdentifier>;
 type EmpireSnapshot = EmpireJSON<ResourceIdentifier, PhelopmentIdentifier>;
 
 /** a save that the present rules make another empire of (ADR 0036) */
-export interface PendingMove {
+export interface PendingMigration {
   from: EmpireSnapshot;
-  move: SaveMove;
+  move: Migration;
   /** the same orders in a better order; it plays the log many times */
-  inBetterOrder: () => SaveMove;
+  inBetterOrder: () => Migration;
   /** stores what the player goes on with, and shows it */
-  accept: (move: SaveMove) => Promise<void>;
+  accept: (move: Migration) => Promise<void>;
 }
 
-export const PENDING_MOVE = new StaticToken<PendingMove | null>('PendingMove', () => null);
+export const PENDING_MIGRATION = new StaticToken<PendingMigration | null>(
+  'PendingMigration',
+  () => null,
+);
 
 const SHOWN = 4;
 
@@ -36,10 +39,12 @@ function delayOf({ was = Infinity, is = Infinity, unplayed }: MovedOrder) {
 }
 
 function changeOf(t: I18n, { was, is, unplayed }: MovedOrder) {
-  if (unplayed) return t('move.order.unplayed');
-  if (is === undefined) return t('move.order.open');
-  if (was === undefined) return t('move.order.done');
-  return is > was ? t('move.order.later', time(is - was)) : t('move.order.sooner', time(was - is));
+  if (unplayed) return t('migration.order.unplayed');
+  if (is === undefined) return t('migration.order.open');
+  if (was === undefined) return t('migration.order.done');
+  return is > was
+    ? t('migration.order.later', time(is - was))
+    : t('migration.order.sooner', time(was - is));
 }
 
 /** in all planets together */
@@ -71,10 +76,10 @@ const OrderRow = ({ t, order, planetName }: OrderProps) => (
   </li>
 );
 
-export interface MoveReportProps {
+export interface MigrationReportProps {
   t: I18n;
   from: EmpireSnapshot;
-  move: SaveMove;
+  move: Migration;
   /** whether the orders are in a better order now */
   isBetter: boolean;
   onBetter?: () => void;
@@ -83,7 +88,7 @@ export interface MoveReportProps {
 }
 
 /** what the player finds changed, above the ways to go on */
-export function MoveReport(props: MoveReportProps) {
+export function MigrationReport(props: MigrationReportProps) {
   const { t, from, move, isBetter, onBetter, onExport, onAccept } = props;
   const orders = [...move.orders].sort((a, b) => delayOf(b) - delayOf(a));
   const late = orders.filter((order) => delayOf(order) > 0);
@@ -96,12 +101,12 @@ export function MoveReport(props: MoveReportProps) {
   );
   const button = 'min-h-11 rounded px-4 ring-1 ring-inset hover:bg-hover';
   return (
-    <div class="move-report flex flex-col gap-4 text-sm">
-      <h2 id="move-title" class="font-display text-lg">
-        {t('move.title')}
+    <div class="migration-report flex flex-col gap-4 text-sm">
+      <h2 id="migration-title" class="font-display text-lg">
+        {t('migration.title')}
       </h2>
-      <p>{t('move.text')}</p>
-      <ul class="move-stock flex flex-col gap-1" aria-label={t('resource.stock')}>
+      <p>{t('migration.text')}</p>
+      <ul class="migration-stock flex flex-col gap-1" aria-label={t('resource.stock')}>
         {[...before.keys()].map((type) => (
           <li class="flex items-center gap-2">
             <ResourceIcon type={type} className="size-4 shrink-0" />
@@ -116,15 +121,17 @@ export function MoveReport(props: MoveReportProps) {
       </ul>
       {orders.length > 0 && (
         <div>
-          <h3 class="font-display">{t('move.orders')}</h3>
-          {late.length === 0 && <p>{t('move.none.late')}</p>}
-          <ul class="move-orders">{late.slice(0, SHOWN).map(row)}</ul>
+          <h3 class="font-display">{t('migration.orders')}</h3>
+          {late.length === 0 && <p>{t('migration.none.late')}</p>}
+          <ul class="migration-orders">{late.slice(0, SHOWN).map(row)}</ul>
           {rest.length > 0 && (
             <details>
               <summary class="min-h-11 content-center text-action">
-                {late.length > 0 ? t('move.more', rest.length) : t('move.all', rest.length)}
+                {late.length > 0
+                  ? t('migration.more', rest.length)
+                  : t('migration.all', rest.length)}
               </summary>
-              <ul class="move-orders max-h-60 overflow-y-auto">{rest.map(row)}</ul>
+              <ul class="migration-orders max-h-60 overflow-y-auto">{rest.map(row)}</ul>
             </details>
           )}
         </div>
@@ -133,21 +140,21 @@ export function MoveReport(props: MoveReportProps) {
         <label class="flex min-h-11 items-center gap-3">
           <input type="checkbox" class="size-5 shrink-0" checked={isBetter} onChange={onBetter} />
           <span>
-            {t('move.better')}
-            <span class="block text-xs text-muted">{t('move.better.text')}</span>
+            {t('migration.better')}
+            <span class="block text-xs text-muted">{t('migration.better.text')}</span>
           </span>
         </label>
       )}
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class={`${button} text-action ring-edge`} onClick={onExport}>
-          {t('move.export')}
+          {t('migration.export')}
         </button>
         <button
           type="button"
-          class={`move-accept ${button} text-ink ring-accent`}
+          class={`migration-accept ${button} text-ink ring-accent`}
           onClick={onAccept}
         >
-          {t('move.accept')}
+          {t('migration.accept')}
         </button>
       </div>
     </div>
@@ -155,31 +162,31 @@ export function MoveReport(props: MoveReportProps) {
 }
 
 @injectable()
-export class MoveElement extends HTMLElement {
+export class MigrationModalElement extends HTMLElement {
   #i18n = inject(TranslationProvider);
-  #pending = inject(PENDING_MOVE);
+  #pending = inject(PENDING_MIGRATION);
   #saveFiles = inject(SAVE_FILES);
   #isBetter = false;
-  #better?: SaveMove;
+  #better?: Migration;
 
   connectedCallback() {
     const pending = this.#pending();
     if (!pending) return;
-    this.innerHTML = `<dialog aria-labelledby="move-title" class="m-auto max-h-dvh w-[min(28rem,100vw)] overflow-y-auto rounded-lg bg-panel p-5 text-ink ring-1 ring-edge backdrop:bg-veil"></dialog>`;
+    this.innerHTML = `<dialog aria-labelledby="migration-title" class="m-auto max-h-dvh w-[min(28rem,100vw)] overflow-y-auto rounded-lg bg-panel p-5 text-ink ring-1 ring-edge backdrop:bg-veil"></dialog>`;
     // it asks for a decision: until then the game behind it is not the stored one
     this.#dialog.addEventListener('cancel', (event) => event.preventDefault());
     this.#draw(pending);
     this.#dialog.showModal();
-    this.querySelector<HTMLElement>('.move-accept')!.focus();
+    this.querySelector<HTMLElement>('.migration-accept')!.focus();
   }
 
   get #dialog() {
     return this.querySelector('dialog')!;
   }
 
-  #draw(pending: PendingMove) {
+  #draw(pending: PendingMigration) {
     const move = this.#isBetter ? (this.#better ??= pending.inBetterOrder()) : pending.move;
-    const report = MoveReport({
+    const report = MigrationReport({
       t: this.#i18n().translate,
       from: pending.from,
       move,

@@ -156,18 +156,18 @@ const basic = {
     'save.export': 'Export save',
     'save.import': 'Import save',
     'save.unreadable': 'a save that cannot be loaded',
-    'move.title': 'The rules of the game have changed',
-    'move.text':
+    'migration.title': 'The rules of the game have changed',
+    'migration.text':
       'So your orders were played once more under the new rules. Your old save stays as it is until you play on.',
-    'move.orders': 'Your orders',
-    'move.none.late': 'Nothing you ordered is done later than before.',
-    'move.order.unplayed': 'not ordered',
-    'move.order.open': 'not done yet',
-    'move.order.done': 'done already',
-    'move.better': 'Put my orders in a better order',
-    'move.better.text': 'The same orders at the same times, but first what is done sooner.',
-    'move.export': 'Export old save',
-    'move.accept': 'Play on',
+    'migration.orders': 'Your orders',
+    'migration.none.late': 'Nothing you ordered is done later than before.',
+    'migration.order.unplayed': 'not ordered',
+    'migration.order.open': 'not done yet',
+    'migration.order.done': 'done already',
+    'migration.better': 'Put my orders in a better order',
+    'migration.better.text': 'The same orders at the same times, but first what is done sooner.',
+    'migration.export': 'Export old save',
+    'migration.accept': 'Play on',
     'save.import.changed': 'Your save changed in another tab, so nothing was replaced yet.',
     'save.import.refused.size': 'Not imported: this file is too large to be a Phlame save.',
     'save.import.refused.shape': 'Not imported: this file is not a Phlame save, or it is damaged.',
@@ -305,19 +305,19 @@ const basic = {
     'save.export': 'Spielstand exportieren',
     'save.import': 'Spielstand importieren',
     'save.unreadable': 'ein Spielstand, der nicht geladen werden kann',
-    'move.title': 'Die Spielregeln haben sich geändert',
-    'move.text':
+    'migration.title': 'Die Spielregeln haben sich geändert',
+    'migration.text':
       'Deshalb wurden deine Befehle nach den neuen Regeln noch einmal gespielt. Dein alter Spielstand bleibt, wie er ist, bis du weiterspielst.',
-    'move.orders': 'Deine Befehle',
-    'move.none.late': 'Nichts, was du bestellt hast, wird später fertig als vorher.',
-    'move.order.unplayed': 'nicht bestellt',
-    'move.order.open': 'noch nicht fertig',
-    'move.order.done': 'schon fertig',
-    'move.better': 'Meine Befehle besser ordnen',
-    'move.better.text':
+    'migration.orders': 'Deine Befehle',
+    'migration.none.late': 'Nichts, was du bestellt hast, wird später fertig als vorher.',
+    'migration.order.unplayed': 'nicht bestellt',
+    'migration.order.open': 'noch nicht fertig',
+    'migration.order.done': 'schon fertig',
+    'migration.better': 'Meine Befehle besser ordnen',
+    'migration.better.text':
       'Dieselben Befehle zu denselben Zeiten, aber zuerst, was früher fertig wird.',
-    'move.export': 'Alten Stand exportieren',
-    'move.accept': 'Weiterspielen',
+    'migration.export': 'Alten Stand exportieren',
+    'migration.accept': 'Weiterspielen',
     'save.import.changed':
       'Dein Spielstand hat sich in einem anderen Tab geändert, deshalb wurde noch nichts ersetzt.',
     'save.import.refused.size':
@@ -421,10 +421,10 @@ const composite = {
       `Destroy ${name}? It goes back to level 0.`,
     'building.action.research': (t: BasicIndex, building: BuildingEntry = 'building.missing') =>
       `Research ${t[building]}`,
-    'move.order.later': (_t: BasicIndex, time = '') => `${time} later`,
-    'move.order.sooner': (_t: BasicIndex, time = '') => `${time} sooner`,
-    'move.more': (_t: BasicIndex, count = 0) => `${count} more`,
-    'move.all': (_t: BasicIndex, count = 0) => `${count} done sooner`,
+    'migration.order.later': (_t: BasicIndex, time = '') => `${time} later`,
+    'migration.order.sooner': (_t: BasicIndex, time = '') => `${time} sooner`,
+    'migration.more': (_t: BasicIndex, count = 0) => `${count} more`,
+    'migration.all': (_t: BasicIndex, count = 0) => `${count} done sooner`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
       `${empire} (${commands === 1 ? '1 order' : `${commands} orders`}, tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
@@ -463,10 +463,10 @@ const composite = {
       `${name} abreißen? Das Gebäude fällt auf Stufe 0 zurück.`,
     'resource.energy.use': (_t: BasicIndex, used = '', supply = '') =>
       `${used} von ${supply} verbraucht`,
-    'move.order.later': (_t: BasicIndex, time = '') => `${time} später`,
-    'move.order.sooner': (_t: BasicIndex, time = '') => `${time} früher`,
-    'move.more': (_t: BasicIndex, count = 0) => `${count} weitere`,
-    'move.all': (_t: BasicIndex, count = 0) => `${count} früher fertig`,
+    'migration.order.later': (_t: BasicIndex, time = '') => `${time} später`,
+    'migration.order.sooner': (_t: BasicIndex, time = '') => `${time} früher`,
+    'migration.more': (_t: BasicIndex, count = 0) => `${count} weitere`,
+    'migration.all': (_t: BasicIndex, count = 0) => `${count} früher fertig`,
     'save.summary': (_t: BasicIndex, empire = '', commands = 0, tick = 0) =>
       `${empire} (${commands === 1 ? '1 Befehl' : `${commands} Befehle`}, Tick ${tick})`,
     'save.import.description': (_t: BasicIndex, stored = '', imported = '') =>
