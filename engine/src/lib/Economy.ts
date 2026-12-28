@@ -90,13 +90,16 @@ export class Economy<
       const rate = base > 0 ? base * this.boostOf(type) : base;
       // energy isn't stocked (balanced, not stored) - build its placeholder from the
       // rules; only the rules-aware Economy knows which types are energy (ADR 0014)
-      const stocked = energyTypes.includes(type)
+      const isEnergy = energyTypes.includes(type);
+      const stocked = isEnergy
         ? ((stock.getByType(type as ResourceType) as Energy<ResourceType> | undefined) ??
           new Energy(type as ResourceType, 0))
         : stock.has(type as ResourceType);
-      // limit production for an optionally maximal stock
+      // limit production for an optionally maximal stock, which knows only what it began with
       // also for energy a zero resource resource can be created implicitly
-      const max = (stock.max.getByType(type as ResourceType) as Resource<ResourceType>) ?? stocked;
+      const max =
+        (stock.max.getByType(type as ResourceType) as Resource<ResourceType> | undefined) ??
+        (isEnergy ? stocked : stocked.infinite);
       return new ResourceProcess<ResourceType>(rate > 0 ? max : stocked, rate);
     });
 
