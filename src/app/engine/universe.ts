@@ -6,19 +6,43 @@ import {
   phormulae,
   type PhelopmentIdentifier,
 } from './phelopments';
-import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './resources';
+import {
+  CrystallineResource,
+  LiquidResource,
+  MetallicResource,
+  type ResourceIdentifier,
+} from './resources';
+import { sandboxIsOffered } from '../sandbox';
 
-/** what the original gives every planet, the first one and a colony alike (ADR 0037) */
+/** what the original gives a planet; balancing, like prices and yields */
 export const startingStock = new Stock<ResourceIdentifier>(
   ResourceCollection.fromArray([new MetallicResource(500), new CrystallineResource(500)]),
 );
 
-/** the universe this version of the game plays in */
-export const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
-  stock: startingStock,
-  phelopments: defaultPhelopments,
-  technologies: defaultTechnologies,
-});
+/** enough to try things out at once */
+const sandboxStock = new Stock<ResourceIdentifier>(
+  ResourceCollection.fromArray([
+    new MetallicResource(10_000),
+    new CrystallineResource(10_000),
+    new LiquidResource(10_000),
+  ]),
+);
+
+const startingWith = (stock: Stock<ResourceIdentifier>) =>
+  new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+    stock,
+    colony: startingStock,
+    phelopments: defaultPhelopments,
+    technologies: defaultTechnologies,
+  });
+
+export const gameUniverse = startingWith(startingStock);
+
+/** the same rules with a rich first planet */
+export const sandboxUniverse = startingWith(sandboxStock);
+
+/** the universe this deployment plays in */
+export const universe = sandboxIsOffered() ? sandboxUniverse : gameUniverse;
 
 /** a stand-in to show while there is no save */
 export function emptyEmpire(id: ID, planetID: ID, tick?: number): EmpireEntity {

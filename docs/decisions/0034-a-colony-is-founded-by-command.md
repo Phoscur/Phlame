@@ -1,7 +1,6 @@
 # 0034 — A colony is founded by command
 
-Status: accepted (2026-12), amended by [0037](0037-every-planet-starts-as-in-the-original.md): the first planet starts
-with as little
+Status: accepted (2026-12)
 
 ## Context
 

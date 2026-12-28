@@ -56,7 +56,8 @@ npm run catalog:up   # component catalog with hot reload, in Docker: no npm inst
 
 The sandbox is a switch in the menu that shows the time slider. A game offers it only where the
 environment says `VITE_SANDBOX=on` (`src/app/sandbox.ts`), and that goes for `npm start` too. Set it
-for `npm run build:static`, which builds it in, or for the server process.
+for `npm run build:static`, which builds it in, or for the server process. Such a game also starts
+with 10,000 of each resource instead of the little that a player gets.
 
 ## Commits & sign-off (DCO)
 

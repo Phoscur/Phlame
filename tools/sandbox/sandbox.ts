@@ -17,7 +17,7 @@ import {
 import { homeOf, researchOf } from '../../src/app/engine/next-level';
 import type { PhelopmentIdentifier } from '../../src/app/engine/phelopments';
 import type { ResourceIdentifier } from '../../src/app/engine/resources';
-import { universe } from '../../src/app/engine/universe';
+import { gameUniverse, sandboxUniverse } from '../../src/app/engine/universe';
 import { actionID } from '../../src/app/engine/ids';
 import { EngineFactory, type EmpireEntity, type PhlameEntity } from '../../src/app/engine/factory';
 
@@ -33,6 +33,10 @@ export interface PhelopmentRow {
 }
 
 const SAVE_FOLDER = join('data', 'console');
+
+/** a save of the game stays in its own universe, everything else plays in that of the sandbox */
+const universeOf = (save: { universe: string }) =>
+  gameUniverse.owns(save) ? gameUniverse : sandboxUniverse;
 
 function queued(home: PhlameEntity, runs: string): string[] {
   const orders = home.upcoming.map((a) => {
@@ -67,11 +71,12 @@ export class Sandbox {
   }
 
   static create(name = 'Sandbox', planetID = `${name}-1`, tick: TimeUnit = 0): Sandbox {
-    const genesis = universe.genesis(name, [planetID], tick);
-    return new Sandbox(name, genesis, universe.birth(genesis), tick);
+    const genesis = sandboxUniverse.genesis(name, [planetID], tick);
+    return new Sandbox(name, genesis, sandboxUniverse.birth(genesis), tick);
   }
 
   static fromJSON(stored: SandboxSave): Sandbox {
+    const universe = universeOf(stored);
     const save = universe.adopt(stored);
     if (!save) {
       throw new Error(
@@ -89,8 +94,12 @@ export class Sandbox {
     return this.currentTick;
   }
 
+  private get universe() {
+    return universeOf(this.genesis);
+  }
+
   get phingerprint(): string {
-    return universe.phingerprint;
+    return this.universe.phingerprint;
   }
 
   planet(id?: string): PhlameEntity {
@@ -124,7 +133,7 @@ export class Sandbox {
    * derive a fresh empire from genesis, apply the command log, compare snapshots.
    */
   replayCheck(): Proof<ResourceIdentifier, PhelopmentIdentifier> {
-    return universe.prove(this.genesis, this.empire);
+    return this.universe.prove(this.genesis, this.empire);
   }
 
   /**
@@ -176,7 +185,7 @@ export class Sandbox {
    * Sandbox-only (ADR 0020): production never rewrites observed time.
    */
   rebase(entry: LogEntryJSON): this {
-    this.empire = this.empire.replayedWith(entry, universe.birth(this.genesis));
+    this.empire = this.empire.replayedWith(entry, this.universe.birth(this.genesis));
     return this;
   }
 
@@ -263,7 +272,7 @@ export class Sandbox {
 
   toJSON(): SandboxSave {
     // the sandbox lab lives in the unobserved window (Sandbox.rebase) - timewarp on
-    return universe.save(this.genesis, { timewarp: true }, this.empire);
+    return this.universe.save(this.genesis, { timewarp: true }, this.empire);
   }
 
   async save(name = this.name): Promise<string> {

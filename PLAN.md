@@ -427,7 +427,7 @@ landed.
 - [x] Every save moves along when the rules change, and a dialog says what comes later
       ([ADR 0036](docs/decisions/0036-every-save-moves-along.md)).
 - [x] A harder move: a planet starts with what the original gives it, 500 metal, 500 crystal and no
-      liquid ([ADR 0037](docs/decisions/0037-every-planet-starts-as-in-the-original.md)).
+      liquid. The 10,000 of each were for testing, and the sandbox keeps them (`VITE_SANDBOX`).
 - [ ] **Who wants to keep the old rules forks the game.** The dialog of a save that moves offers a second
       way on: fork the game on GitHub and stay on the version the save is from, for a while or for good. A
       fork already gets its own site ([README](README.md)), and the save goes there as a file. This is

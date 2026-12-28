@@ -8,7 +8,6 @@ import {
   Phormula,
   ResourceCollection,
   Stock,
-  Universe,
 } from '@phlame/engine';
 import { App } from './app.element';
 import {
@@ -47,9 +46,8 @@ import { TechnologyPicture } from './technology.element';
 import storedBeforeTheOriginalNumbers from './engine/fixtures/before-the-original-numbers.json?raw';
 import { empireWith, type Levels } from './engine/fixtures/rich-empire';
 import { levelOf } from './engine/next-level';
-import { emptyEmpire, universe } from './engine/universe';
+import { emptyEmpire, sandboxUniverse, universe } from './engine/universe';
 import {
-  defaultPhelopments,
   defaultTechnologies,
   phelopments,
   phormulae,
@@ -463,13 +461,6 @@ const gamePage = (sessionLost: boolean) => (
   </app-root>
 );
 
-/** the first planet has as much as it had before ADR 0037, so no order waits longer */
-const richerStart = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
-  stock: new Stock<ResourceIdentifier>(collected([10000, 10000, 10000])),
-  phelopments: defaultPhelopments,
-  technologies: defaultTechnologies,
-});
-
 const moveReport = (to: typeof universe, isBetter = false) => {
   const from = JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave;
   const move = isBetter ? to.moveInBetterOrder(from)! : to.move(from)!;
@@ -732,7 +723,7 @@ export const catalog: readonly CatalogEntry[] = [
     states: [
       { name: 'to the present rules', draw: () => moveReport(universe) },
       { name: 'in a better order', draw: () => moveReport(universe, true) },
-      { name: 'where nothing is done later', draw: () => moveReport(richerStart) },
+      { name: 'where nothing is done later', draw: () => moveReport(sandboxUniverse) },
     ],
   },
   {
