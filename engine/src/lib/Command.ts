@@ -20,9 +20,14 @@ export type Command = {
 );
 
 /** the rules say no to a command that is well-formed; nothing is logged then */
-export class CommandRefused extends Error {}
+export class CommandRefused extends Error {
+  /** whether the same command may be let through later, when other things are done */
+  readonly passes: boolean = false;
+}
 
 export class QueueFull extends CommandRefused {
+  override readonly passes = true;
+
   constructor(waiting: number, slots: number) {
     super(`Queue is full (${waiting}/${slots})`);
   }
@@ -47,6 +52,8 @@ export class HighestLevelReached extends CommandRefused {
 }
 
 export class DependenciesUnmet extends CommandRefused {
+  override readonly passes = true;
+
   constructor(
     type: PhelopmentIdentifier,
     readonly unmet: Dependency<PhelopmentIdentifier>[],
@@ -66,6 +73,8 @@ export class NoSuchSpeed extends CommandRefused {
 }
 
 export class NothingToRegulate extends CommandRefused {
+  override readonly passes = true;
+
   constructor(type: PhelopmentIdentifier) {
     super(`Cannot regulate [${type}]: nothing stands there that produces or consumes`);
   }
@@ -84,6 +93,8 @@ export class NameTooLong extends CommandRefused {
 }
 
 export class NoRoomForColony extends CommandRefused {
+  override readonly passes = true;
+
   constructor(planets: number) {
     super(`Cannot colonize: the empire knows how to hold ${planets} planets and no more`);
   }
@@ -96,6 +107,8 @@ export class IdTaken extends CommandRefused {
 }
 
 export class StockTooSmall extends CommandRefused {
+  override readonly passes = true;
+
   constructor(planet: string, cost: string) {
     super(`Planet [${planet}] cannot pay ${cost}`);
   }

@@ -187,7 +187,7 @@ describe('commanding an empire', () => {
       expect(planet.echoes.at(-1)!.payload).toMatchObject({ action: 'beyond', event: 'voided' });
     });
 
-    it('keeps a save when the limit rises, and refuses one that is beyond a lower limit', () => {
+    it('keeps a save when the limit rises, and takes one that is beyond a lower limit back to it', () => {
       const genesis = rules.genesis('E', ['P1'], BIRTH);
       const empire = rules.birth(genesis);
       empire.command('P1', upgrade('last'), BIRTH);
@@ -200,7 +200,9 @@ describe('commanding an empire', () => {
       const moved = raised.adopt(save)!;
       expect(JSON.stringify(moved.empire)).toBe(JSON.stringify(save.empire));
       expect(raised.owns(moved)).toBe(true);
-      expect(limitedTo(HIGHEST - 1).adopt(save)).toBeUndefined();
+      const { empire: lowered } = limitedTo(HIGHEST - 1).adopt(save)!;
+      const [{ phelopments }] = lowered.entities;
+      expect(Math.max(...phelopments.map(({ level }) => level))).toBe(HIGHEST - 1);
     });
   });
 

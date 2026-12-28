@@ -118,7 +118,7 @@ describe('Sandbox (console/MCP)', () => {
     const elsewhere = structuredClone(save);
     elsewhere.universe = 'deadbeef';
     expect(Sandbox.fromJSON(elsewhere).toJSON()).toEqual(restored.toJSON());
-    elsewhere.empire.entities[0].stock.resources[0].amount += 1;
+    elsewhere.empire.entities[0].tick += 0.5;
     expect(() => Sandbox.fromJSON(elsewhere)).toThrow('Phingerprint mismatch');
   });
 

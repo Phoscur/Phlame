@@ -87,17 +87,21 @@ function isNumberedInOrder(log: PhlameSave['empire']['log']): boolean {
  * Prove a foreign save before it is trusted: schema, then its universe (ADR 0023), then the
  * replay of its log from genesis against its snapshot (ADR 0012/0018).
  * The empire answered is the replay's: nothing the file claims beyond its log gets through.
+ * Only a save that other rules make another empire of is answered as it is. The start of the game
+ * asks the player before it moves, and moves nothing but its log (ADR 0036).
  * @throws SaveFileError naming the step that failed
  */
 export function proveSave(text: string, engine: EngineFactory, now: number): PhlameSave {
   const claimed = refusedAs('shape', () => parseSave(JSON.parse(text), 'file'));
-  const save = universe.adopt(claimed);
-  if (!save) {
+  const move = universe.move(claimed);
+  if (!move) {
     throw new SaveFileError(
       { refused: 'universe' },
       `The save is from universe ${claimed.universe}, born in ${claimed.genesis.universe}`,
     );
   }
+
+  const { save, isAnother } = move;
 
   // the schema leaves entities to the engine
   const snapshot = refusedAs('shape', () => engine.createEmpire(save.empire));
@@ -124,5 +128,9 @@ export function proveSave(text: string, engine: EngineFactory, now: number): Phl
     );
   }
   refusedAs('replay', () => replayed.update(now));
+  if (isAnother) {
+    refusedAs('shape', () => engine.createEmpire(claimed.empire));
+    return claimed;
+  }
   return { ...save, empire: JSON.parse(actual) as PhlameSave['empire'] };
 }

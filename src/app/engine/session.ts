@@ -13,6 +13,7 @@ import {
   type SaveSummary,
   summaryOf,
 } from '../save-file';
+import type { PendingMove, SaveMove } from '../move.element';
 import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
@@ -43,13 +44,15 @@ export interface StartedSession extends Zeit {
   empire: EmpireEntity;
   /** the stored save could not be loaded: it stays where it is until the player logs out */
   sessionLost: boolean;
+  /** the rules have changed and led to another empire: the old save stays until the player agrees */
+  pendingMove?: PendingMove;
 }
 
 interface LoadedSave {
   save: PhlameSave;
   empire: EmpireEntity;
-  /** the save when it came from other rules and is not stored under the present ones yet */
-  movedSave?: PhlameSave;
+  /** how the save came here from other rules; it is not stored under the present ones yet */
+  move?: SaveMove;
 }
 
 /**
@@ -83,8 +86,11 @@ export class BrowserSession implements CommandPort, SaveFiles {
       const time = this.time;
       try {
         const stored = await this.#saves().exists(BROWSER_SID);
-        const { empire, movedSave } = stored ? await this.#load() : await this.#birth(time.tick);
-        if (movedSave) await this.#keepMoved(movedSave);
+        const { empire, move } = stored ? await this.#load() : await this.#birth(time.tick);
+        if (move?.isAnother) {
+          return { ...time, empire, sessionLost: false, pendingMove: await this.#askToMove(move) };
+        }
+        if (move) await this.#keepMoved(move.save);
         return { ...time, empire, sessionLost: false };
       } catch (e) {
         this.#logger().log('[ERROR] Failed to load the stored save', e);
@@ -238,6 +244,20 @@ export class BrowserSession implements CommandPort, SaveFiles {
     }
   }
 
+  async #askToMove(move: SaveMove): Promise<PendingMove> {
+    const from = await this.#saves().load(BROWSER_SID);
+    return {
+      from: from.empire,
+      move,
+      inBetterOrder: () => universe.moveInBetterOrder(from) ?? move,
+      accept: ({ save }) =>
+        this.#saves().exclusively(BROWSER_SID, async () => {
+          if (!this.#changedElsewhere) await this.#saves().save(BROWSER_SID, save);
+          this.#showAnew()();
+        }),
+    };
+  }
+
   async #birth(tick: number): Promise<LoadedSave> {
     const stem = generateID();
     const genesis = universe.genesis(empireID(stem), [phlameID(stem)], tick);
@@ -250,10 +270,11 @@ export class BrowserSession implements CommandPort, SaveFiles {
   /** @throws NotFoundError | SessionCorruptError | SaveSchemaError, see save-store.ts */
   async #load(): Promise<LoadedSave> {
     const stored = await this.#saves().load(BROWSER_SID);
-    const save = universe.adopt(stored);
-    if (!save) {
+    const move = universe.move(stored);
+    if (!move) {
       throw new SessionCorruptError(`The stored save is from another universe: ${stored.universe}`);
     }
+    const { save } = move;
     if (!save.empire.entities.length) {
       throw new SessionCorruptError('The stored save holds no planet');
     }
@@ -267,7 +288,7 @@ export class BrowserSession implements CommandPort, SaveFiles {
     return {
       save,
       empire: this.#engine().createEmpire(save.empire),
-      movedSave: save === stored ? undefined : save,
+      move: save === stored ? undefined : move,
     };
   }
 }

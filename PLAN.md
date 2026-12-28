@@ -424,14 +424,17 @@ landed.
 - [ ] Service worker / PWA: offline, cache (roadmap: "hono local storage cache in SW").
 - [x] Colours by role, each with a night and a day value, and the player's choice
       between them ([design guide](docs/design-guide.md)).
-- [ ] Idea: **a save that cannot move along offers a fork.** Rules that change more than they add
-      refuse the saves they have touched ([ADR 0023](docs/decisions/0023-saves-move-along-when-rules-add.md)).
-      The player then meets a dialog with two ways on: start anew here, or fork the game on GitHub
-      and stay on the old version, for a while or for good. A fork already gets its own site
-      ([README](README.md)), and the save goes there as a file. This is where a player enters the
-      open source game: the fork is theirs, rules included. Needs a tag for each set of rules, so that
-      the fork starts at the version that still reads the save. Open: how few steps GitHub lets the
-      way have, and what the dialog says to someone without an account.
+- [x] Every save moves along when the rules change, and a dialog says what comes later
+      ([ADR 0036](docs/decisions/0036-every-save-moves-along.md)).
+- [ ] A harder move: a planet starts with what the original gives it, 500 metal, 500 crystal and no
+      liquid. Every save from before starts poorer in its replay.
+- [ ] **Who wants to keep the old rules forks the game.** The dialog of a save that moves offers a second
+      way on: fork the game on GitHub and stay on the version the save is from, for a while or for good. A
+      fork already gets its own site ([README](README.md)), and the save goes there as a file. This is
+      where a player enters the open source game: the fork is theirs, rules included. Needs a branch for
+      each set of rules that builds its own site, and a test that builds it and plays the save there. A
+      real fork on GitHub is tested by a script outside CI, because it is slow. Open: how few steps GitHub
+      lets the way have, and what the dialog says to someone without an account.
 - [ ] Polish: i18n completeness, e2e core flows.
 
 ## Matches — two players before multiplayer
@@ -608,8 +611,8 @@ time + rules versioning land first).
 ## Open questions (the grill — answer over time, then ADR them)
 
 Answered so far: rules versioning + time authority/trust → [ADR 0011](docs/decisions/0011-universe-rules-hash.md)
-(universe = rules hash, everything Ω, saves may break pre-1.0; since 2026-12 they move along when
-rules only add, [ADR 0023](docs/decisions/0023-saves-move-along-when-rules-add.md)); balancing → fresh, away
+(universe = rules hash, everything Ω; since 2026-12 every save moves along,
+[ADR 0036](docs/decisions/0036-every-save-moves-along.md)); balancing → fresh, away
 from UGamela (see M2); total order / aggregate root → [ADR 0012](docs/decisions/0012-empire-owns-the-log.md)
 (Empire owns the log, "everything is a Phlame" as intent, ownership changes only via
 entity re-creation); Energy/Resource merge → [ADR 0004](docs/decisions/0004-resource-energy-separate.md)

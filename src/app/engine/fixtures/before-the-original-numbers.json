@@ -1,0 +1,707 @@
+{
+  "version": 2,
+  "universe": "c7b3a165",
+  "genesis": {
+    "universe": "c7b3a165",
+    "seed": "",
+    "empire": "E-EARLIER1",
+    "planets": ["P-EARLIER1"],
+    "tick": 0
+  },
+  "settings": {
+    "timewarp": false
+  },
+  "empire": {
+    "id": "E-EARLIER1",
+    "entities": [
+      {
+        "id": "P-EARLIER1",
+        "tick": 620,
+        "name": "P-EARLIER1",
+        "stock": {
+          "resources": [
+            {
+              "type": "metallic",
+              "amount": 185729
+            },
+            {
+              "type": "crystalline",
+              "amount": 91118
+            },
+            {
+              "type": "liquid",
+              "amount": 12287
+            }
+          ]
+        },
+        "phelopments": [
+          {
+            "type": "mine-metallic",
+            "level": 4,
+            "speed": 100
+          },
+          {
+            "type": "mine-crystalline",
+            "level": 3,
+            "speed": 100
+          },
+          {
+            "type": "mine-liquid",
+            "level": 1,
+            "speed": 100
+          },
+          {
+            "type": "power-solar",
+            "level": 3,
+            "speed": 100
+          },
+          {
+            "type": "lab",
+            "level": 1,
+            "speed": 100
+          },
+          {
+            "type": "robotics",
+            "level": 1,
+            "speed": 100
+          },
+          {
+            "type": "nanites",
+            "level": 0,
+            "speed": 100
+          }
+        ],
+        "actions": [
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 0,
+              "type": "update",
+              "payload": {
+                "id": "A-6NZ5MVDH",
+                "phelopmentID": "mine-metallic",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 0,
+              "type": "update",
+              "payload": {
+                "id": "A-NAXZQ5JC",
+                "phelopmentID": "power-solar",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 0,
+              "type": "update",
+              "payload": {
+                "id": "A-LGWHX3GV",
+                "phelopmentID": "mine-crystalline",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 0,
+              "type": "update",
+              "payload": {
+                "id": "A-MQMSTC99",
+                "phelopmentID": "lab",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 120,
+              "type": "update",
+              "payload": {
+                "id": "A-T18S2S22",
+                "phelopmentID": "mine-metallic",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 120,
+              "type": "update",
+              "payload": {
+                "id": "A-F6QS8K9X",
+                "phelopmentID": "power-solar",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 120,
+              "type": "update",
+              "payload": {
+                "id": "A-AGVFFFT7",
+                "phelopmentID": "mine-liquid",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 120,
+              "type": "update",
+              "payload": {
+                "id": "A-95WLNXA9",
+                "phelopmentID": "mine-crystalline",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 320,
+              "type": "update",
+              "payload": {
+                "id": "A-BMRDXLLN",
+                "phelopmentID": "mine-metallic",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 320,
+              "type": "update",
+              "payload": {
+                "id": "A-WB271FY4",
+                "phelopmentID": "robotics",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 620,
+              "type": "update",
+              "payload": {
+                "id": "A-AWDC5FVW",
+                "phelopmentID": "mine-metallic",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 620,
+              "type": "update",
+              "payload": {
+                "id": "A-BNDF68WS",
+                "phelopmentID": "power-solar",
+                "grade": "up"
+              }
+            }
+          },
+          {
+            "type": "update",
+            "concerns": "P-EARLIER1",
+            "consequence": {
+              "at": 620,
+              "type": "update",
+              "payload": {
+                "id": "A-A31LYZT4",
+                "phelopmentID": "mine-crystalline",
+                "grade": "up"
+              }
+            }
+          }
+        ],
+        "consequences": [
+          {
+            "id": "A-6NZ5MVDH:started",
+            "at": 0,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-6NZ5MVDH",
+              "event": "started",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-6NZ5MVDH:completed",
+            "at": 4,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-6NZ5MVDH",
+              "event": "completed",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-NAXZQ5JC:started",
+            "at": 4,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-NAXZQ5JC",
+              "event": "started",
+              "phelopmentID": "power-solar",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-NAXZQ5JC:completed",
+            "at": 9,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-NAXZQ5JC",
+              "event": "completed",
+              "phelopmentID": "power-solar",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-LGWHX3GV:started",
+            "at": 9,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-LGWHX3GV",
+              "event": "started",
+              "phelopmentID": "mine-crystalline",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-LGWHX3GV:completed",
+            "at": 13,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-LGWHX3GV",
+              "event": "completed",
+              "phelopmentID": "mine-crystalline",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-MQMSTC99:started",
+            "at": 13,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-MQMSTC99",
+              "event": "started",
+              "phelopmentID": "lab",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-MQMSTC99:completed",
+            "at": 51,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-MQMSTC99",
+              "event": "completed",
+              "phelopmentID": "lab",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-T18S2S22:started",
+            "at": 120,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-T18S2S22",
+              "event": "started",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-T18S2S22:completed",
+            "at": 126,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-T18S2S22",
+              "event": "completed",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-F6QS8K9X:started",
+            "at": 126,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-F6QS8K9X",
+              "event": "started",
+              "phelopmentID": "power-solar",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-F6QS8K9X:completed",
+            "at": 134,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-F6QS8K9X",
+              "event": "completed",
+              "phelopmentID": "power-solar",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-AGVFFFT7:started",
+            "at": 134,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-AGVFFFT7",
+              "event": "started",
+              "phelopmentID": "mine-liquid",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-AGVFFFT7:completed",
+            "at": 144,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-AGVFFFT7",
+              "event": "completed",
+              "phelopmentID": "mine-liquid",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-95WLNXA9:started",
+            "at": 144,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-95WLNXA9",
+              "event": "started",
+              "phelopmentID": "mine-crystalline",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-95WLNXA9:completed",
+            "at": 151,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-95WLNXA9",
+              "event": "completed",
+              "phelopmentID": "mine-crystalline",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-BMRDXLLN:started",
+            "at": 320,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-BMRDXLLN",
+              "event": "started",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-BMRDXLLN:completed",
+            "at": 329,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-BMRDXLLN",
+              "event": "completed",
+              "phelopmentID": "mine-metallic",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-WB271FY4:started",
+            "at": 329,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-WB271FY4",
+              "event": "started",
+              "phelopmentID": "robotics",
+              "grade": "up"
+            }
+          },
+          {
+            "id": "A-WB271FY4:completed",
+            "at": 363,
+            "type": "consequence",
+            "concerns": ["P-EARLIER1"],
+            "payload": {
+              "action": "A-WB271FY4",
+              "event": "completed",
+              "phelopmentID": "robotics",
+              "grade": "up"
+            }
+          }
+        ]
+      }
+    ],
+    "log": [
+      {
+        "seq": 0,
+        "tick": 0,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-6NZ5MVDH",
+          "phelopmentID": "mine-metallic",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 1,
+        "tick": 0,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-NAXZQ5JC",
+          "phelopmentID": "power-solar",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 2,
+        "tick": 0,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-LGWHX3GV",
+          "phelopmentID": "mine-crystalline",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 3,
+        "tick": 0,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-MQMSTC99",
+          "phelopmentID": "lab",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 4,
+        "tick": 120,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-T18S2S22",
+          "phelopmentID": "mine-metallic",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 5,
+        "tick": 120,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-F6QS8K9X",
+          "phelopmentID": "power-solar",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 6,
+        "tick": 120,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-AGVFFFT7",
+          "phelopmentID": "mine-liquid",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 7,
+        "tick": 120,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-95WLNXA9",
+          "phelopmentID": "mine-crystalline",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 8,
+        "tick": 320,
+        "type": "update",
+        "concerns": ["E-EARLIER1", "P-EARLIER1"],
+        "payload": {
+          "id": "A-W2HGFNVK",
+          "phelopmentID": "tech-energy",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 9,
+        "tick": 320,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-BMRDXLLN",
+          "phelopmentID": "mine-metallic",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 10,
+        "tick": 320,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-WB271FY4",
+          "phelopmentID": "robotics",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 11,
+        "tick": 620,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-AWDC5FVW",
+          "phelopmentID": "mine-metallic",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 12,
+        "tick": 620,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-BNDF68WS",
+          "phelopmentID": "power-solar",
+          "grade": "up"
+        }
+      },
+      {
+        "seq": 13,
+        "tick": 620,
+        "type": "update",
+        "concerns": ["P-EARLIER1"],
+        "payload": {
+          "id": "A-A31LYZT4",
+          "phelopmentID": "mine-crystalline",
+          "grade": "up"
+        }
+      }
+    ],
+    "research": {
+      "id": "E-EARLIER1",
+      "tick": 620,
+      "name": "E-EARLIER1",
+      "stock": {
+        "resources": []
+      },
+      "phelopments": [
+        {
+          "type": "tech-energy",
+          "level": 1,
+          "speed": 100
+        },
+        {
+          "type": "tech-computer",
+          "level": 0,
+          "speed": 100
+        }
+      ],
+      "actions": [
+        {
+          "type": "update",
+          "concerns": "P-EARLIER1",
+          "consequence": {
+            "at": 320,
+            "type": "update",
+            "payload": {
+              "id": "A-W2HGFNVK",
+              "phelopmentID": "tech-energy",
+              "grade": "up"
+            }
+          }
+        }
+      ],
+      "consequences": [
+        {
+          "id": "A-W2HGFNVK:started",
+          "at": 320,
+          "type": "consequence",
+          "concerns": ["E-EARLIER1"],
+          "payload": {
+            "action": "A-W2HGFNVK",
+            "event": "started",
+            "phelopmentID": "tech-energy",
+            "grade": "up"
+          }
+        },
+        {
+          "id": "A-W2HGFNVK:completed",
+          "at": 377,
+          "type": "consequence",
+          "concerns": ["E-EARLIER1"],
+          "payload": {
+            "action": "A-W2HGFNVK",
+            "event": "completed",
+            "phelopmentID": "tech-energy",
+            "grade": "up"
+          }
+        }
+      ]
+    }
+  }
+}

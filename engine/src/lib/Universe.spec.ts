@@ -60,7 +60,6 @@ describe('Universe', () => {
     });
 
     expect(poorer.owns(save)).toBe(false);
-    expect(poorer.adopt(save)).toBeUndefined();
     expect(() => poorer.prove(genesis, empire)).toThrow('Phingerprint mismatch');
   });
 
@@ -198,33 +197,38 @@ describe('Universe', () => {
       }
     });
 
-    it('a save that never paid the price that changed, and none that did', () => {
+    it('a save that never paid the price that changed as it is, and one that did as another', () => {
       const built = 2;
       const neverBuilt = 1;
-      expect(withDearer(neverBuilt).adopt(playedSave())).toBeDefined();
-      expect(withDearer(built).adopt(playedSave())).toBeUndefined();
+      expect(withDearer(neverBuilt).move(playedSave())!.isAnother).toBe(false);
+      expect(withDearer(built).move(playedSave())!.isAnother).toBe(true);
     });
 
-    it('no save whose snapshot is not the outcome of its log', () => {
+    it('a save that claims more than its log leads to with what the log leads to', () => {
       const richer = playedSave();
       richer.empire.entities[0].stock.resources[0].amount += 1;
-      expect(elsewhere.adopt(richer)).toBeUndefined();
-
-      const higher = playedSave();
-      higher.empire.entities[1].phelopments[0].level += 1;
-      expect(elsewhere.adopt(higher)).toBeUndefined();
+      richer.empire.entities[1].phelopments[0].level += 1;
+      const { save, isAnother } = elsewhere.move(richer)!;
+      expect(isAnother).toBe(true);
+      expect(copy(save.empire)).toEqual(playedSave().empire);
     });
 
-    it('no save with a phelopment that is unknown here', () => {
+    it('a save with a phelopment that is unknown here without that phelopment', () => {
       const moved = copy(withOneMore.adopt(playedSave())!);
-      expect(universe.adopt(moved)).toBeUndefined();
+      expect(copy(universe.adopt(moved)!).empire).toEqual(playedSave().empire);
     });
 
-    it('no save that cannot be played', () => {
+    it('a save with a command for nobody without that command', () => {
       const lost = playedSave();
-      lost.empire.log[0].concerns = ['P-NOBODY'];
-      expect(elsewhere.adopt(lost)).toBeUndefined();
+      const [forNobody, ...others] = lost.empire.log;
+      forNobody.concerns = ['P-NOBODY'];
+      const { save } = elsewhere.move(lost)!;
+      expect(save.empire.log.map(({ payload }) => payload)).toEqual(
+        others.map(({ payload }) => payload),
+      );
+    });
 
+    it('no save without a whole tick', () => {
       const timeless = playedSave();
       timeless.empire.entities[0].tick = Infinity;
       expect(elsewhere.adopt(timeless)).toBeUndefined();

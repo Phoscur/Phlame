@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test as base, expect, type Page, type TestInfo } from '@playwright/test';
 /* The static build (`npm run build:static`) under a sub-path, from a plain file server:
@@ -255,6 +255,64 @@ test('a stale logout keeps the empire another tab began', async ({ page, context
   await other.reload();
   await expect(empire(other)).toHaveAttribute('id', second);
 });
+
+const beforeTheOriginalNumbers = readFileSync(
+  'src/app/engine/fixtures/before-the-original-numbers.json',
+  'utf8',
+);
+
+for (const width of [390, 1280]) {
+  test(`a save from other rules waits until the player plays on, at ${width} px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    // it was played in the first hours of 1970, when the ticks began
+    await page.clock.install({ time: new Date('1970-01-01T01:50:00Z') });
+    await page.goto(game);
+    await expect(planet(page)).toBeVisible();
+    await page.evaluate((text) => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
+      return navigator.locks.request(key, () => localStorage.setItem(key, text));
+    }, beforeTheOriginalNumbers);
+    const stored = () =>
+      page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
+        return localStorage.getItem(key)!;
+      });
+    await page.reload();
+
+    const dialog = page.getByRole('dialog', { name: 'The rules of the game have changed' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('listitem').filter({ hasText: /185,729 → / })).toBeVisible();
+    await picture(page, testInfo, `a save that moves at ${width} px`);
+
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Export old save' }).click(),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(beforeTheOriginalNumbers);
+
+    // none of its orders is done later, so there is nothing to put in a better order
+    await expect(dialog.getByText('Nothing you ordered is done later than before.')).toBeVisible();
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    expect(await stored()).toBe(beforeTheOriginalNumbers);
+
+    await dialog.getByRole('button', { name: 'Play on' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(planet(page)).toBeVisible();
+    await expect(lostHint(page)).toHaveCount(0);
+    const commands = (text: string) =>
+      (JSON.parse(text) as { empire: { log: object[] } }).empire.log;
+    expect(commands(await stored())).toHaveLength(commands(beforeTheOriginalNumbers).length);
+    await upgrade(page).click();
+    await expect
+      .poll(async () => commands(await stored()).length)
+      .toBe(commands(beforeTheOriginalNumbers).length + 1);
+  });
+}
 
 test('a broken save is kept and the player is pointed to Logout', async ({ page }, testInfo) => {
   await page.goto(game);

@@ -1,6 +1,6 @@
 # 0032 — The numbers of the original
 
-Status: accepted (2026-12)
+Status: accepted (2026-12), amended by [0036](0036-every-save-moves-along.md): the saves from before move along
 
 ## Context
 

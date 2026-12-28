@@ -7,6 +7,7 @@ import type { PhlameSave } from '../../save-store';
 import type { ImportReady } from '../save-file';
 import { BrowserSaveStore } from '../save-store.browser';
 import { beforeTheDearerMetal, beforeTheLiquidMine, playedIn } from './fixtures/earlier-universe';
+import storedBeforeTheOriginalNumbers from './fixtures/before-the-original-numbers.json?raw';
 import { EmpireService } from './services';
 import { BROWSER_SID, BrowserSession, SHOW_ANEW } from './session';
 import { universe } from './universe';
@@ -161,33 +162,85 @@ describe('a save from before a building was added', () => {
   });
 });
 
-describe('a save from before a price it has paid was changed', () => {
-  const save = playedIn(beforeTheDearerMetal, BIRTH);
+describe.each([
+  ['a price it has paid was changed', playedIn(beforeTheDearerMetal, BIRTH)],
+  [
+    'yields and prices became those of the original',
+    JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave,
+  ],
+])('a save from before %s', (_, save) => {
   const text = JSON.stringify(save);
+  const commandsIn = ({ empire }: PhlameSave) => empire.log.map(({ payload }) => payload);
+  const expectToPlayOn = (moved: PhlameSave) => {
+    expect(universe.owns(moved)).toBe(true);
+    expect(commandsIn(moved)).toEqual(commandsIn(save));
+    expect(Sandbox.fromJSON(moved).replayCheck().ok).toBe(true);
+  };
 
-  it('is refused by the browser, which leaves it stored as it is', async () => {
+  it('waits in the browser as it is, until the player goes on', async () => {
     localStorage.setItem(key, text);
+    const { open, showAnew } = tab();
 
-    expect((await tab().session.start()).sessionLost).toBe(true);
+    const { sessionLost, pendingMove } = await open();
+
+    expect(sessionLost).toBe(false);
     expect(stored()).toBe(text);
+    await pendingMove!.accept(pendingMove!.move);
+    expectToPlayOn(JSON.parse(stored()) as PhlameSave);
+    expect(showAnew).toHaveBeenCalledOnce();
+
+    const next = await tab().open();
+    expect(next.pendingMove).toBeUndefined();
+    expect(next.empire.id).toBe(save.empire.id);
   });
 
-  it('is refused by the import', async () => {
+  it('is not overwritten when another tab has gone on already', async () => {
+    localStorage.setItem(key, text);
+    const [first, second] = [tab(), tab()];
+    const [one, other] = [(await first.open()).pendingMove!, (await second.open()).pendingMove!];
+    await one.accept(one.move);
+    const reloaded = tab();
+    await reloaded.open();
+    await reloaded.session.command(save.empire.id, save.empire.entities[0].id, orderLiquid);
+    const played = stored();
+
+    await other.accept(other.move);
+
+    expect(stored()).toBe(played);
+    expect(second.showAnew).toHaveBeenCalled();
+  });
+
+  it('is imported as it is, and waits until the player goes on', async () => {
     const proof = await tab().session.proveImport({ size: text.length, text: async () => text });
+    await (proof as ImportReady).accept();
+    expect(JSON.parse(stored())).toEqual(JSON.parse(text));
 
-    expect(proof).toEqual({ refused: 'universe' });
+    const { pendingMove } = await tab().open();
+    await pendingMove!.accept(pendingMove!.move);
+    expectToPlayOn(JSON.parse(stored()) as PhlameSave);
   });
 
-  it('is refused by the server', async () => {
-    const { engine } = await serverHolding(save);
-
-    await expect(engine.loadEmpire(SID)).rejects.toMatchObject({
-      code: 401,
-      message: expect.stringContaining('another universe'),
-    });
+  it('moves along on the server', async () => {
+    const { engine, file } = await serverHolding(save);
+    const empire = await engine.loadEmpire(SID);
+    await engine.saveSession({ sid: SID, empire });
+    expectToPlayOn(file());
   });
 
-  it('is refused by the sandbox', () => {
-    expect(() => Sandbox.fromJSON(save)).toThrow('Phingerprint mismatch');
+  it('moves along into the sandbox', () => {
+    expect(Sandbox.fromJSON(save).replayCheck().ok).toBe(true);
   });
+});
+
+it('every save that an earlier version stored moves along', () => {
+  const stores = import.meta.glob<string>('./fixtures/*.json', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  });
+  expect(Object.keys(stores).length).toBeGreaterThanOrEqual(2);
+  for (const [file, text] of Object.entries(stores)) {
+    const moved = universe.adopt(JSON.parse(text) as PhlameSave);
+    expect(moved && universe.owns(moved), file).toBe(true);
+  }
 });

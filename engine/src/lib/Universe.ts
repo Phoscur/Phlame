@@ -1,9 +1,18 @@
 import type { ID } from './Action';
+import { betterOrder } from './BetterOrder';
 import { Economy } from './Economy';
 import { Empire, type EmpireJSON, type Settlers, tickOf } from './Empire';
-import type { GenesisJSON, SaveJSON, SaveSettingsJSON } from './EmpireLog';
+import type { GenesisJSON, LogEntryJSON, SaveJSON, SaveSettingsJSON } from './EmpireLog';
 import type { Phelopment, PhelopmentIdentifier } from './Phelopment';
 import { canonicalJSON, phingerprint } from './Phingerprint';
+import {
+  isResearch,
+  type MovedOrder,
+  movedOrders,
+  planetOf,
+  replayPatiently,
+  timeTaken,
+} from './PatientReplay';
 import { Phlame, type PhlameJSON } from './Phlame';
 import type { Phormulae } from './Phormulae';
 import { ResourceCollection, type ResourceIdentifier, Stock, type TimeUnit } from './resources';
@@ -30,6 +39,17 @@ export interface Proof<
   expected: string;
   actual: string;
   replayed: Empire<ResourceType, PhelopmentType>;
+}
+
+/** a save as one of another universe, and what that changed (ADR 0036) */
+export interface Move<
+  ResourceType extends ResourceIdentifier,
+  PhelopmentType extends PhelopmentIdentifier,
+> {
+  save: SaveJSON<ResourceType, PhelopmentType>;
+  /** whether the empire is another than in the save it came from, but for what is new */
+  isAnother: boolean;
+  orders: MovedOrder[];
 }
 
 /**
@@ -138,16 +158,76 @@ export class Universe<
   }
 
   /**
-   * The save as one of this universe (ADR 0023). One that is from here comes back untouched. One
-   * from other rules moves in when its log, replayed here, leads to the snapshot it carries:
-   * phelopments the snapshot does not name are new and come with the replay, and so are
-   * technologies.
-   * @returns undefined when the rules here lead elsewhere, or cannot play the log at all
+   * The save as one of this universe, see `move`
+   * @returns undefined when it cannot be read as a game
    */
   adopt(
     save: SaveJSON<ResourceType, PhelopmentType>,
   ): SaveJSON<ResourceType, PhelopmentType> | undefined {
-    if (this.owns(save) && this.owns(save.genesis)) return save;
+    return this.move(save)?.save;
+  }
+
+  /**
+   * A save that is from here comes back untouched. One from other rules moves in: with its log as it
+   * is when that leads to the same here (ADR 0023), else with every command as soon as the rules here
+   * let it (ADR 0036).
+   * @returns undefined when it cannot be read as a game
+   */
+  move(
+    save: SaveJSON<ResourceType, PhelopmentType>,
+  ): Move<ResourceType, PhelopmentType> | undefined {
+    if (this.owns(save) && this.owns(save.genesis)) return { save, isAnother: false, orders: [] };
+    const same = this.moveUnchanged(save);
+    return same ? { save: same, isAnother: false, orders: [] } : this.movePatiently(save);
+  }
+
+  /**
+   * Like `move`, with the orders of the player in a better order, for one whose log leads elsewhere here
+   * @returns undefined when it cannot be read as a game
+   */
+  moveInBetterOrder(
+    save: SaveJSON<ResourceType, PhelopmentType>,
+  ): Move<ResourceType, PhelopmentType> | undefined {
+    const usual = this.move(save);
+    if (!usual?.isAnother) return usual;
+    const { genesis } = usual.save;
+    const until = tickOf(save.empire);
+    const born = this.birth(genesis);
+    const queueOf = (entry: LogEntryJSON) =>
+      isResearch(born, entry) ? born.id : planetOf(born, entry);
+    const log = betterOrder(save.empire.log, queueOf, (tried) => {
+      const empire = this.birth(genesis);
+      replayPatiently(empire, tried, until);
+      return timeTaken(empire.toJSON(), tried, until);
+    });
+    return this.movePatiently(save, log);
+  }
+
+  private movePatiently(
+    { genesis, settings, empire: before }: SaveJSON<ResourceType, PhelopmentType>,
+    log: readonly LogEntryJSON[] = before.log,
+  ): Move<ResourceType, PhelopmentType> | undefined {
+    const born = { ...genesis, universe: this.phingerprint };
+    try {
+      const tick = tickOf(before);
+      if (!Number.isInteger(tick) || before.entities.length === 0) return undefined;
+      const empire = this.birth(born);
+      const unplayed = replayPatiently(empire, log, tick);
+      const save = this.save(born, settings, empire);
+      return { save, isAnother: true, orders: movedOrders(before, save.empire, unplayed) };
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Phelopments the snapshot does not name are new and come with the replay, and so are
+   * technologies.
+   * @returns undefined when the rules here lead elsewhere, or cannot play the log at all
+   */
+  private moveUnchanged(
+    save: SaveJSON<ResourceType, PhelopmentType>,
+  ): SaveJSON<ResourceType, PhelopmentType> | undefined {
     const genesis = { ...save.genesis, universe: this.phingerprint };
     const tick = tickOf(save.empire);
     if (!Number.isInteger(tick)) return undefined;

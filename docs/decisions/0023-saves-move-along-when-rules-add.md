@@ -1,6 +1,7 @@
 # 0023 — Saves move along when the rules only add
 
-Status: accepted (2026-12), amends [0011](0011-universe-rules-hash.md)
+Status: accepted (2026-12), amends [0011](0011-universe-rules-hash.md), amended by
+[0036](0036-every-save-moves-along.md): no save is refused for its rules any more
 
 ## Context
 

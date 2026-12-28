@@ -8,6 +8,7 @@ import {
   Phormula,
   ResourceCollection,
   Stock,
+  Universe,
 } from '@phlame/engine';
 import { App } from './app.element';
 import {
@@ -37,15 +38,18 @@ import {
   SwitchIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
+import { MoveReport } from './move.element';
 import { planetToJSX } from './planet.element';
 import { planetPictures } from './planet.pictures';
 import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
+import storedBeforeTheOriginalNumbers from './engine/fixtures/before-the-original-numbers.json?raw';
 import { empireWith, type Levels } from './engine/fixtures/rich-empire';
 import { levelOf } from './engine/next-level';
-import { emptyEmpire, universe } from './engine/universe';
+import { colonyStock, emptyEmpire, universe } from './engine/universe';
 import {
+  defaultPhelopments,
   defaultTechnologies,
   phelopments,
   phormulae,
@@ -62,6 +66,7 @@ import {
 } from './engine/resources';
 import { ColonyOffer } from './colony';
 import type { EmpireEntity, PhlameEntity } from './engine';
+import type { PhlameSave } from '../save-store';
 import styles from './styles.css?raw';
 
 export interface CatalogState {
@@ -458,6 +463,23 @@ const gamePage = (sessionLost: boolean) => (
   </app-root>
 );
 
+/** the first planet has as little as every other: orders wait, and some find no place any more */
+const poorerStart = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+  stock: colonyStock,
+  phelopments: defaultPhelopments,
+  technologies: defaultTechnologies,
+});
+
+const moveReport = (to: typeof universe, isBetter = false) => {
+  const from = JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave;
+  const move = isBetter ? to.moveInBetterOrder(from)! : to.move(from)!;
+  return (
+    <div class="max-w-md rounded-lg bg-panel p-5 text-ink ring-1 ring-edge">
+      <MoveReport t={t} from={from.empire} move={move} isBetter={isBetter} />
+    </div>
+  );
+};
+
 export const catalog: readonly CatalogEntry[] = [
   {
     tag: 'app-root',
@@ -703,6 +725,15 @@ export const catalog: readonly CatalogEntry[] = [
     tag: 'app-session',
     title: 'Session entries',
     states: [{ name: 'served', draw: () => <app-session class="block w-52" /> }],
+  },
+  {
+    tag: 'app-move',
+    title: 'Save that moves to other rules',
+    states: [
+      { name: 'to the present rules', draw: () => moveReport(universe) },
+      { name: 'to a poorer start', draw: () => moveReport(poorerStart) },
+      { name: 'to a poorer start, in a better order', draw: () => moveReport(poorerStart, true) },
+    ],
   },
   {
     tag: 'app-clock',
