@@ -29,6 +29,8 @@ phelopments, and those are Phlame's concrete types.
   **Amended:** it is part of it now, so a changed start is another universe, as a changed rule is. Since
   [ADR 0023](0023-saves-move-along-when-rules-add.md) that costs no save: one from before leads to the
   same planet and moves along.
+  So how much a planet starts with is balancing like any price, and needs no decision of its own. The sandbox
+  is an example: the same rules with a richer first planet, and by its Phingerprint a universe of its own.
 - The engine answers, the caller judges: `owns` and `prove` return what they found. Which error
   follows, and whether production proves at all, stays with the server, the browser and the sandbox.
 - Reviving entities from JSON stays the app's job (`EngineFactory`), as do clocks, stores and

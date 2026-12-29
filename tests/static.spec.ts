@@ -91,7 +91,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.clock.fastForward(tick);
   await expect(queue(page).filter({ hasText: /Level 3.*Building.*30s/ })).toBeVisible();
   const building = await metal(page);
-  expect(building.amount).toBeLessThan(10_000);
+  expect(building.amount).toBeLessThan(500 + 4 * building.rate);
   expect(building.rate).toBeGreaterThan(0);
 
   await page.goto('about:blank');
@@ -292,9 +292,12 @@ for (const width of [390, 1280]) {
     ]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(beforeTheOriginalNumbers);
 
-    // none of its orders is done later, so there is nothing to put in a better order
-    await expect(dialog.getByText('Nothing you ordered is done later than before.')).toBeVisible();
-    await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+    // the planet starts without liquid now, so the laboratory waits for the synthesizer
+    const laboratory = dialog.getByRole('listitem').filter({ hasText: /Laboratory 1.* later/ });
+    const inTheOrderOfTheLog = await laboratory.textContent();
+    await dialog.getByRole('checkbox', { name: 'Put my orders in a better order' }).check();
+    await expect(laboratory).not.toHaveText(inTheOrderOfTheLog!);
+    await picture(page, testInfo, `a save that moves in a better order at ${width} px`);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();

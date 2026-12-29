@@ -198,7 +198,7 @@ export class Universe<
     const log = betterOrder(save.empire.log, queueOf, (tried) => {
       const empire = this.birth(genesis);
       replayPatiently(empire, tried, until);
-      return timeTaken(empire.toJSON(), tried, until);
+      return timeTaken(save.empire, empire.toJSON(), until);
     });
     return this.movePatiently(save, log);
   }

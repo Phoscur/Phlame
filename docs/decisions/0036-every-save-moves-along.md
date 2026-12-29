@@ -20,6 +20,8 @@ The usual way is `Universe.move`:
 - Else every command is given again, at its tick or as soon after it as the rules let it. A full queue, a
   stock that is too small or a level that is missing makes it wait (`CommandRefused.passes`). It holds up what
   follows on the same planet, or in the queue of the research, and nothing else.
+- An order for which the planet lacks something that it does not make either lets the others pass until it does.
+  Else a laboratory would wait for liquid at the head of the queue, and the synthesizer behind it for ever.
 - What the rules refuse for good, or what still waits at the tick of the snapshot, is left out.
 
 The result is a game that could have been played under the present rules, and its log proves it. A snapshot
@@ -31,7 +33,8 @@ can be exported there. A file that is imported is stored as it is, so the same d
 
 **A better order is an offer.** The same orders, given at the same times, change places with their neighbours
 as long as that gets them done sooner (`Universe.moveInBetterOrder`). It is off until the player asks for it,
-and it is only offered where something is done later. It finds a better order, not always the best.
+and it is only offered where something is done later. It finds a better order, not always the best, and
+never one that leaves undone what was done before.
 
 The server and the sandbox move a save without asking, for they have nobody to ask.
 

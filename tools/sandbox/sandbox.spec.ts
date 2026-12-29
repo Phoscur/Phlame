@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Sandbox } from './sandbox';
-import { universe } from '../../src/app/engine/universe';
+import { gameUniverse, sandboxUniverse } from '../../src/app/engine/universe';
 
 describe('Sandbox (console/MCP)', () => {
   it('creates a fresh empire and advances deterministically', () => {
@@ -103,7 +103,7 @@ describe('Sandbox (console/MCP)', () => {
 
     const save = sandbox.toJSON();
     expect(save.version).toBe(2);
-    expect(save.universe).toBe(universe.phingerprint);
+    expect(save.universe).toBe(sandboxUniverse.phingerprint);
     expect(save.settings.timewarp).toBe(true);
 
     const restored = Sandbox.fromJSON(save);
@@ -112,7 +112,7 @@ describe('Sandbox (console/MCP)', () => {
     expect(restored.state()).toContain('Saver');
     // the save is genesis + command log with the snapshot as cache (ADR 0012/0018) -
     // a restored sandbox still verifies against its own replay
-    expect(save.genesis.universe).toBe(universe.phingerprint);
+    expect(save.genesis.universe).toBe(sandboxUniverse.phingerprint);
     expect(restored.replayCheck().ok).toBe(true);
 
     const elsewhere = structuredClone(save);
@@ -120,6 +120,24 @@ describe('Sandbox (console/MCP)', () => {
     expect(Sandbox.fromJSON(elsewhere).toJSON()).toEqual(restored.toJSON());
     elsewhere.empire.entities[0].tick += 0.5;
     expect(() => Sandbox.fromJSON(elsewhere)).toThrow('Phingerprint mismatch');
+  });
+
+  it('starts rich, and plays a save of the game where it is from', () => {
+    const metalOf = (sandbox: Sandbox) =>
+      sandbox
+        .planet()
+        .toJSON()
+        .stock.resources.find(({ type }) => type === 'metallic')?.amount;
+    expect(metalOf(Sandbox.create('Rich'))).toBe(10_000);
+
+    const genesis = gameUniverse.genesis('Player', ['Player-1']);
+    const save = gameUniverse.save(genesis, { timewarp: false }, gameUniverse.birth(genesis));
+    const sandbox = Sandbox.fromJSON(JSON.parse(JSON.stringify(save)) as typeof save);
+    expect(metalOf(sandbox)).toBe(500);
+    sandbox.grade('mine-metallic', 'up');
+    sandbox.advance(50);
+    expect(sandbox.replayCheck().ok).toBe(true);
+    expect(sandbox.toJSON().universe).toBe(gameUniverse.phingerprint);
   });
 
   it('verifies itself: replay(genesis, log) matches the live state (flagship check)', () => {

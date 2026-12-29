@@ -38,7 +38,11 @@ async function tamper(page: Page, hand: Hand) {
     return navigator.locks.request(key, () => {
       const { empire, ...save } = JSON.parse(localStorage.getItem(key)!);
       for (const planet of empire.entities)
-        for (const resource of planet.stock.resources) resource.amount = amount ?? resource.amount;
+        if (amount !== undefined)
+          planet.stock.resources = ['metallic', 'crystalline', 'liquid'].map((type) => ({
+            type,
+            amount,
+          }));
       for (const known of empire.research.phelopments)
         if (known.type === technology?.type) known.level = technology!.level;
       localStorage.setItem(key, JSON.stringify({ ...save, empire }));
