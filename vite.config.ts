@@ -99,6 +99,10 @@ export default defineConfig({
     },
   },
 
+  // the scan for dependencies sees the development runtime of the JSX only, so the first page
+  // that asked for this one was loaded again while it was used
+  optimizeDeps: { include: ['hono/jsx/jsx-runtime'] },
+
   server: {
     port: 4200,
     host: 'localhost', // the containerized runner overrides via `--host 0.0.0.0` (compose.test.yml)
