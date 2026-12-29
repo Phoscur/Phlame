@@ -5,7 +5,7 @@ import { defineElements } from './elements';
 import { COMMAND_PORT } from './engine/services';
 import { defaultLang, type Language, languages, useTranslations } from './i18n';
 import { sandboxIsOffered } from './sandbox';
-import { PENDING_MOVE } from './move.element';
+import { PENDING_MIGRATION } from './migration.modal.element';
 import { LOGOUT, SAVE_FILES } from './session.element';
 
 function languageFromCookie(): Language {
@@ -29,8 +29,8 @@ async function serveFromBrowser(app: DOMInjector) {
     },
   });
 
-  const { pendingMove, ...started } = await session.start();
-  app.providers.set(PENDING_MOVE, { value: pendingMove ?? null });
+  const { pendingMigration, ...started } = await session.start();
+  app.providers.set(PENDING_MIGRATION, { value: pendingMigration ?? null });
 
   const language = languageFromCookie();
   const root = document.createElement('app-root');
@@ -43,7 +43,7 @@ async function serveFromBrowser(app: DOMInjector) {
     offersSandbox: sandboxIsOffered(),
     ...started,
   })}`;
-  if (pendingMove) root.append(document.createElement('app-move'));
+  if (pendingMigration) root.append(document.createElement('app-migration-modal'));
   document.body.prepend(root);
   session.watch();
 }

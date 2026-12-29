@@ -17,7 +17,7 @@ import { ResourcesElement } from './resources.element';
 import { LanguageSelectDropdownElement } from './language.dropdown.element';
 import { MenuElement } from './menu.element';
 import { ModalElement } from './modal.element';
-import { MoveElement } from './move.element';
+import { MigrationModalElement } from './migration.modal.element';
 import { SessionElement } from './session.element';
 
 export type ElementDefinition = readonly [tag: string, element: CustomElementConstructor];
@@ -35,7 +35,7 @@ export const elements: readonly ElementDefinition[] = [
   ['app-clock', ClockElement],
   ['app-percent', PercentElement],
   ['app-modal', ModalElement],
-  ['app-move', MoveElement],
+  ['app-migration-modal', MigrationModalElement],
   ['ph-tick', TickElement],
   ['ph-tick-light', TickLightElement],
   ['ph-tick-slider', TickSliderElement],

@@ -37,7 +37,7 @@ import {
   SwitchIcon,
 } from './icons.svg';
 import { Menu } from './menu.element';
-import { MoveReport } from './move.element';
+import { MigrationReport } from './migration.modal.element';
 import { planetToJSX } from './planet.element';
 import { planetPictures } from './planet.pictures';
 import { queueToJSX } from './queue.element';
@@ -461,12 +461,12 @@ const gamePage = (sessionLost: boolean) => (
   </app-root>
 );
 
-const moveReport = (to: typeof universe, isBetter = false) => {
+const migrationReport = (to: typeof universe, isBetter = false) => {
   const from = JSON.parse(storedBeforeTheOriginalNumbers) as PhlameSave;
   const move = isBetter ? to.moveInBetterOrder(from)! : to.move(from)!;
   return (
     <div class="max-w-md rounded-lg bg-panel p-5 text-ink ring-1 ring-edge">
-      <MoveReport t={t} from={from.empire} move={move} isBetter={isBetter} />
+      <MigrationReport t={t} from={from.empire} move={move} isBetter={isBetter} />
     </div>
   );
 };
@@ -718,12 +718,12 @@ export const catalog: readonly CatalogEntry[] = [
     states: [{ name: 'served', draw: () => <app-session class="block w-52" /> }],
   },
   {
-    tag: 'app-move',
-    title: 'Save that moves to other rules',
+    tag: 'app-migration-modal',
+    title: 'Migration modal',
     states: [
-      { name: 'to the present rules', draw: () => moveReport(universe) },
-      { name: 'in a better order', draw: () => moveReport(universe, true) },
-      { name: 'where nothing is done later', draw: () => moveReport(sandboxUniverse) },
+      { name: 'to the present rules', draw: () => migrationReport(universe) },
+      { name: 'in a better order', draw: () => migrationReport(universe, true) },
+      { name: 'where nothing is done later', draw: () => migrationReport(sandboxUniverse) },
     ],
   },
   {

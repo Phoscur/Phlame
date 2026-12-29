@@ -53,6 +53,7 @@ Phlame's domain language, one line each. German loanwords are intentional.
 - **Universe** — a rule set together with the birth every empire in it starts from (ADR 0021, `Universe` in the engine).
 - **Phingerprint** — a universe's identity: the content hash (canonical JSON, FNV-1a) of its Phormulae and of what a planet starts with (ADR 0011/0021, `Universe.phingerprint`). Same rules and start → same Phingerprint; any rule change → a new universe.
 - **Move** — take a save from other rules into the present universe. Where its log does not lead to the same snapshot, every command is given again as soon as the rules let it (ADR 0023/0036, `Universe.move`).
+- **Migration modal** — shows the player what a move changes, and stores nothing until they play on (`app-migration-modal`).
 - **Adopt** — move a save without asking the player and without a word on what changed (`Universe.adopt`).
 - **Sigil** — deferred/reserved: an _immutable_ universe handle (origin/lineage reference, or a short stable prefix of the genesis Phingerprint) for when a universe evolves its rules yet stays "the same" (ADR 0011).
 - **α (alpha) universe** — every (git) repo is its own universe.

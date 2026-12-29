@@ -13,7 +13,7 @@ import {
   type SaveSummary,
   summaryOf,
 } from '../save-file';
-import type { PendingMove, SaveMove } from '../move.element';
+import type { PendingMigration, Migration } from '../migration.modal.element';
 import { BrowserSaveStore } from '../save-store.browser';
 import { type Zeit, Zeitgeber } from '../signals/zeitgeber';
 import { type EmpireEntity, EngineFactory } from './factory';
@@ -45,14 +45,14 @@ export interface StartedSession extends Zeit {
   /** the stored save could not be loaded: it stays where it is until the player logs out */
   sessionLost: boolean;
   /** the rules have changed and led to another empire: the old save stays until the player agrees */
-  pendingMove?: PendingMove;
+  pendingMigration?: PendingMigration;
 }
 
 interface LoadedSave {
   save: PhlameSave;
   empire: EmpireEntity;
   /** how the save came here from other rules; it is not stored under the present ones yet */
-  move?: SaveMove;
+  move?: Migration;
 }
 
 /**
@@ -88,7 +88,12 @@ export class BrowserSession implements CommandPort, SaveFiles {
         const stored = await this.#saves().exists(BROWSER_SID);
         const { empire, move } = stored ? await this.#load() : await this.#birth(time.tick);
         if (move?.isAnother) {
-          return { ...time, empire, sessionLost: false, pendingMove: await this.#askToMove(move) };
+          return {
+            ...time,
+            empire,
+            sessionLost: false,
+            pendingMigration: await this.#askToMigrate(move),
+          };
         }
         if (move) await this.#keepMoved(move.save);
         return { ...time, empire, sessionLost: false };
@@ -244,7 +249,7 @@ export class BrowserSession implements CommandPort, SaveFiles {
     }
   }
 
-  async #askToMove(move: SaveMove): Promise<PendingMove> {
+  async #askToMigrate(move: Migration): Promise<PendingMigration> {
     const from = await this.#saves().load(BROWSER_SID);
     return {
       from: from.empire,

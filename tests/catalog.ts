@@ -19,7 +19,7 @@ export const components = [
   'Side menu',
   'Language and appearance',
   'Session entries',
-  'Save that moves to other rules',
+  'Migration modal',
   'Clock',
   'Percent',
   'Tick',
