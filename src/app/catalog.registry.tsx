@@ -218,6 +218,16 @@ const tooLittleFuel = () =>
     }),
   );
 
+/** a laboratory that is extended while the empire researches */
+function restingResearch() {
+  const { empire, planet, order } = empireWith({ ...startLevels, lab: 3 });
+  for (const type of ['tech-energy', 'lab', 'mine-metallic'] as const) {
+    order(type);
+    empire.update(empire.lastTick + 5);
+  }
+  return planet;
+}
+
 const queues = {
   'building and waiting': () =>
     oneTickLater(
@@ -241,6 +251,7 @@ const queues = {
       'mine-metallic',
       'power-solar',
     ]),
+  'research rests': restingResearch,
 } satisfies Record<string, () => PhlameEntity>;
 
 const allFour = ['mine-metallic', 'power-solar', 'mine-liquid', 'mine-crystalline'] as const;
@@ -285,6 +296,7 @@ const strips = {
       'mine-metallic',
       'power-solar',
     ]),
+  'research rests': restingResearch,
   'eight slots': () =>
     oneTickLater(
       withQueue(

@@ -192,6 +192,7 @@ const researchTime = {
   divisor: 1000 / 60,
   untimed: [ResourceTypes.Liquid],
   speed: { lab: Phormula.linear(1, 1) },
+  interruptedBy: ['lab'],
   network: { technology: 'tech-network', laboratory: 'lab' },
 };
 

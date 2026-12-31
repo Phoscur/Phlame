@@ -8,6 +8,7 @@ import {
 } from '@phlame/engine';
 import { describe, expect, it } from 'vitest';
 import type { PhlameEntity } from './engine';
+import { empireWith } from './engine/fixtures/rich-empire';
 import { plannedOrders } from './engine/next-level';
 import {
   defaultPhelopments,
@@ -93,6 +94,44 @@ describe('the planned orders', () => {
       ]),
     ).map(({ level }) => level);
     expect(levels).toEqual([2, 2, 3, 2]);
+  });
+});
+
+describe('a research while the laboratory of its planet changes its level', () => {
+  const ordering = (...types: PhelopmentIdentifier[]) => {
+    const { empire, planet, order } = empireWith({ lab: 1 });
+    for (const type of types) {
+      order(type);
+      empire.update(empire.lastTick + 1);
+    }
+    return { empire, planet };
+  };
+  const list = (planet: PhlameEntity, lang: 'en' | 'de' = 'en') =>
+    texts(shown(planet, lang), '.researchQueue .building-order');
+
+  it.each([[['tech-energy', 'lab'] as const], [['lab', 'tech-energy'] as const]])(
+    'waits for it, ordered as %j',
+    (types) => {
+      const { empire, planet } = ordering(...types);
+      expect(list(planet)).toEqual([expect.stringMatching(/^Waits for the laboratorydone in \d/)]);
+      expect(list(planet, 'de')).toEqual([expect.stringMatching(/^Wartet auf das Laborfertig in/)]);
+      const slot = shown(planet).querySelector('.research-strip .queue-slot')!;
+      expect(slot.getAttribute('aria-label')).toMatch(
+        /^Energy Technology to level 1, waits for the laboratory, done in/,
+      );
+
+      empire.update(planet.queue[0].completeAt);
+      expect(list(planet)).toEqual([expect.stringMatching(/^(Researching|Starts now)done in/)]);
+    },
+  );
+
+  it('keeps its progress', () => {
+    const { empire, planet } = ordering('tech-energy', 'lab');
+    const bar = () =>
+      shown(planet).querySelector<HTMLElement>('.researchQueue .building-progress')!.style.width;
+    const before = bar();
+    empire.update(planet.queue[0].completeAt - 1);
+    expect(bar()).toBe(before);
   });
 });
 

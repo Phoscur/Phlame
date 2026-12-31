@@ -39,7 +39,12 @@ export interface QueueEstimate {
   startAt: TimeUnit;
   /** tick the grade (is expected to) apply; Infinity when never affordable */
   completeAt: TimeUnit;
+  /** what keeps it from starting when its turn comes; undefined when nothing does */
+  waitsFor?: Obstacle;
 }
+
+/** the stock is too small, or the laboratory changes its level (ADR 0028) */
+export type Obstacle = 'stock' | 'interruption';
 
 /**
  * Plays the queues of all up to a tick, from one event to the next; to Infinity, it plays as far as
@@ -69,6 +74,8 @@ export class Phlame<
 > implements Entity {
   private readonly echoesById = new Map<string, ConsequenceJSON>();
   private open: Action<ActionType>[];
+  /** what each order found in its way first */
+  private readonly obstacles = new Map<string, Obstacle>();
 
   /**
    * All whose orders draw on the same stocks, in the order in which they take from them: time passes
@@ -189,13 +196,72 @@ export class Phlame<
         action,
         startAt: copy.startOf(actionID(action)) ?? Infinity,
         completeAt: copy.echoOf(actionID(action), 'completed')?.at ?? Infinity,
+        waitsFor: copy.obstacles.get(actionID(action)),
       }));
   }
 
   /** a copy that knows of its history only what still counts */
   protected rehearsal(commands: Action<ActionType>[]): Phlame<ResourceType, UnitType> {
     const started = commands.flatMap((action) => this.echoOf(actionID(action), 'started') ?? []);
-    return new Phlame(this.id, this.economy, [...commands], this.tick, started);
+    const interruptions = this.consequences.filter(
+      (echo) => this.isInterruption(echo) && !started.includes(echo),
+    );
+    const known = [...interruptions, ...started];
+    return new Phlame(this.id, this.economy, [...commands], this.tick, known);
+  }
+
+  private isInterruption({ payload }: ConsequenceJSON): boolean {
+    return this.economy.interruptsResearch(payload['phelopmentID'] as PhelopmentIdentifier);
+  }
+
+  /** whether a research that this planet pays for stands still at present */
+  get interruptsResearch(): boolean {
+    const [head] = this.open;
+    const started = head && this.echoOf(actionID(head), 'started');
+    return !!started && this.isInterruption(started);
+  }
+
+  /** for how long a research that this planet pays for has stood still since then */
+  interruptedSince(start: TimeUnit): TimeUnit {
+    let ticks = 0;
+    // none began before the start, because a research waits for those
+    for (let i = this.consequences.length - 1; i >= 0; i--) {
+      const echo = this.consequences[i];
+      if (echo.at < start) break;
+      if (echo.payload['event'] !== 'started' || !this.isInterruption(echo)) continue;
+      ticks +=
+        (this.echoOf(String(echo.payload['action']), 'completed')?.at ?? this.tick) - echo.at;
+    }
+    return ticks;
+  }
+
+  private restedSince(start: TimeUnit, command: Action<ActionType>): TimeUnit {
+    const payer = this.payerOf(command);
+    return payer === this ? 0 : payer.interruptedSince(start);
+  }
+
+  /** a research rests while the planet that pays for it interrupts it */
+  private rests(command: Action<ActionType>): boolean {
+    const payer = this.payerOf(command);
+    return payer !== this && payer.interruptsResearch;
+  }
+
+  private obstacleOf(
+    command: Action<ActionType>,
+    cost: ResourceCollection<ResourceType>,
+  ): Obstacle | undefined {
+    if (this.rests(command)) return 'interruption';
+    return this.payerOf(command).canPay(cost) ? undefined : 'stock';
+  }
+
+  /** the done part of a started order, from 0 to 1 */
+  progressOf(actionId: string): number {
+    const action = this.open.find((a) => actionID(a) === actionId);
+    const start = this.startOf(actionId);
+    const estimate = action && this.estimateOf(action);
+    if (!estimate || start === undefined) return 0;
+    const worked = this.tick - start - this.restedSince(start, action);
+    return Math.min(1, worked / estimate.duration);
   }
 
   /** lets the planets go by what is known here, now and after every research */
@@ -398,7 +464,12 @@ export class Phlame<
         this.echo(head, 'voided', this.tick);
         continue;
       }
-      if (!this.payerOf(head).pay(estimate.cost)) return;
+      const obstacle = this.obstacleOf(head, estimate.cost);
+      if (obstacle) {
+        if (!this.obstacles.has(actionID(head))) this.obstacles.set(actionID(head), obstacle);
+        return;
+      }
+      this.payerOf(head).pay(estimate.cost);
       this.echo(head, 'started', this.tick);
     }
   }
@@ -414,9 +485,10 @@ export class Phlame<
   get nextEvent(): TimeUnit {
     const [head] = this.open;
     const estimate = head && this.estimateOf(head);
-    if (!estimate) return Infinity;
+    // what interrupts it ends with an event of its own
+    if (!estimate || this.rests(head)) return Infinity;
     const start = this.startOf(actionID(head));
-    if (start !== undefined) return start + estimate.duration;
+    if (start !== undefined) return start + estimate.duration + this.restedSince(start, head);
     const { economy } = this.payerOf(head);
     // once a resource runs out the rates are others, and with them the time to wait
     const sameRates = Math.max(1, economy.resources.validFor);

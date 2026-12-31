@@ -14,6 +14,8 @@ export interface NextLevel {
   startsIn: number;
   /** its turn would come before the stock is enough */
   lacksStock: boolean;
+  /** a research could go on only once the laboratory of the planet has its new level */
+  rests: boolean;
 }
 
 /** the technologies of the empire a planet belongs to; undefined for one that is on its own */
@@ -35,13 +37,14 @@ export const levelOf = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
 export const gradeOrders = (home: PhlameEntity) =>
   home.queue
     .filter(({ action }) => action.type === ActionTypes.UPDATE)
-    .map(({ action, startAt, completeAt }) => {
+    .map(({ action, startAt, completeAt, waitsFor }) => {
       const { id, phelopmentID, grade } = action.consequence.payload as {
         id: string;
         phelopmentID: string;
         grade: Grade;
       };
-      return { id, type: phelopmentID, grade, startAt, completeAt };
+      const payer = home.crew.find((member) => member.id === action.concerns.id);
+      return { id, type: phelopmentID, grade, startAt, completeAt, waitsFor, payer };
     });
 
 export interface PlannedOrder {
@@ -58,6 +61,8 @@ export interface PlannedOrder {
   left: number;
   /** its turn comes before the stock is enough */
   lacksStock: boolean;
+  /** a research that stands still while the laboratory of its planet changes its level */
+  rests: boolean;
   /** the engine takes a cancel for it */
   cancellable: boolean;
 }
@@ -66,22 +71,21 @@ export interface PlannedOrder {
 export function plannedOrders(home: PhlameEntity): PlannedOrder[] {
   const now = home.lastTick;
   const levels = new Map<string, number>(home.phelopments.map((p) => [p.type, p.level]));
-  let turn = now;
-  return gradeOrders(home).map(({ id, type, grade, startAt, completeAt }) => {
+  return gradeOrders(home).map(({ id, type, grade, startAt, completeAt, waitsFor, payer }) => {
     const level = (levels.get(type) ?? 0) + (grade === 'up' ? 1 : -1);
     levels.set(type, level);
     const started = home.startOf(id) !== undefined;
-    const lacksStock = !started && startAt > turn;
-    turn = completeAt;
+    const interrupted = payer !== home && !!payer?.interruptsResearch;
     return {
       id,
       type,
       grade,
       level,
       started,
-      lacksStock,
+      lacksStock: waitsFor === 'stock',
+      rests: started ? interrupted : waitsFor === 'interruption',
       cancellable: !started && !home.isNeeded(id),
-      progress: started ? (now - startAt) / (completeAt - startAt) : 0,
+      progress: home.progressOf(id),
       startsIn: started ? 0 : startAt - now,
       left: completeAt - now,
     };
@@ -159,8 +163,7 @@ export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): Nex
   }));
   const home = homeOf(planet, type);
   const now = planet.lastTick;
-  const turn = home.queue.at(-1)?.completeAt ?? now;
-  const { startAt } = home.forecast(type, 'up', planet)!;
+  const { startAt, waitsFor } = home.forecast(type, 'up', planet)!;
   const paysAlready = planet.crew.some(({ upcoming }) =>
     upcoming.some(({ concerns }) => concerns.id === planet.id),
   );
@@ -170,7 +173,8 @@ export function nextLevel(planet: PhlameEntity, type: PhelopmentIdentifier): Nex
     duration,
     missing: paysAlready ? [] : missing,
     startsIn: startAt - now,
-    lacksStock: startAt > turn || startAt === Infinity,
+    lacksStock: waitsFor === 'stock' || startAt === Infinity,
+    rests: waitsFor === 'interruption',
   };
 }
 

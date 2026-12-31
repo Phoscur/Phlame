@@ -306,6 +306,123 @@ describe('the time of a research', () => {
   });
 });
 
+describe('a research whose laboratory changes its level', () => {
+  const HOUR = 60;
+  const interruptible = (interruptedBy?: PhelopmentIdentifier[]) => {
+    const universe = new Universe<Resources, PhelopmentIdentifier>(
+      rules.with({
+        researchTime: {
+          divisor: 1,
+          untimed: [],
+          speed: {},
+          ...(interruptedBy && { interruptedBy }),
+        },
+        researchSlots: Phormula.constant(2),
+      }),
+      {
+        stock: stockOf(5000),
+        phelopments: [new Phelopment(MINE, 1), new Phelopment(POWER, 2), new Phelopment(LAB, 1)],
+        technologies: [new Phelopment(ENERGY, 0)],
+      },
+    );
+    const genesis = universe.genesis('E', ['P1', 'P2'], BIRTH);
+    return { universe, genesis, empire: universe.birth(genesis) };
+  };
+  const timesOf = (empire: Played, id: string) => {
+    const at = (event: string) => empire.echoes.find((echo) => echo.id === `${id}:${event}`)!.at;
+    return { from: at('started'), to: at('completed') };
+  };
+  const RESEARCH = 200;
+
+  /** the laboratory of a planet is extended while a research runs that P1 pays for */
+  const extendedMeanwhile = (planet: string, interruptedBy?: PhelopmentIdentifier[]) => {
+    const played = interruptible(interruptedBy);
+    played.empire.command('P1', order('energy'), BIRTH);
+    played.empire.command(planet, order('lab', LAB), BIRTH + HOUR);
+    return played;
+  };
+
+  it('stands still for that time and loses nothing', () => {
+    const { empire } = extendedMeanwhile('P1', [LAB]);
+    empire.update(LATER);
+    const [research, lab] = [timesOf(empire, 'energy'), timesOf(empire, 'lab')];
+    expect(lab.from).toBe(BIRTH + HOUR);
+    expect(lab.to).toBeGreaterThan(lab.from);
+    expect(research).toEqual({ from: BIRTH, to: BIRTH + RESEARCH + lab.to - lab.from });
+  });
+
+  it('goes on where no rule interrupts it, and beside the laboratory of another planet', () => {
+    for (const { empire } of [extendedMeanwhile('P1'), extendedMeanwhile('P2', [LAB])]) {
+      empire.update(LATER);
+      expect(timesOf(empire, 'energy').to).toBe(BIRTH + RESEARCH);
+    }
+  });
+
+  it('does not start before the laboratory is done, is not paid until then and can be cancelled', () => {
+    const { empire } = interruptible([LAB]);
+    empire.command('P1', order('lab', LAB), BIRTH);
+    empire.command('P1', order('energy'), BIRTH + 1);
+    empire.command('P1', order('never'), BIRTH + 1);
+    const held = salties(empire, 'P1');
+    empire.update(BIRTH + 2);
+    expect(empire.entity('P1').interruptsResearch).toBe(true);
+    expect(salties(empire, 'P1')).toBeGreaterThanOrEqual(held);
+    empire.command('P1', cancel('never'), BIRTH + 2);
+
+    empire.update(LATER);
+    expect(empire.entity('P1').interruptsResearch).toBe(false);
+    expect(timesOf(empire, 'energy').from).toBe(timesOf(empire, 'lab').to);
+  });
+
+  it('is foreseen the way it is played, before and during the interruption and after it', () => {
+    const { empire } = extendedMeanwhile('P1', [LAB]);
+    empire.command('P1', order('again'), BIRTH + HOUR);
+    empire.command('P1', order('lab again', LAB), BIRTH + HOUR);
+    const foreseen = () =>
+      empire.research!.queue.map(({ startAt, completeAt }) => [startAt, completeAt]);
+    const first = foreseen();
+    const to = empire.entity('P1').queue[0].completeAt;
+    for (const tick of [BIRTH + HOUR + 1, to - 1, to, to + 1]) {
+      empire.update(tick);
+      expect(foreseen()).toEqual(first);
+    }
+    empire.update(LATER * 2);
+    expect(['energy', 'again'].map((id) => Object.values(timesOf(empire, id)))).toEqual(first);
+  });
+
+  it('is played the same in one step and tick by tick, by the replay and from a snapshot', () => {
+    const { universe, genesis, empire: atOnce } = extendedMeanwhile('P1', [LAB]);
+    const { empire: slowly } = extendedMeanwhile('P1', [LAB]);
+    atOnce.update(LATER);
+    for (let tick = BIRTH + HOUR; tick <= LATER; tick++) slowly.update(tick);
+    expect(JSON.stringify(slowly)).toBe(JSON.stringify(atOnce));
+    expect(universe.prove(genesis, atOnce).ok).toBe(true);
+  });
+
+  it('shows how much of it is done, which stands still as well', () => {
+    const { empire } = extendedMeanwhile('P1', [LAB]);
+    const lab = empire.entity('P1').queue[0];
+    const done = () => empire.research!.progressOf('energy');
+    expect(done()).toBe(HOUR / RESEARCH);
+    empire.update(lab.completeAt);
+    expect(done()).toBe(HOUR / RESEARCH);
+    empire.update(lab.completeAt + 20);
+    expect(done()).toBe((HOUR + 20) / RESEARCH);
+  });
+
+  it('says what an order waits for first', () => {
+    const { empire } = interruptible([LAB]);
+    empire.command('P1', order('lab', LAB), BIRTH);
+    const [P1, P2] = empire.entities;
+    const research = empire.research!;
+    expect(research.forecast(ENERGY, 'up', P1)!.waitsFor).toBe('interruption');
+    expect(research.forecast(ENERGY, 'up', P2)!.waitsFor).toBeUndefined();
+
+    const { empire: poor } = start({ salties: 0 });
+    expect(poor.research!.forecast(ENERGY, 'up', poor.entity('P1'))!.waitsFor).toBe('stock');
+  });
+});
+
 describe('a network of laboratories', () => {
   const [NETWORK, DEEP] = [123, 114];
   const asking = (type: number, lab: number) =>
