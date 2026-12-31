@@ -198,6 +198,7 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
           )}
         </p>
       ))}
+      {next?.rests && <p class="building-rests mt-2 text-muted">{t('research.rests.why')}</p>}
       {next?.lacksStock && (
         <p class="building-missing mt-2 text-short">
           {amounts.length > 0 ? t('building.short', amounts.join(', ')) : t('building.short.ahead')}

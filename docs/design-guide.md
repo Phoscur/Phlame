@@ -234,6 +234,9 @@ scales, what is missing, and the way down.
   nothing is ordered at all, the strip takes no room.
 - An order in it looks and behaves like one in the build queue. It says "Researching" instead of
   "Building".
+- While the laboratory of the planet that pays changes its level, it says "Waits for the laboratory". Its
+  progress stands still, and the time until it is done includes the wait. The cards of the technologies
+  say why.
 
 ## The build queue
 

@@ -187,6 +187,11 @@ export class Economy<
     return Math.max(1, Math.floor(this.phormulae.queueSlots.at(0)));
   }
 
+  /** whether no research goes on while a phelopment of this type changes its level */
+  interruptsResearch(type: PhelopmentIdentifier): boolean {
+    return this.phormulae.researchTime.interruptedBy?.includes(type) ?? false;
+  }
+
   /** how many times as fast it builds as without anything that speeds it up */
   get buildSpeed(): number {
     return speedWith(this.phormulae.buildSpeed, this.phelopments);

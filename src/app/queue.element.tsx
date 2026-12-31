@@ -29,8 +29,16 @@ const Done = ({ t, left, className }: { t: I18n; left: number; className?: strin
 
 /** what an order does or waits for, and when it is done */
 function Status({ t, order }: { t: I18n; order: PlannedOrder }) {
-  const { started, lacksStock, startsIn, left } = order;
+  const { started, lacksStock, rests, startsIn, left } = order;
   const icon = 'size-4 shrink-0';
+  if (rests)
+    return (
+      <>
+        <HourglassIcon className={icon} />
+        {t('research.rests')}
+        <Done t={t} left={left} />
+      </>
+    );
   if (started)
     return (
       <>
@@ -113,9 +121,12 @@ export function shortTime(t: I18n, ticks: number) {
 }
 
 function nameOfOrder(t: I18n, order: PlannedOrder) {
-  const { type, grade, level, lacksStock, left } = order;
+  const { type, grade, level, lacksStock, rests, left } = order;
   const what = t(`building.queue.${grade}`, nameOfBuilding(t, type), level);
-  const short = lacksStock ? [t('building.queue.slot.short')] : [];
+  const short = [
+    ...(lacksStock ? [t('building.queue.slot.short')] : []),
+    ...(rests ? [t('research.slot.rests')] : []),
+  ];
   const blocked = lacksStock ? 'building.queue.slot.never' : 'building.queue.slot.blocked';
   const when = left < Infinity ? `${t('building.queue.done')} ${time(left)}` : t(blocked);
   return [what, ...short, when].join(', ');
@@ -144,7 +155,7 @@ const Crop = ({ type, level }: { type: string; level: number }) => {
 const detailOf = (planet: PhlameEntity, { id }: PlannedOrder) => `order-${planet.id}-${id}`;
 
 const Slot = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
-  const { type, grade, level, started, left, progress } = order;
+  const { type, grade, level, started, rests, left, progress } = order;
   return (
     <li>
       <button
@@ -158,7 +169,7 @@ const Slot = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
       >
         <Crop type={type} level={level} />
         {isTechnology(type) && (
-          <TechnologyPicture type={type} level={level - 1} researching={started} />
+          <TechnologyPicture type={type} level={level - 1} researching={started && !rests} />
         )}
         <span class="queue-level queue-calm top-0 right-0 rounded-bl px-1 leading-4 font-semibold">
           {grade === 'down' && '↓'}

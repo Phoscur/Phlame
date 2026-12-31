@@ -43,6 +43,11 @@ export interface ResearchTime {
   untimed: ResourceIdentifier[];
   /** how many times as fast it goes with a phelopment of the planet that pays; several multiply */
   speed: SpeedLookup<PhelopmentIdentifier>;
+  /**
+   * a research stands still while one of these changes its level on the planet that pays (ADR 0028);
+   * left out where nothing interrupts it
+   */
+  interruptedBy?: PhelopmentIdentifier[];
   /** what lets laboratories of other planets help (ADR 0031); left out where nothing does */
   network?: ResearchNetwork;
 }

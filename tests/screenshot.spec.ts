@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import { components, previewWidths, showComponent, showWidth } from './catalog';
-import { arrive, know, own, visitPlanets } from './game';
+import { arrive, know, own, tick, visitPlanets } from './game';
 import { openMenu, openSandbox, sandboxToggle } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
@@ -173,6 +173,26 @@ for (const title of [
       }
     });
   }
+}
+
+for (const width of [390, 1440]) {
+  test(`capture a research that waits for its laboratory at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    await own(page, 10_000);
+    const order = (name: RegExp) => page.getByRole('button', { name }).first().click();
+    await order(/^(Build|Upgrade) Laboratory/);
+    await page.clock.fastForward(30 * tick);
+    await order(/^Research Energy Technology/);
+    await page.clock.fastForward(10 * tick);
+    await order(/^(Build|Upgrade) Laboratory/);
+    await order(/^Upgrade Metal Mine/);
+    await page.clock.fastForward(5 * tick);
+    if (width < 900) await page.locator('.research-strip .queue-slot').click();
+    const rests = page.getByText('Waits for the laboratory');
+    await expect(rests.filter({ visible: true })).toHaveCount(1);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: `screenshots/research-rests-${width}.png` });
+  });
 }
 
 test('capture the open modal of the catalog', async ({ page }) => {

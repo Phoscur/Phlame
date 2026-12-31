@@ -66,7 +66,7 @@ const basic = {
     'building.about.power-solar':
       'Turns light into energy. When it is short, every mine yields less.',
     'building.about.lab':
-      'Examines what fell from the sky. Every technology needs one, and each level finds out faster.',
+      'Examines what fell from the sky. Every technology needs one, and each level finds out faster. While it changes its level, what this planet researches stands still.',
     'building.about.robotics':
       'Makes robots that build. The more there are, the faster every building of this planet goes up.',
     'building.about.nanites':
@@ -109,6 +109,10 @@ const basic = {
     'research.queue': 'Research',
     'research.busy': 'busy',
     'research.runs': 'Researching',
+    'research.rests': 'Waits for the laboratory',
+    'research.slot.rests': 'waits for the laboratory',
+    'research.rests.why':
+      'The laboratory of this planet changes its level. A research goes on once that is done.',
     'research.time': 'Research time',
     'research.complete': 'Complete',
     'building.energy.demand': 'Energy demand',
@@ -215,7 +219,7 @@ const basic = {
       'Holt Gas aus dem Planeten und bereitet es auf. Eine höhere Stufe braucht mehr Energie.',
     'building.about.power-solar': 'Macht aus Licht Energie. Fehlt sie, liefert jede Mine weniger.',
     'building.about.lab':
-      'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, und jede Stufe forscht schneller.',
+      'Untersucht, was vom Himmel fiel. Jede Technologie braucht eines, und jede Stufe forscht schneller. Während es seine Stufe wechselt, ruht, was dieser Planet erforscht.',
     'building.about.robotics':
       'Stellt Roboter her, die bauen. Je mehr es sind, desto schneller wächst jedes Gebäude hier.',
     'building.about.nanites':
@@ -258,6 +262,10 @@ const basic = {
     'research.queue': 'Forschung',
     'research.busy': 'belegt',
     'research.runs': 'Forscht',
+    'research.rests': 'Wartet auf das Labor',
+    'research.slot.rests': 'wartet auf das Labor',
+    'research.rests.why':
+      'Das Labor dieses Planeten wechselt seine Stufe. Danach geht die Forschung weiter.',
     'research.time': 'Forschungszeit',
     'research.complete': 'Ausgeforscht',
     'building.energy.demand': 'Energiebedarf',

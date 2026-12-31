@@ -342,7 +342,8 @@ empire middleware, e2e `build.spec` — plus a red test pinning a real energy-li
 ## Milestone 2 — Gameplay depth
 
 - [x] The laboratory, up to level 12. It costs metal, crystal and liquid. Research goes
-      1 + level times as fast with it ([ADR 0028](docs/decisions/0028-a-laboratory-shortens-research.md)).
+      1 + level times as fast with it, and stands still while it changes its level
+      ([ADR 0028](docs/decisions/0028-a-laboratory-shortens-research.md)).
 - [x] Research: the empire is a Phlame whose phelopments are the technologies
       ([ADR 0026](docs/decisions/0026-the-empire-researches-as-a-phlame.md)). The energy technology is
       the first. It raises what a fusion plant yields.

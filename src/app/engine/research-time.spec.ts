@@ -49,31 +49,33 @@ describe('the time of a research', () => {
   });
 });
 
-describe('a laboratory that is done while a research runs', () => {
+describe('a laboratory that is extended while a research runs', () => {
   const race = (steps: number[]) => {
     const { universe, genesis, empire, order } = empireWith({ lab: 1, 'tech-energy': 1 });
-    order('lab');
     order('tech-energy');
     const start = empire.lastTick;
+    empire.update(start + 1);
+    order('lab');
     for (const step of steps) empire.update(start + step);
     const at = (home: typeof empire.research, event: string) =>
       home!.echoes.find(({ id }) => id.endsWith(event))!.at - start;
     return {
+      from: at(empire.entities[0], 'started'),
       lab: at(empire.entities[0], 'completed'),
       research: at(empire.research, 'completed'),
       proven: universe.prove(genesis, empire).ok,
     };
   };
 
-  it('counts for it from its start, but never ends it in the past', () => {
-    const { lab, research, proven } = race([later]);
-    expect(research).toBeLessThan(timeWith(1, { 'tech-energy': 1 }));
-    expect(research).toBe(Math.max(lab, timeWith(2, { 'tech-energy': 1 })));
+  it('interrupts it, and then counts for it from its start', () => {
+    const { from, lab, research, proven } = race([later]);
+    expect(research).toBeGreaterThan(lab);
+    expect(research - (lab - from)).toBe(timeWith(2, { 'tech-energy': 1 }));
     expect(proven).toBe(true);
   });
 
   it('ends it at the same tick, however time was split', () => {
-    const every = Array.from({ length: 400 }, (_, i) => i + 1);
+    const every = Array.from({ length: 400 }, (_, i) => i + 2);
     expect(race([...every, later])).toEqual(race([later]));
   });
 });
