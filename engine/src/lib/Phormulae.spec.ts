@@ -70,6 +70,13 @@ describe('Phormulae', () => {
     });
   });
 
+  it('is another universe once a resource takes no time to build with', () => {
+    const rules = new Phormulae(['gold']);
+    const quick = rules.with({ untimedToBuild: ['gold'] });
+    expect(quick.toJSON().untimedToBuild).toEqual(['gold']);
+    expect(quick.phingerprint).not.toBe(rules.phingerprint);
+  });
+
   it('rules the build queue capacity as a Phormula', () => {
     expect(new Phormulae().queueSlots.at(0)).toBe(5);
     // a future phelopment can drive it: e.g. constant base via level-polynomial config

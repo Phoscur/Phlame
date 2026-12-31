@@ -151,6 +151,24 @@ describe('Economy', () => {
       expect(estimate.wait).to.eql(5);
     });
 
+    it('leaves out of the time what costs none, one resource at a time', () => {
+      const timed = (untimedToBuild: string[]) =>
+        new Economy(
+          'Eco',
+          stock,
+          defaultPhelopments,
+          phormulae.with({ buildTimeDivisor: 1, minBuildTime: 0, untimedToBuild }),
+        ).estimate(1, 'up')!;
+      const { cost, duration } = timed([]);
+      const paid = cost.asArray.filter(({ amount }) => amount > 0);
+      expect(paid.length).toBeGreaterThan(1);
+      for (const { type, amount } of paid) {
+        const without = timed([type]);
+        expect(without.duration).to.eql(duration - amount);
+        expect(without.cost).to.eql(cost);
+      }
+    });
+
     it('answers the cheaper way down', () => {
       const estimate = economy.estimate(1, 'down')!;
       expect(estimate.cost).to.eql(economy.downgradeCost(mine));

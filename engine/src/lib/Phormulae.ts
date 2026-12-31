@@ -77,6 +77,7 @@ export interface PhormulaeJSON {
   queueSlots: PhormulaJSON;
   researchSlots: PhormulaJSON;
   buildSpeed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
+  untimedToBuild?: ResourceIdentifier[];
   researchTime: Omit<ResearchTime, 'speed'> & {
     speed: Partial<Record<PhelopmentIdentifier, PhormulaJSON>>;
   };
@@ -130,6 +131,7 @@ type Rules = Pick<
   | 'researchTime'
   | 'productionBoosts'
   | 'colonies'
+  | 'untimedToBuild'
 >;
 
 /**
@@ -168,6 +170,11 @@ export class Phormulae {
     readonly productionBoosts: ProsumptionLookup<ResourceIdentifier, PhelopmentIdentifier> = {},
     /** left out where an empire keeps the planets it was born with */
     readonly colonies?: ColonyRules,
+    /**
+     * what a building may cost without taking longer for it, like `untimed` for research; left out
+     * where all of a price takes time
+     */
+    readonly untimedToBuild?: ResourceIdentifier[],
   ) {
     // the Null type is an engine invariant (constructor fallback), not a balancing choice
     this.resourceTypes = resourceTypes.includes(BaseResources.Null)
@@ -196,6 +203,7 @@ export class Phormulae {
       rules.researchTime,
       rules.productionBoosts,
       rules.colonies,
+      rules.untimedToBuild,
     );
   }
 
@@ -286,6 +294,7 @@ export class Phormulae {
       queueSlots: this.queueSlots.toJSON(),
       researchSlots: this.researchSlots.toJSON(),
       buildSpeed: speedsToJSON(this.buildSpeed),
+      ...(this.untimedToBuild && { untimedToBuild: this.untimedToBuild }),
       researchTime: { ...this.researchTime, speed: speedsToJSON(this.researchTime.speed) },
       requirements: Object.fromEntries(
         Object.entries(this.requirements).map(([type, requirement]) => [

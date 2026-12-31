@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { PhlameEntity } from './factory';
 import { born, empireWith, type Levels } from './fixtures/rich-empire';
 import { nextLevel, scaling } from './next-level';
-import type { PhelopmentIdentifier } from './phelopments';
+import { pace, phormulae, type PhelopmentIdentifier } from './phelopments';
 
 const later = born + 100_000;
 
@@ -13,6 +13,25 @@ const tookTicks = (planet: PhlameEntity, order: number) => {
   const at = (event: string) => planet.echoes.find(({ id }) => id === `A-${order}:${event}`)!.at;
   return at('completed') - at('started');
 };
+
+describe('the time of a building', () => {
+  it.each([
+    ['robotics', 10, 1],
+    ['lab', 9, 1],
+    ['power-solar', 15, 4],
+    ['mine-metallic', 1, 1],
+  ] as const)('is that of the original, by the pace: %s at %d', (type, level, robotics) => {
+    const { planet } = empireWith({ robotics, [type]: level });
+    const { cost, duration } = nextLevel(planet, type)!;
+    const [metal, crystal] = ['metallic', 'crystalline'].map(
+      (paid) => cost.asArray.find((resource) => resource.type === paid)?.amount ?? 0,
+    );
+    const hours = (metal + crystal) / (2500 * (1 + (planet.levelOf('robotics') ?? 0)));
+
+    const ticks = Math.floor((hours * 60) / pace.building);
+    expect(duration).toBe(Math.max(phormulae.minBuildTime, ticks));
+  });
+});
 
 describe('the nanite factory', () => {
   it('halves the time with each level, on top of the robots', () => {
