@@ -114,14 +114,14 @@ test('a slot opens one line below the strip, and only one at a time', async ({ p
   await solar.click();
   await expect(metal).toHaveAttribute('aria-expanded', 'false');
   await expect(opened(page)).toHaveCount(1);
-  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Starts in.*10s/s);
+  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Waiting.*done in.*40s/s);
   const row = await strip(page).boundingBox();
   expect((await opened(page).boundingBox())!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
   expect((await cancel(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await solar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await solar.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 
-  await opened(page).getByText('Starts in').click();
+  await opened(page).getByText('Waiting').click();
   await expect(opened(page), 'its own text is no way out').toHaveCount(1);
   await solar.click();
   await expect(opened(page)).toHaveCount(0);
@@ -282,7 +282,7 @@ test('a started order shows its progress and no cancel, the next one takes its p
   const [first, second] = [orders(page).nth(0), orders(page).nth(1)];
   await expect(first).toContainText('1m');
   await expect(first.getByRole('button')).toHaveCount(0);
-  await expect(second).toContainText('Starts in');
+  await expect(second).toContainText(/Waiting.*done in/s);
   const width = async () => (await first.locator('.building-progress').boundingBox())!.width;
   const early = await width();
   expect(early).toBeGreaterThan(0);
@@ -295,16 +295,16 @@ test('a started order shows its progress and no cancel, the next one takes its p
   await expect(first).toContainText('Building');
 });
 
-test('an order that lacks stock says so and when it starts', async ({ page }) => {
+test('an order that lacks stock says so and when it is done', async ({ page }) => {
   await arrive(page, 390);
   await own(page, 0);
   await build(page, 0);
   const slot = slots(page).first();
   await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, done in 50s');
   await slot.click();
-  await expect(opened(page)).toContainText(/Lacks stock.*30s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*50s/s);
   await page.clock.fastForward(tick);
-  await expect(opened(page)).toContainText(/Lacks stock.*20s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*40s/s);
 });
 
 test('after a cancel no other order holds the focus', async ({ page }) => {

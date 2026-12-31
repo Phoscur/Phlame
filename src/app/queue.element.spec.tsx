@@ -97,7 +97,7 @@ describe('the planned orders', () => {
 });
 
 describe('the build queue', () => {
-  it('shows position, building, target level and when an order starts', () => {
+  it('shows position, building, target level and when an order is done', () => {
     const page = shown(
       planetWith(10_000, [
         ['mine-metallic', 'up'],
@@ -108,7 +108,10 @@ describe('the build queue', () => {
       'Metal Mine → Level 2',
       'Liquid Synthesizer → Level 1',
     ]);
-    expect(texts(page, '.building-order')).toEqual(['Starts now', 'Starts in20s']);
+    expect(texts(page, '.building-order')).toEqual([
+      'Starts nowdone in 20s',
+      'Waitingdone in 1m 30s',
+    ]);
     expect(texts(page, 'li > span:first-child')).toEqual(['1', '2']);
   });
 
@@ -119,12 +122,27 @@ describe('the build queue', () => {
     ]);
     planet.update(born + 1);
     const page = shown(planet, 'de');
-    expect(texts(page, '.building-order')).toEqual(['Im Bau10s', 'Beginnt in10s']);
+    expect(texts(page, '.building-order')).toEqual(['Im Baufertig in 10s', 'Wartetfertig in 40s']);
     const bars = [...page.querySelectorAll<HTMLElement>('.building-progress')];
     expect(bars.map((bar) => bar.style.width)).toEqual(['50%']);
     const cancels = [...page.querySelectorAll('.buildingQueue .phlame-cancel-btn')];
     expect(cancels.map((button) => button.getAttribute('data-action-id'))).toEqual(['order-1']);
     expect(cancels[0].getAttribute('aria-label')).toBe('Solarkraftwerk, Stufe 2 abbrechen');
+  });
+
+  it('gives no two orders the same time, in the list and below the strip', () => {
+    const planet = planetWith(10_000, [
+      ['mine-metallic', 'up'],
+      ['power-solar', 'up'],
+      ['mine-metallic', 'up'],
+    ]);
+    planet.update(born + 1);
+    const page = shown(planet);
+    for (const row of ['.building-order', '.queue-detail']) {
+      const ends = texts(page, `${row} .queue-done`);
+      expect(ends).toHaveLength(3);
+      expect(new Set(ends).size).toBe(3);
+    }
   });
 
   it('names a way down', () => {
@@ -136,7 +154,7 @@ describe('the build queue', () => {
 
   it('says which order lacks stock, and which only waits for it', () => {
     const poor = shown(planetWith(10, [['mine-metallic', 'up']]));
-    expect(texts(poor, '.building-order')).toEqual(['Lacks stock30s']);
+    expect(texts(poor, '.building-order')).toEqual(['Lacks stockdone in 50s']);
 
     const none = [phelopments['mine-metallic'](0), phelopments['power-solar'](0)];
     const stuck = planetWith(

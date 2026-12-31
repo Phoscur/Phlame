@@ -48,7 +48,7 @@ describe('catalog registry', () => {
       'nanites in sight',
       'energy deficit',
     ]);
-    expect(html['queue building']).toMatch(/Starts in<.*30s/s);
+    expect(html['queue building']).toMatch(/Waiting<.*done in/s);
     const forms = ['strip', 'list'];
     expect(html['queue building'].match(/phlame-cancel-btn/g)).toHaveLength(forms.length);
     expect(html['queue waiting for resources']).toMatch(/Lacks stock.*no income/s);
