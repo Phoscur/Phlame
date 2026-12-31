@@ -25,6 +25,7 @@ for (const appearance of ['night', 'day']) {
   for (const width of [390, 1280]) {
     test(`capture the game by ${appearance} at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 720 });
+      await page.clock.setFixedTime(new Date('2026-12-24T18:00:00Z'));
       await page.addInitScript((a) => localStorage.setItem('appearance', a), appearance);
       await page.goto(game);
       await page.getByRole('button', { name: 'Upgrade' }).first().click();

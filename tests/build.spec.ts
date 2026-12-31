@@ -39,22 +39,22 @@ test('a cancelled build stays cancelled after a reload', async ({ page }) => {
   await expect(page.locator('#planet h2')).toBeVisible();
 
   const queue = page.locator('.buildingQueue li');
-  const upgrade = page.getByRole('button', { name: 'Upgrade' }).first();
-  await upgrade.click();
-  await expect(queue.filter({ hasText: 'Level 2' })).toBeVisible();
-  await upgrade.click();
-  await expect(queue.filter({ hasText: 'Level 3' })).toBeVisible();
+  // the server's clock goes on, and a laboratory takes it several ticks
+  await page.getByRole('button', { name: 'Build Laboratory' }).click();
+  await expect(queue.filter({ hasText: 'Laboratory' })).toBeVisible();
+  await page.getByRole('button', { name: 'Upgrade Metal Mine' }).click();
+  await expect(queue.filter({ hasText: 'Metal Mine' })).toBeVisible();
 
   const cancelled = page.waitForResponse(
     (r) => r.url().includes('/actions') && r.request().method() === 'POST' && r.status() === 201,
   );
-  await queue.filter({ hasText: 'Level 3' }).getByRole('button', { name: 'Cancel' }).click();
+  await queue.filter({ hasText: 'Metal Mine' }).getByRole('button', { name: 'Cancel' }).click();
   await cancelled;
-  await expect(queue.filter({ hasText: 'Level 3' })).toHaveCount(0);
+  await expect(queue.filter({ hasText: 'Metal Mine' })).toHaveCount(0);
 
   await page.reload();
   await page.clock.install();
-  await expect(queue.filter({ hasText: 'Level 2' })).toBeVisible();
-  await expect(queue.filter({ hasText: 'Level 3' })).toHaveCount(0);
+  await expect(queue.filter({ hasText: 'Laboratory' })).toBeVisible();
+  await expect(queue.filter({ hasText: 'Metal Mine' })).toHaveCount(0);
   await expect(queue).toHaveCount(1);
 });

@@ -144,6 +144,8 @@ test('an import asks again when another tab went on playing', async ({ page, con
   await page.addInitScript(() =>
     window.addEventListener('storage', (event) => event.stopImmediatePropagation()),
   );
+  // no tick passes in either tab, or the order would be done
+  await page.clock.setFixedTime(start);
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
   await openMenu(page);

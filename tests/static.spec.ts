@@ -75,6 +75,9 @@ test('a page whose scripts a deploy has replaced says so instead of staying blan
   await expect(hint).toHaveCount(0);
 });
 
+/** no tick passes in any tab, so no order is done before the test has looked at it */
+const standStill = (page: Page) => page.clock.setFixedTime(start);
+
 test('a player upgrades a mine, leaves, and finds it where the ticks put it', async ({
   page,
 }, testInfo) => {
@@ -136,6 +139,7 @@ test('the catalog ships beside the game', async ({ page }) => {
 });
 
 test('a cancelled build stays cancelled after a reload', async ({ page }) => {
+  await standStill(page);
   await page.goto(game);
   await upgrade(page).click();
   await expect(queue(page)).toHaveCount(1);
@@ -166,6 +170,7 @@ const hearNothing = () =>
   window.addEventListener('storage', (event) => event.stopImmediatePropagation());
 
 test('two tabs that order at once lose no command', async ({ page, context }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -197,6 +202,7 @@ test('a tab that still sees the save from before a command keeps that command', 
   page,
   context,
 }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -222,6 +228,7 @@ test('a command shows in the other tab at once, and neither is loaded again', as
   page,
   context,
 }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
