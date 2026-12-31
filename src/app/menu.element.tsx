@@ -1,3 +1,4 @@
+import { pace } from './engine/phelopments';
 import type { I18n, Language } from './i18n';
 import { EyeIcon, SwitchIcon } from './icons.svg';
 import { LanguageSelect } from './language.dropdown.element';
@@ -13,6 +14,18 @@ interface MenuProps {
 }
 
 const link = 'flex min-h-11 items-center rounded px-3 hover:bg-hover';
+
+/** how fast this universe goes, beside the original */
+const Pace = ({ t }: { t: I18n }) => (
+  <dl class="menu-pace tabular-nums">
+    {(['building', 'research'] as const).map((of) => (
+      <div class="flex justify-between">
+        <dt>{t(`pace.${of}`)}</dt>
+        <dd class="font-mono text-ink">×{pace[of]}</dd>
+      </div>
+    ))}
+  </dl>
+);
 
 export const Menu = ({ t, language, offersSandbox }: MenuProps) => (
   <>
@@ -87,6 +100,7 @@ export const Menu = ({ t, language, offersSandbox }: MenuProps) => (
             <ph-tick-slider class="menu-sandbox block" />
           </>
         )}
+        <Pace t={t} />
         <app-clock class="block" />
         <ph-tick class="block" />
       </div>

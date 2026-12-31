@@ -105,7 +105,7 @@ function economyOf(planet: PhlameEntity, built: PhlameEntity['phelopments']) {
     planet.id,
     stock,
     [...built],
-    phormulae,
+    planet.phormulae,
     researchOf(planet)?.phelopments,
   );
 }

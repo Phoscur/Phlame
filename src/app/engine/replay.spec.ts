@@ -78,7 +78,7 @@ describe('replay invariant (M0)', () => {
   });
 
   it('command, cancel, replay from genesis ≡ live play, any tick split', () => {
-    const CANCEL_TICK = 2;
+    const CANCEL_TICK = 1;
     const play = (split: number[]) => {
       const live = universe.birth(genesis());
       const [planet] = live.entities;

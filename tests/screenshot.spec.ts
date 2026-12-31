@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import { components, previewWidths, showComponent, showWidth } from './catalog';
-import { arrive, know, own, tick, visitPlanets } from './game';
+import { arrive, know, later, own, tick, visitPlanets } from './game';
 import { openMenu, openSandbox, sandboxToggle } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
@@ -70,6 +70,7 @@ for (const width of [390, 1440]) {
 
 test('capture the strip of orders on a phone', async ({ page }) => {
   await arrive(page, 390);
+  await later(page);
   for (const building of ['Metal Mine', 'Solar Plant', 'Crystal Mine']) {
     await page.getByRole('button', { name: `Upgrade ${building}` }).click();
   }
@@ -176,17 +177,24 @@ for (const title of [
 }
 
 for (const width of [390, 1440]) {
+  test(`capture the open menu at ${width} px`, async ({ page }) => {
+    await arrive(page, width);
+    await openMenu(page);
+    await expect(page.locator('.menu-pace')).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `screenshots/menu-${width}.png` });
+  });
+
   test(`capture a research that waits for its laboratory at ${width} px`, async ({ page }) => {
     await arrive(page, width);
-    await own(page, 10_000);
+    await later(page);
     const order = (name: RegExp) => page.getByRole('button', { name }).first().click();
     await order(/^(Build|Upgrade) Laboratory/);
     await page.clock.fastForward(30 * tick);
     await order(/^Research Energy Technology/);
-    await page.clock.fastForward(10 * tick);
+    await page.clock.fastForward(2 * tick);
     await order(/^(Build|Upgrade) Laboratory/);
     await order(/^Upgrade Metal Mine/);
-    await page.clock.fastForward(5 * tick);
+    await page.clock.fastForward(tick);
     if (width < 900) await page.locator('.research-strip .queue-slot').click();
     const rests = page.getByText('Waits for the laboratory');
     await expect(rests.filter({ visible: true })).toHaveCount(1);

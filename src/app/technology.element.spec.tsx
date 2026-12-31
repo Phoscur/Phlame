@@ -4,7 +4,6 @@ import type { EmpireEntity } from './engine';
 import {
   defaultTechnologies,
   phelopments,
-  phormulae,
   requirements,
   type PhelopmentIdentifier,
 } from './engine/phelopments';
@@ -14,6 +13,7 @@ import {
   MetallicResource,
   type ResourceIdentifier,
 } from './engine/resources';
+import { atOriginalPace } from './engine/fixtures/original-pace';
 import { universe as game } from './engine/universe';
 import { gameToJSX } from './game.element';
 import { useTranslations } from './i18n';
@@ -25,7 +25,7 @@ const birth = 100;
 const planetIds = ['P-ONE', 'P-TWO'];
 
 function empireWith({ lab = 1, planets = 1 } = {}): EmpireEntity {
-  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(atOriginalPace, {
     stock: new Stock<ResourceIdentifier>(
       ResourceCollection.fromArray<ResourceIdentifier>([
         new MetallicResource(5000),

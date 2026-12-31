@@ -79,6 +79,8 @@ const basic = {
     'building.about.power-fusion':
       'Burns liquid for a lot of energy, and the more, the better energy is understood. Without liquid it stands still.',
     'research.speed': 'Research',
+    'pace.building': 'Building speed',
+    'pace.research': 'Research speed',
     'research.short.tech-energy': 'Energy',
     'research.short.tech-computer': 'Computer',
     'research.short.tech-laser': 'Laser',
@@ -232,6 +234,8 @@ const basic = {
     'building.about.power-fusion':
       'Verbrennt Flüssiges für viel Energie, umso mehr, je weiter die Energietechnik ist. Ist nichts mehr da, steht das Kraftwerk still.',
     'research.speed': 'Tempo',
+    'pace.building': 'Bautempo',
+    'pace.research': 'Forschungstempo',
     'research.short.tech-energy': 'Energie',
     'research.short.tech-computer': 'Computer',
     'research.short.tech-laser': 'Laser',

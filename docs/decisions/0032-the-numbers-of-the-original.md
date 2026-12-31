@@ -24,6 +24,9 @@ proportion. A fusion plant, for example, yields a quarter of such a solar plant 
   with ADR 0028, which refuses some of them anyway.
 - The first levels are done in 20 seconds, which is as short as a build gets.
 - At level 10 a mine yields 778 instead of 3777, at level 20 it is 4036 instead of 16191.
+- **Builds and research go five times as fast as in the original**, and take one tick at least, so that early
+  testers get on (2026-12-31). Yields stay. The numbers are balancing and stand in `pace`; the side menu shows
+  them.
 - Three numbers still differ. The original gives a planet a small income without any mine, the liquid mine
   depends on the temperature there, and a mine yields in an hour what it yields here in a tick, of which an
   hour of building time has 60.

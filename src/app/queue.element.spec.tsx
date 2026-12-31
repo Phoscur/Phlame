@@ -8,14 +8,10 @@ import {
 } from '@phlame/engine';
 import { describe, expect, it } from 'vitest';
 import type { PhlameEntity } from './engine';
+import { atOriginalPace } from './engine/fixtures/original-pace';
 import { empireWith } from './engine/fixtures/rich-empire';
 import { plannedOrders } from './engine/next-level';
-import {
-  defaultPhelopments,
-  phelopments,
-  phormulae,
-  type PhelopmentIdentifier,
-} from './engine/phelopments';
+import { defaultPhelopments, phelopments, type PhelopmentIdentifier } from './engine/phelopments';
 import {
   CrystallineResource,
   LiquidResource,
@@ -39,7 +35,7 @@ function planetWith(
       new LiquidResource(amount),
     ]),
   );
-  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(atOriginalPace, {
     stock,
     phelopments: built,
   });
