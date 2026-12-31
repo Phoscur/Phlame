@@ -14,7 +14,20 @@ function wordForWork({ type, grade }: PlannedOrder) {
   return grade === 'up' ? 'building.queue.builds' : 'building.queue.downgrades';
 }
 
-/** what an order does or waits for, and the time until that ends */
+/** the one time that a row shows: when its order is done, or that it never is */
+const Done = ({ t, left, className }: { t: I18n; left: number; className?: string }) => (
+  <span class={`queue-done ml-auto ${className ?? ''}`}>
+    {left === Infinity ? (
+      t('building.wait.never')
+    ) : (
+      <>
+        {t('building.queue.done')} <span class="font-mono">{time(left)}</span>
+      </>
+    )}
+  </span>
+);
+
+/** what an order does or waits for, and when it is done */
 function Status({ t, order }: { t: I18n; order: PlannedOrder }) {
   const { started, lacksStock, startsIn, left } = order;
   const icon = 'size-4 shrink-0';
@@ -23,7 +36,7 @@ function Status({ t, order }: { t: I18n; order: PlannedOrder }) {
       <>
         <ClockIcon className={`${icon} text-accent`} />
         {t(wordForWork(order))}
-        <span class="ml-auto font-mono">{time(left)}</span>
+        <Done t={t} left={left} />
       </>
     );
   if (lacksStock)
@@ -31,18 +44,15 @@ function Status({ t, order }: { t: I18n; order: PlannedOrder }) {
       <>
         <HourglassIcon className={`${icon} text-short`} />
         <span class="text-short">{t('building.queue.short')}</span>
-        <span class="ml-auto font-mono text-short">
-          {startsIn === Infinity ? t('building.wait.never') : time(startsIn)}
-        </span>
+        <Done t={t} left={left} className="text-short" />
       </>
     );
   if (startsIn === Infinity) return <>{t('building.queue.blocked')}</>;
-  if (startsIn === 0) return <>{t('building.queue.starts.now')}</>;
   return (
     <>
       <ChevronIcon className={icon} />
-      {t('building.queue.starts')}
-      <span class="ml-auto font-mono">{time(startsIn)}</span>
+      {t(startsIn === 0 ? 'building.queue.starts.now' : 'building.queue.waits')}
+      <Done t={t} left={left} />
     </>
   );
 }
@@ -107,7 +117,7 @@ function nameOfOrder(t: I18n, order: PlannedOrder) {
   const what = t(`building.queue.${grade}`, nameOfBuilding(t, type), level);
   const short = lacksStock ? [t('building.queue.slot.short')] : [];
   const blocked = lacksStock ? 'building.queue.slot.never' : 'building.queue.slot.blocked';
-  const when = left < Infinity ? `${t('building.queue.slot.done')} ${time(left)}` : t(blocked);
+  const when = left < Infinity ? `${t('building.queue.done')} ${time(left)}` : t(blocked);
   return [what, ...short, when].join(', ');
 }
 
@@ -186,7 +196,7 @@ const Detail = ({ t, planet, order }: Omit<OrderProps, 'position'>) => {
             {level}
           </span>
         </p>
-        <p class="flex flex-wrap items-center gap-x-1 text-sm text-muted *:ml-0">
+        <p class="flex flex-wrap items-center gap-x-1 text-sm text-muted [&>.queue-done]:ml-2">
           <Status t={t} order={order} />
         </p>
       </div>

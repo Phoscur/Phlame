@@ -243,9 +243,11 @@ side menu and other planets count.
 
 Beside the buildings it is a list:
 
-- Each order shows its position, the building and the level it leads to, and what happens next: the
-  progress and the time left, or when it starts. An order whose turn comes before the stock is
-  enough says so, in `short` and with the hourglass.
+- Each order shows its position, the building and the level it leads to, what it does or waits for,
+  and when it is done. The running one shows its progress too. An order whose turn comes before the
+  stock is enough says so, in `short` and with the hourglass.
+- No row says when its order starts: that is when the one above it is done, and the same time twice
+  reads like a mistake.
 - The times are the engine's forecast for the orders as they stand.
 - A started order is paid for, stands on `paid` and has no cancel.
 - "3 / 5" counts the orders against the limit the engine gives.
@@ -260,8 +262,7 @@ Above the buildings it is one strip, 56 px high, and an empty queue takes no roo
   that do not fit take another line. The strip never scrolls sideways, because sideways is the next
   planet.
 - A slot shows the building, the level the order leads to and a time of at most six characters: until
-  the order is done, whether it runs or waits. When a waiting one starts, its opened line says. An
-  arrow down beside the level marks a downgrade.
+  the order is done, whether it runs or waits. An arrow down beside the level marks a downgrade.
 - The picture is the scene of the card, cropped to the building. It has the same shapes, light and
   place. `focus` in [`building.drawings.ts`](../src/app/building.drawings.ts) says where to crop.
 - The border has the colour of the resource. The running order has a stronger border and a progress
