@@ -31,6 +31,8 @@ export interface World {
   /** the light of its air at the rim */
   air: Colour;
   airDepth: number;
+  /** what lies in front of it in the game; the tool can draw it with any (floors.ts) */
+  floor?: 'belt' | 'clouds';
   relief: number;
   sky: Colour;
   /** the middle and the radius of the planet, in heights of the picture */
@@ -248,6 +250,7 @@ export const worlds = {
     },
     air: colour('#c5d2df'),
     airDepth: 0.008,
+    floor: 'belt',
     relief: 0.11,
     sky: colour('#121a26'),
     at: [2.0, 0.62],

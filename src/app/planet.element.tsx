@@ -7,6 +7,7 @@ import { I18n } from './i18n';
 import { CheckIcon, CrossIcon, PencilIcon } from './icons.svg';
 import type { EmpireEntity, PhlameEntity } from './engine';
 import { givenLooks, type GivenLook } from './planet.names';
+import { Visitor } from './planet.visitors';
 import { levelOf, orderedLevel, researchOf } from './engine/next-level';
 import type { PhelopmentIdentifier } from './engine/phelopments';
 
@@ -136,8 +137,9 @@ export const planetToJSX = (
         id={linked ? 'planet' : undefined}
         data-link-target="planet"
         data-picture={look.picture}
-        class="flex h-28 items-center rounded-lg bg-cover bg-center px-4 @4xl:h-40 @4xl:px-8"
+        class="relative flex h-28 items-center overflow-hidden rounded-lg bg-cover bg-center px-4 @4xl:h-40 @4xl:px-8"
       >
+        <Visitor picture={look.picture} />
         <PlanetHeading t={t} planet={planet} givenName={look.name} />
       </div>
       {colonyCost && <ColonyOffer t={t} planet={planet} cost={colonyCost} />}

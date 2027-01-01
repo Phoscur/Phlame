@@ -18,8 +18,8 @@ is no name for a place to build on.
   one and changes none that is there.
 - An empty name in the field brings the given one back.
 - **Its picture is drawn the same way**, from twelve in [`public/planets`](../../public/planets). Name and
-  picture do not go together. `npm run planets` draws the pictures anew from
-  [`tools/planets/worlds.ts`](../../tools/planets/worlds.ts), and needs ffmpeg for it.
+  picture do not go together. [`tools/planets`](../../tools/planets/README.md) computes them from building
+  blocks.
 
 ## Consequences
 

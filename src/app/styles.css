@@ -97,6 +97,11 @@
 }
 
 @layer components {
+  /* a thing in front of a picture: its dark body hides the stars behind it */
+  .planet-visitor {
+    fill: #0e151c;
+    filter: drop-shadow(0 0 1px #0e151c) drop-shadow(0 0 2px #0e151c);
+  }
   [data-picture='ocean'] {
     background-image: url('/planets/ocean.webp');
   }
