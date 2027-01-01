@@ -6,6 +6,7 @@ import {
   Phormulae,
   ResourceCollection,
   Stock,
+  type StockJSON,
   Universe,
 } from '@phlame/engine';
 import {
@@ -21,6 +22,7 @@ import {
   ResourceTypes,
   type ResourceIdentifier,
 } from '../../src/app/engine/resources';
+import { startingStock } from '../../src/app/engine/universe';
 
 export const buildables = [
   'mine-metallic',
@@ -63,6 +65,14 @@ const stocked = [ResourceTypes.Metallic, ResourceTypes.Crystalline, ResourceType
 
 export type Amounts = readonly [number, number, number];
 type Levels = readonly [number, number, number, number];
+
+const amountsIn = ({ resources }: StockJSON<ResourceIdentifier>): Amounts => {
+  const left = (type: ResourceTypes) => resources.find((r) => r.type === type)?.amount ?? 0;
+  return [left(stocked[0]), left(stocked[1]), left(stocked[2])];
+};
+
+/** what the first planet of the game has */
+export const startOfTheGame = amountsIn(startingStock.toJSON());
 
 const levelsAtBirth: Levels = [1, 1, 0, 1];
 
@@ -535,6 +545,14 @@ export function best(
   return winner;
 }
 
+/** what the search says a position has at the end, to compare with what the engine says */
+export const searchedResult = (
+  position: Position,
+  tick: number,
+  rules: Phormulae = phormulae,
+  orbit?: Orbit,
+): Result => leftAlone(position, tick, phaseRulebook(rules, orbit));
+
 function leftAlone(position: Position, tick: number, book: PhaseRulebook): Result {
   const { stock, produced } = book.advance(
     position.levels,
@@ -556,11 +574,32 @@ export function play(
   if (orbit && orbit.amplitude > 0) {
     return playWithOrbit(start, list, until, rules, orbit);
   }
+  return playOnTheEngine(start, list, until, rules).result;
+}
+
+/** plays the log of a list once more from its genesis, as a save is checked */
+export function replays(
+  start: Amounts,
+  list: readonly Buildable[],
+  until: number,
+  rules: Phormulae = phormulae,
+): boolean {
+  const { universe, genesis, empire } = playOnTheEngine(start, list, until, rules);
+  return universe.prove(genesis, empire).ok;
+}
+
+function playOnTheEngine(
+  start: Amounts,
+  list: readonly Buildable[],
+  until: number,
+  rules: Phormulae,
+) {
   const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(rules, {
     stock: stockOf(start),
     phelopments: phelopmentsAt(levelsAtBirth),
   });
-  const empire = universe.birth(universe.genesis('empire', ['planet']));
+  const genesis = universe.genesis('empire', ['planet']);
+  const empire = universe.birth(genesis);
   const planet = empire.entity('planet');
   const spent: number[] = [0, 0, 0];
   const rulesOf = rulebook(rules);
@@ -577,11 +616,10 @@ export function play(
     empire.update(open.completeAt);
   }
   empire.update(until);
-  const { resources } = planet.toJSON().stock;
-  const left = (type: ResourceTypes) => resources.find((r) => r.type === type)?.amount ?? 0;
-  const stock: Amounts = [left(stocked[0]), left(stocked[1]), left(stocked[2])];
+  const stock = amountsIn(planet.toJSON().stock);
   const paid: Amounts = [spent[0]!, spent[1]!, spent[2]!];
-  return { stock, produced: add(add(stock, paid), start, -1) };
+  const result: Result = { stock, produced: add(add(stock, paid), start, -1) };
+  return { universe, genesis, empire, result };
 }
 
 function playWithOrbit(

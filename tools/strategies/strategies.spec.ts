@@ -12,6 +12,8 @@ import {
   openings,
   parseBuildList,
   play,
+  replays,
+  startOfTheGame,
   type Amounts,
   type Buildable,
   type Doctrine,
@@ -20,7 +22,9 @@ import {
   withDoctrine,
   withOfficer,
 } from './strategies';
+import { ActionTypes } from '@phlame/engine';
 import { phormulae } from '../../src/app/engine/phelopments';
+import { gameUniverse } from '../../src/app/engine/universe';
 
 const stocked: Amounts = [500, 500, 500];
 const nothing: Amounts = [0, 0, 0];
@@ -35,6 +39,27 @@ function everyListUpTo(length: number): Buildable[][] {
 it('builds at the same speed under the same rules', () => {
   expect(buildingFaster(1).phingerprint).toBe(phormulae.phingerprint);
   expect(buildingFaster(10).phingerprint).not.toBe(phormulae.phingerprint);
+});
+
+it('plays a list as the game does, from the same start', () => {
+  const list = parseBuildList('SMLCSL');
+  const empire = gameUniverse.birth(gameUniverse.genesis('player', ['home']));
+  const home = empire.entity('home');
+  const stockOf = (planet: typeof home) =>
+    Object.fromEntries(planet.toJSON().stock.resources.map(({ type, amount }) => [type, amount]));
+  const before = stockOf(home);
+  expect([before.metallic, before.crystalline, before.liquid ?? 0]).toEqual(startOfTheGame);
+
+  for (const [n, phelopmentID] of list.entries()) {
+    const payload = { id: `order-${n}`, phelopmentID, grade: 'up' as const };
+    empire.enqueue(ActionTypes.UPDATE, payload, [home], empire.lastTick);
+    empire.update(home.queue[0]!.completeAt);
+  }
+  empire.update(60);
+
+  const after = stockOf(home);
+  const { stock } = play(startOfTheGame, list, 60);
+  expect([after.metallic, after.crystalline, after.liquid]).toEqual(stock);
 });
 
 describe('an officer', () => {
@@ -186,13 +211,15 @@ describe('structural doctrines', () => {
       const rules = withDoctrine(doctrine);
       const until = 60;
       const position = best(
-        openings(birth(stocked), until, goals.sets, 16, rules),
+        openings(birth(startOfTheGame), until, goals.sets, 4, rules),
         until,
         goals.sets,
         rules,
       );
       const list = buildListOf(position);
-      const onTheEngine = play(stocked, list, position.tick, rules);
+      const onTheEngine = play(startOfTheGame, list, position.tick, rules);
+
+      expect(replays(startOfTheGame, list, until, rules)).toBe(true);
 
       expect(list.length).toBeGreaterThan(2);
       for (const i of [0, 1, 2] as const) {
@@ -220,7 +247,7 @@ describe('solar orbit cycles', () => {
 
     const until = 60;
     const position = best(
-      openings(birth(stocked), until, goals.sets, 16, phormulae, orbit),
+      openings(birth(stocked), until, goals.sets, 4, phormulae, orbit),
       until,
       goals.sets,
       phormulae,

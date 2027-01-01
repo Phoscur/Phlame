@@ -11,6 +11,9 @@ import {
   openings,
   parseBuildList,
   play,
+  replays,
+  searchedResult,
+  startOfTheGame,
   type Amounts,
   type Doctrine,
   type Officer,
@@ -21,7 +24,7 @@ import {
 
 const { values: flags } = parseArgs({
   options: {
-    start: { type: 'string', default: '500' },
+    start: { type: 'string', default: 'game' },
     ends: { type: 'string', default: '50,200,1000' },
     goal: { type: 'string', default: 'produced' },
     faster: { type: 'string', default: '1' },
@@ -35,8 +38,15 @@ const { values: flags } = parseArgs({
   },
 });
 
-const each = Number(flags.start);
-const start: Amounts = [each, each, each];
+/** `game` as the game starts, `500` for as much of each, `500,500,0` for metal, crystal, liquid */
+const parseStart = (spec: string): Amounts => {
+  if (spec === 'game') return startOfTheGame;
+  const [metal = NaN, crystal = metal, liquid = metal] = spec.split(',').map(Number);
+  if (![metal, crystal, liquid].every(Number.isFinite)) throw new Error(`Unknown start: ${spec}`);
+  return [metal, crystal, liquid];
+};
+const start = parseStart(flags.start);
+const startLabel = `start ${start.join('/')}`;
 const ends = flags.ends.split(',').map(Number);
 const width = Number(flags.width);
 const goal = goals[flags.goal as keyof typeof goals];
@@ -83,7 +93,7 @@ const scores = champions.map((champion, i) =>
 );
 
 console.log(
-  `start ${each} of each, goal ${flags.goal}, doctrine ${doctrine}, builds ${flags.faster}x as fast${orbitLabel}, width ${width}, ${positions.length} positions\n` +
+  `${startLabel}, goal ${flags.goal}, doctrine ${doctrine}, builds ${flags.faster}x as fast${orbitLabel}, width ${width}, ${positions.length} positions\n` +
     'M metal, C crystal, L liquid, S solar. A list judged later than its end plays on as well as it can.\n',
 );
 for (const [i, champion] of champions.entries()) {
@@ -124,7 +134,7 @@ function compareOfficers(share: number) {
     return { officer: officer ?? 'none', results };
   });
   console.log(
-    `start ${each} of each, goal ${flags.goal}, officers add ${flags.officers}%${orbitLabel}, width ${width}`,
+    `${startLabel}, goal ${flags.goal}, officers add ${flags.officers}%${orbitLabel}, width ${width}`,
   );
   for (const { officer, results } of made) {
     const shares = results.map(({ score }, i) => {
@@ -141,15 +151,18 @@ function compareDoctrines() {
     const chosen = withDoctrine(pick, baseRules);
     const played = openings(birth(start), Math.max(...ends), goal, width, chosen, orbit);
     const results = ends.map((end) => {
-      const list = buildListOf(best(played, end, goal, chosen, orbit));
-      return {
-        score: goal(play(start, list, end, chosen, orbit)),
-        list: formatBuildList(list),
-      };
+      const winner = best(played, end, goal, chosen, orbit);
+      const list = buildListOf(winner);
+      const score = goal(play(start, list, end, chosen, orbit));
+      const expected = goal(searchedResult(winner, end, chosen, orbit));
+      if (Math.abs(score - expected) > 0.001 || !(orbit || replays(start, list, end, chosen))) {
+        throw new Error(`${pick} at ${end}: the search says ${expected}, played it is ${score}`);
+      }
+      return { score, list: formatBuildList(list) };
     });
     return { doctrine: pick, results };
   });
-  console.log(`start ${each} of each, goal ${flags.goal}, doctrines${orbitLabel}, width ${width}`);
+  console.log(`${startLabel}, goal ${flags.goal}, doctrines${orbitLabel}, width ${width}`);
   console.log('doctrine'.padEnd(14) + ends.map((e) => `at ${e}`.padStart(10)).join(''));
   for (const { doctrine: pick, results } of made) {
     const shares = results.map(({ score }, i) => {
@@ -166,9 +179,7 @@ function compareDoctrines() {
 function runMatch(listSpec: string, opponentSpec?: string) {
   const playerList = parseBuildList(listSpec);
   const opponentList = opponentSpec ? parseBuildList(opponentSpec) : undefined;
-  console.log(
-    `match: start ${each} of each, goal ${flags.goal}, doctrine ${doctrine}${orbitLabel}`,
-  );
+  console.log(`match: ${startLabel}, goal ${flags.goal}, doctrine ${doctrine}${orbitLabel}`);
   for (const end of ends) {
     const result = play(start, playerList, end, rules, orbit);
     const score = goal(result);
