@@ -445,7 +445,7 @@ log. Both start from the same genesis, each writes a build list, both play the s
 ticks, and `verify` replays each side. The console is enough to play one (`npx tsx
 tools/console/main.ts`).
 
-All five trials ran before the yields and prices of the original (ADR 0032), so their numbers no
+The first five trials ran before the yields and prices of the original (ADR 0032), so their numbers no
 longer hold. Repeat them before a decision rests on them.
 
 First trial, 2026-12-19, five upgrades each, 1000 ticks, both sides verified:
@@ -546,92 +546,64 @@ share of the best officer in that row. "Weighed" counts crystal 1.5 and liquid 3
 - At 10 percent the order from 500 of each stays the same up to tick 50, and at tick 200 metal and
   builds are level.
 
-Sixth trial, 2026-12-27 (under the ADR 0032 numbers of the original): baseline `produced` against a
-bottleneck **`sets`** goal (`min(metal/3, crystal/2, liquid)`), 500 of each to start, width 8
-(`npm run strategies -- --start 500 --ends 50,200,500 --goal sets --width 8`).
+Sixth trial, 2027-01-01: **three doctrines**, of which an empire picks one and rules out the others.
+Played with today's rules from the start of the game, 500 metal, 500 crystal and no liquid: builds
+five times as fast as the original, one tick at least.
 
-| goal     | best for | build list                 | at 50  | at 200 | at 500 |
-| -------- | -------- | -------------------------- | ------ | ------ | ------ |
-| produced | tick 50  | MSMSCMSCM                  | 100.0% | 99.9%  | 100.0% |
-| produced | tick 200 | MSMSCMSMMSCMSMSCCL         | 98.3%  | 100.0% | 98.3%  |
-| produced | tick 500 | MSMSCMSMMSCMSMSCMSCCMSCL   | 98.3%  | 99.0%  | 100.0% |
-| sets     | tick 50  | LSLSMCSC                   | 100.0% | 100.7% | 100.1% |
-| sets     | tick 200 | SLLSCMSMLCSSCLMSL          | 98.1%  | 100.0% | 100.0% |
-| sets     | tick 500 | SLLSMCSCLMSSLMCSMCLSLSCMMC | 98.1%  | 99.7%  | 100.0% |
+- `overdrive`: mines yield 40 percent more and builds go 1.5 times as fast. Mines take 60 percent more
+  energy, and those of crystal and liquid use up metal.
+- `regenerative`: solar yields 50 percent more and mines 10. The mines of crystal and liquid take 30
+  percent less energy. Builds go at three quarters of the speed.
+- `industrial`: builds go twice as fast and cost 35 percent more.
 
-- **Under ADR 0032, `produced` still collapses to one opening**: metal and solar first, liquid
-  nowhere until build 18.
-- **`sets` breaks `MSMS...` immediately.** Liquid and solar open, and all four buildings stay
-  interleaved. Playing the `produced` champion (`MSMSCMSMMSCMSMSCCL`) under `sets` at tick 200
-  scores 110 against 7,888.
+Each doctrine plays the best list found for it, and the number is its share of the best in that row.
+"Produced" counts all resources alike. "Sets" counts sets of 3 metal, 2 crystal and 1 liquid (`npm
+run strategies -- --doctrines --goal sets --ends 50,200 --width 64`). Tick 1000 kept 32 ways and
+tick 5000 kept 8.
 
-Seventh trial, 2026-12-27: **structural doctrines** instead of flat percent officers (`npm run
-strategies -- --doctrines --start 500 --ends 50,200,500 --goal sets --width 8`), all expressed in
-`Phormulae` and replay-verified on the real engine:
+| what counts | at tick | none  | overdrive | regenerative | industrial |
+| ----------- | ------- | ----- | --------- | ------------ | ---------- |
+| produced    | 50      | 83.5% | **100%**  | 94.6%        | 83.3%      |
+| produced    | 200     | 79.0% | **100%**  | 87.3%        | 98.6%      |
+| produced    | 1000    | 76.6% | 97.7%     | 85.0%        | **100%**   |
+| produced    | 5000    | 77.4% | 98.1%     | 86.3%        | **100%**   |
+| sets        | 50      | 71.8% | 81.3%     | **100%**     | 60.3%      |
+| sets        | 200     | 80.6% | 88.3%     | **100%**     | 87.7%      |
+| sets        | 1000    | 79.3% | 87.5%     | 99.0%        | **100%**   |
+| sets        | 5000    | 78.1% | 84.2%     | 98.2%        | **100%**   |
 
-- `overdrive` (extractive): mines +40% yield and 1.5× build speed, but +60% energy demand and
-  running metallic upkeep (`-6 * L * 1.1^L`) on crystal and liquid mines.
-- `regenerative`: solar +50%, crystal/liquid energy demand -30%, mines +10%, but builds 0.75× speed.
-- `industrial`: 2× effective build speed, but +35% upgrade cost on every building.
+- **Each doctrine wins somewhere, but what counts decides, and hardly how long it lasts.** Whoever
+  knows the goal has a safe pick for every end: overdrive for all that is produced, regenerative for
+  sets. It costs 2.3 percent at most, and industrial wins the long games by no more than that.
+- **The winner is the same for every width of the search that was tried, but for sets at tick 1000.**
+  There regenerative leads by up to 2.3 percent with 4, 8 and 16 ways, and industrial by 1 with 32, so
+  call it a draw. Tick 50 and 200 were tried with 4 to 64 ways, tick 5000 only with up to 8. The
+  places behind the winner are less certain.
+- **The start and the pace decide as much as the doctrine.** From the 10,000 of each in the sandbox,
+  industrial is first in both goals at 50, 200 and 1000, at tick 50 of "produced" level with overdrive.
+  From the start of the game the first levels take one tick for everybody, so faster builds bring
+  nothing there and slower ones cost nothing.
 
-| start       | goal     | at tick | none  | overdrive | regenerative | industrial |
-| ----------- | -------- | ------- | ----- | --------- | ------------ | ---------- |
-| 500 of each | produced | 50      | 64.3% | 90.1%     | 67.5%        | **100%**   |
-| 500 of each | produced | 200     | 67.5% | 92.7%     | 72.5%        | **100%**   |
-| 500 of each | produced | 500     | 70.4% | 94.3%     | 76.2%        | **100%**   |
-| 500 of each | sets     | 50      | 69.7% | **100%**  | 75.5%        | 97.4%      |
-| 500 of each | sets     | 200     | 67.9% | 88.7%     | 75.9%        | **100%**   |
-| 500 of each | sets     | 500     | 69.2% | 85.3%     | 80.2%        | **100%**   |
-| nothing     | sets     | 50      | 73.7% | **100%**  | 85.2%        | 93.9%      |
-| nothing     | sets     | 200     | 70.7% | 88.7%     | 79.4%        | **100%**   |
-| nothing     | sets     | 500     | 69.8% | 85.5%     | 81.8%        | **100%**   |
+The engine played every list of the table, came to the numbers of the search, and replayed its log.
+The search knows the three mines and the solar plant only. A robotics factory would shorten the
+long games, and nothing in the search costs liquid.
 
-- **Structural doctrines split both the winner and the build order.** On `sets`, `overdrive` wins
-  short games (@50, by 2.6–6.1%) while `industrial` wins long ones (@200/@500, by 11–15%) as
-  `overdrive`'s upkeep and energy demand compound.
-- **Each doctrine forces its own opening:** on `sets` from 500, `overdrive` builds a solar/metal
-  backbone (`SMLSSLCSSMLCS...`), `regenerative` opens double liquid with no solar first
-  (`LLSMCSC` / `LSMLCSLC...`), and `industrial` cycles all four (`SMLSLSMCSCLL...`). Using the wrong
-  list costs half your score: playing `industrial`'s list under `overdrive` scores 4,168 vs 8,388
-  (under orbit below).
-- **Finding on `regenerative`:** even with +50% solar and -30% C/L energy, a -25% build-speed
-  penalty still loses to `industrial`'s 2× build speed while build time bottlenecks before stock.
-  Next tuning pass: penalize `industrial` harder on costs/upkeep, or trade `regenerative` on peak
-  yield rather than build speed.
+**A solar orbit** (`--orbit 40,0.5`: for 20 ticks solar yields half as much again, for 20 ticks
+half), same day, 16 ways. Here the tool counts by itself, because the engine knows no orbit. Regenerative
+wins sets at 40, 200 and 1000, with industrial 5 percent behind at 1000. For "produced" it wins at 40,
+and overdrive at 200 and 1000. The best list for a steady sun gets 93 percent of the best one for the
+orbit, for sets at tick 200 without a doctrine.
 
-Eighth trial, 2026-12-27: **solar orbit cycle** (`--orbit 40,0.5`: 20 ticks perihelion at 1.5× solar,
-20 ticks aphelion at 0.5× solar, repeating every 40 ticks), 500 of each, width 8:
+### Lists to play against (`--play` / `--vs`)
 
-| goal     | at tick | none  | overdrive | regenerative | industrial | none opening (orbit) |
-| -------- | ------- | ----- | --------- | ------------ | ---------- | -------------------- |
-| sets     | 40      | 76.5% | 96.1%     | 83.5%        | **100%**   | LSSSL                |
-| sets     | 200     | 65.6% | 89.8%     | 80.0%        | **100%**   | LSSSMLCLCSCMMLSLMC   |
-| sets     | 480     | 68.6% | 89.2%     | 84.3%        | **100%**   | LSSSMLCLCSCMMLSLCMS… |
-| produced | 40      | 63.7% | 87.5%     | 73.2%        | **100%**   | MSCMSSS              |
-| produced | 200     | 67.7% | 92.9%     | 78.9%        | **100%**   | MSCMSSMMMSMCMCSCS    |
-| produced | 480     | 70.6% | 96.4%     | 82.9%        | **100%**   | MSCMSSMMMSMCMCSCSCM… |
+`npm run strategies -- --play <YOUR_LIST> --vs <LIST> --ends 200 --goal sets`, with the options of the
+row added. All of them start as the game does and count sets at tick 200.
 
-- **Orbits reward timing, not just ratios.** Under `produced`, the search exploits the bright first
-  20 ticks (`MSCM`) and slams triple solar (`SSS`) into the eclipse; under `sets`, it opens `LSSS`.
-  Playing the calm `sets` champion (`SLLSCMSMLCSSCLMSL`) in the `40t ±50%` orbit scores 5,779 vs
-  6,130 (a 5.7% penalty for ignoring the cycle).
-- **`regenerative` closes the gap under orbits** (from 75.9% → 80.0% at 200, 80.2% → 84.3% at 480),
-  confirming that harsh planet environments naturally separate solar-efficient builds from extractive
-  ones.
-
-### Benchmark runs to play against (`--play` / `--vs`)
-
-Any build list (`M`, `C`, `L`, `S`) can now be played head-to-head in the CLI against a benchmark:
-
-- **Classic ADR 0032 `sets` @ 200 (start 500):** benchmark `SLLSCMSMLCSSCLMSL` — **7,888 sets**
-  (`M 23,664, C 16,287, L 7,897`):
-  `npm run strategies -- --play <YOUR_LIST> --vs SLLSCMSMLCSSCLMSL --start 500 --ends 200 --goal sets`
-- **Orbit `40,0.5` + `overdrive` `sets` @ 200 (start 500):** benchmark `SMLSSSLCLMCSMMSCLSLMCMC` —
-  **8,388 sets** (`M 25,316, C 16,776, L 8,506`):
-  `npm run strategies -- --play <YOUR_LIST> --vs SMLSSSLCLMCSMMSCLSLMCMC --start 500 --ends 200 --goal sets --doctrine overdrive --orbit 40,0.5`
-- **Orbit `40,0.5` + `none` `sets` @ 200 (start 500):** benchmark `LSSSMLCLCSCMMLSLMC` —
-  **6,130 sets** (`M 18,600, C 12,386, L 6,130`):
-  `npm run strategies -- --play <YOUR_LIST> --vs LSSSMLCLCSCMMLSLMC --start 500 --ends 200 --goal sets --orbit 40,0.5`
+| options                   | list to beat                      | sets  |
+| ------------------------- | --------------------------------- | ----- |
+| none                      | `SMMSLLSCSMLCSMCLSLCSLCSMSCLSMML` | 19796 |
+| `--doctrine regenerative` | `MSLMLSMCCLSCLSLCSMLMCSCLMSLMCS`  | 24563 |
+| `--orbit 40,0.5`          | `LSMMLSCMSSSSCLCLLCSLCMMCSLMSLMC` | 14557 |
 
 - [x] Test the strategies before building them (2026-12-23): `tools/strategies/strategies.ts`. A rule is
       good when no list beats all the others. Today's rules fail this, as expected.
@@ -641,9 +613,10 @@ Any build list (`M`, `C`, `L`, `S`) can now be played head-to-head in the CLI ag
 - [ ] Count what an economy produced, and let that decide a match. The search does; a match still
       compares stocks. Open: whether metal, crystal and liquid weigh the same or score as `sets` /
       timed universe contracts.
-- [ ] Next trial: tune `regenerative` vs `industrial` (so all three doctrines win their own horizon
-      or orbit/planet type), then test depleting veins (colony timing) and heat/overdrive regulation
-      as engine-level rules (beyond OGame formulas).
+- [ ] Next trial: let `regenerative` build at half the speed instead of three quarters, and change nothing
+      else. Early on that should cost little, and in a long game the place that is safe now. The
+      length of a game would then split the pick too, and not only the goal. After that:
+      veins that run empty, and heat.
 - [ ] Two players who never see each other's list until both are in.
 - [ ] A match between two browsers, by exchanging save files (Milestone 3, step 7).
 - [ ] Agents and forks as opponents, over the `phlame-game` MCP server.
