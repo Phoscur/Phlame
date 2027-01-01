@@ -7,6 +7,7 @@ import { gameToJSX } from './game.element';
 import type { OpenDetails, RegulateDetail, RenameDetail } from './planet.element';
 import type { ColonizeDetail } from './colony';
 import { Menu } from './menu.element';
+import { interruptions } from './page-setting';
 import { render } from 'hono/jsx/dom';
 import { createRoot, type Root } from 'hono/jsx/dom/client';
 
@@ -115,7 +116,10 @@ export class AppElement extends HTMLElement {
     const detail = (e as CustomEvent).detail;
     try {
       this.#logger().log('Received grade event', detail);
-      await this.#empire().queueGrade(detail.planetId, detail.type, detail.direction);
+      const interrupts = interruptions.isOn();
+      await this.#empire().queueGrade(detail.planetId, detail.type, detail.direction, {
+        interrupts,
+      });
     } catch (err) {
       this.#logger().log('[ERROR] Failed to queue grade', err);
     } finally {
@@ -218,10 +222,18 @@ export class AppElement extends HTMLElement {
       if (!this.#empire().revision) return;
       this.#drawGame(this.#empire().current);
     });
+    // which orders the cards offer changes with the switch in the menu
+    let drawnWith = interruptions.isOn();
+    const destroyInterruptions = zeit.effect(() => {
+      if (interruptions.isOn() === drawnWith) return;
+      drawnWith = interruptions.isOn();
+      this.#drawGame(this.#empire().current);
+    });
     this.#cleanup = () => {
       destroyTick();
       destroyHold();
       destroyCommands();
+      destroyInterruptions();
       this.removeEventListener('phlame:details', this.#handleDetails);
       this.removeEventListener('phlame:grade', this.#handleGrade);
       this.removeEventListener('phlame:cancel', this.#handleCancel);

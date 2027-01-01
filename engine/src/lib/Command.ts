@@ -11,6 +11,11 @@ export type Command = {
   | {
       type: 'update';
       payload: { id: string; phelopmentID: PhelopmentIdentifier; grade: Grade };
+      /**
+       * the player lets a laboratory and a research get in each other's way (ADR 0028). It is no part
+       * of the log: what is logged was let through
+       */
+      interrupts?: boolean;
     }
   | { type: 'cancel'; payload: { action: string } }
   | { type: 'regulate'; payload: { phelopmentID: PhelopmentIdentifier; speed: number } }
@@ -60,6 +65,17 @@ export class DependenciesUnmet extends CommandRefused {
   ) {
     const needed = unmet.map((needs) => `[${needs.type}] at level ${needs.level}`).join(', ');
     super(`Cannot upgrade [${type}]: it needs ${needed}`);
+  }
+}
+
+/** the original refuses it, and so do we until the player asks for it (ADR 0028) */
+export class ResearchInterrupted extends CommandRefused {
+  override readonly passes = true;
+
+  constructor(type: PhelopmentIdentifier, planet: string) {
+    super(
+      `Cannot order [${type}]: planet [${planet}] cannot research while its laboratory changes`,
+    );
   }
 }
 

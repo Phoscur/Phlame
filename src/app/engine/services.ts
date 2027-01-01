@@ -87,7 +87,13 @@ export class EmpireService {
     return this;
   }
 
-  async queueGrade(planetId: ID, type: PhelopmentIdentifier, grade: Grade) {
+  /** @param interrupts whether a laboratory and a research may get in each other's way (ADR 0028) */
+  async queueGrade(
+    planetId: ID,
+    type: PhelopmentIdentifier,
+    grade: Grade,
+    { interrupts = false } = {},
+  ) {
     const isBuilding = this.getEntity(planetId).levelOf(type) !== undefined;
     if (!isBuilding && !this.#current.isTechnology(type)) {
       throw new Error(`Unknown phelopment: ${type}`);
@@ -101,6 +107,7 @@ export class EmpireService {
         phelopmentID: type,
         grade,
       },
+      ...(interrupts && { interrupts }),
     });
 
     return { actionId };

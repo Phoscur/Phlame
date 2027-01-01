@@ -4,6 +4,7 @@ import {
   KnowledgeStays,
   NotCancellable,
   QueueFull,
+  ResearchInterrupted,
 } from './Command';
 import { Economy } from './Economy';
 import { Empire } from './Empire';
@@ -70,6 +71,7 @@ const order = (id: string, phelopmentID = ENERGY, grade: 'up' | 'down' = 'up'): 
   type: 'update',
   payload: { id, phelopmentID, grade },
 });
+const interrupting = (command: Command): Command => ({ ...command, interrupts: true }) as Command;
 const cancel = (action: string): Command => ({ type: 'cancel', payload: { action } });
 const salties = (empire: Played, planet: string) =>
   empire.entity(planet).productionTable.find(([type]) => type === 'salties')![2];
@@ -337,8 +339,8 @@ describe('a research whose laboratory changes its level', () => {
   /** the laboratory of a planet is extended while a research runs that P1 pays for */
   const extendedMeanwhile = (planet: string, interruptedBy?: PhelopmentIdentifier[]) => {
     const played = interruptible(interruptedBy);
-    played.empire.command('P1', order('energy'), BIRTH);
-    played.empire.command(planet, order('lab', LAB), BIRTH + HOUR);
+    played.empire.command('P1', interrupting(order('energy')), BIRTH);
+    played.empire.command(planet, interrupting(order('lab', LAB)), BIRTH + HOUR);
     return played;
   };
 
@@ -360,9 +362,9 @@ describe('a research whose laboratory changes its level', () => {
 
   it('does not start before the laboratory is done, is not paid until then and can be cancelled', () => {
     const { empire } = interruptible([LAB]);
-    empire.command('P1', order('lab', LAB), BIRTH);
-    empire.command('P1', order('energy'), BIRTH + 1);
-    empire.command('P1', order('never'), BIRTH + 1);
+    empire.command('P1', interrupting(order('lab', LAB)), BIRTH);
+    empire.command('P1', interrupting(order('energy')), BIRTH + 1);
+    empire.command('P1', interrupting(order('never')), BIRTH + 1);
     const held = salties(empire, 'P1');
     empire.update(BIRTH + 2);
     expect(empire.entity('P1').interruptsResearch).toBe(true);
@@ -376,8 +378,8 @@ describe('a research whose laboratory changes its level', () => {
 
   it('is foreseen the way it is played, before and during the interruption and after it', () => {
     const { empire } = extendedMeanwhile('P1', [LAB]);
-    empire.command('P1', order('again'), BIRTH + HOUR);
-    empire.command('P1', order('lab again', LAB), BIRTH + HOUR);
+    empire.command('P1', interrupting(order('again')), BIRTH + HOUR);
+    empire.command('P1', interrupting(order('lab again', LAB)), BIRTH + HOUR);
     const foreseen = () =>
       empire.research!.queue.map(({ startAt, completeAt }) => [startAt, completeAt]);
     const first = foreseen();
@@ -412,7 +414,7 @@ describe('a research whose laboratory changes its level', () => {
 
   it('says what an order waits for first', () => {
     const { empire } = interruptible([LAB]);
-    empire.command('P1', order('lab', LAB), BIRTH);
+    empire.command('P1', interrupting(order('lab', LAB)), BIRTH);
     const [P1, P2] = empire.entities;
     const research = empire.research!;
     expect(research.forecast(ENERGY, 'up', P1)!.waitsFor).toBe('interruption');
@@ -420,6 +422,39 @@ describe('a research whose laboratory changes its level', () => {
 
     const { empire: poor } = start({ salties: 0 });
     expect(poor.research!.forecast(ENERGY, 'up', poor.entity('P1'))!.waitsFor).toBe('stock');
+  });
+
+  it('is refused for either order unless the player lets them interrupt each other', () => {
+    const played = interruptible([LAB]);
+    const { empire } = played;
+    empire.command('P1', order('energy'), BIRTH);
+    const before = JSON.stringify(empire);
+    for (const grade of ['up', 'down'] as const) {
+      const change = order('lab', LAB, grade);
+      expect(() => empire.command('P1', change, BIRTH)).toThrow(ResearchInterrupted);
+    }
+    expect(JSON.stringify(empire)).toBe(before);
+    empire.command('P1', order('mine', MINE), BIRTH);
+    empire.command('P2', order('elsewhere', LAB), BIRTH);
+    expect(() => empire.command('P2', order('behind'), BIRTH)).toThrow(ResearchInterrupted);
+
+    empire.command('P1', interrupting(order('lab', LAB)), BIRTH);
+    expect(empire.log.at(-1)!.payload).toEqual(order('lab', LAB).payload);
+    empire.update(LATER);
+    expect(played.universe.prove(played.genesis, empire).ok).toBe(true);
+  });
+
+  it('is refused only for as long as the other is open, and where a rule interrupts it', () => {
+    const { empire } = interruptible([LAB]);
+    empire.command('P1', order('energy'), BIRTH);
+    empire.command('P1', order('lab', LAB), LATER);
+    empire.command('P1', order('more'), 2 * LATER);
+    expect(empire.log).toHaveLength(3);
+
+    const free = interruptible().empire;
+    free.command('P1', order('energy'), BIRTH);
+    free.command('P1', order('lab', LAB), BIRTH);
+    expect(free.log).toHaveLength(2);
   });
 });
 

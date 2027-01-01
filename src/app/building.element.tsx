@@ -20,6 +20,7 @@ import { ResourceTypes } from './engine/resources';
 import type { I18n } from './i18n';
 import { ClockIcon, HourglassIcon, LevelUpIcon, LockIcon, ResourceIcon } from './icons.svg';
 import { isFull, nameOfResource, written } from './resources.element';
+import { interruptions } from './page-setting';
 import { TechnologyPicture } from './technology.element';
 
 const names = {
@@ -156,11 +157,17 @@ export function isQueueFull(planet: PhlameEntity, type: PhelopmentIdentifier) {
   return upcoming.length >= queueSlots;
 }
 
+/** a laboratory and a research would get in each other's way, which the player has not allowed */
+export const isInterruption = (planet: PhlameEntity, type: PhelopmentIdentifier) =>
+  !interruptions.isOn() && planet.wouldInterrupt(type);
+
 /** why no order can be given now, in a word; undefined when one can */
 export function refusal(t: I18n, planet: PhlameEntity, type: PhelopmentIdentifier) {
   if (unmetFor(planet, type).length > 0) return t('building.locked');
-  if (!isQueueFull(planet, type)) return undefined;
-  return t(isTechnology(type) ? 'research.busy' : 'building.queue.full.short');
+  if (isQueueFull(planet, type))
+    return t(isTechnology(type) ? 'research.busy' : 'building.queue.full.short');
+  if (!isInterruption(planet, type)) return undefined;
+  return t(isTechnology(type) ? 'research.after.lab' : 'building.after.research');
 }
 
 function wordForOrder(type: PhelopmentIdentifier, ordered: number) {
