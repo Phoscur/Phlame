@@ -114,8 +114,8 @@ Bumped everything to max and dropped babel. Notes for whoever touches the build 
       is `test.fixme` TDD for the M1 queue UI — flip to `test` when it lands.
 - [x] `npm run build` works and CI runs it, under a sub-path too (2026-12-22)
       ([ticket](docs/archive/plans/static-build-finds-its-entry.md))
-- [ ] The build queue's e2e passes on its first try, in Chromium too
-      ([ticket](docs/plans/build-spec-passes-first-try.md))
+- [x] The build queue's e2e passes on its first try, in Chromium too
+      ([ticket](docs/archive/plans/build-spec-passes-first-try.md))
 
 ### Vite+ migration (decided 2026-07-11, containers branch)
 

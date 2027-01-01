@@ -1,35 +1,34 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { tick } from './game';
 
-// TDD spec for the M1 building queue (see PLAN.md)
+/**
+ * The server's clock goes on, so a tick may end right after the order. A laboratory takes two: the
+ * first order of a mine takes one, and could be done before it is seen in the queue.
+ */
+const orderLaboratory = (page: Page) =>
+  page.getByRole('button', { name: 'Build Laboratory' }).click();
+
 test('queue build action', async ({ page }) => {
   page.on('console', (msg) => console.log(msg.text()));
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('#planet h2')).toBeVisible();
 
-  // first building in the list: the metallic mine (starts at level 1)
-  await page.getByRole('button', { name: 'Upgrade' }).first().click();
+  const queue = page.locator('.buildingQueue li');
+  await orderLaboratory(page);
+  await expect(queue.filter({ hasText: 'Laboratory' })).toBeVisible();
 
-  // expect the queued upgrade to show up in the building queue
-  await expect(page.locator('.buildingQueue li').filter({ hasText: 'Level 2' })).toBeVisible();
-
-  // after the queue row appears, page.reload() and expect the queue row is still visible
   await page.reload();
   await page.clock.install();
-  await expect(page.locator('.buildingQueue li').filter({ hasText: 'Level 2' })).toBeVisible();
+  await expect(queue.filter({ hasText: 'Laboratory' })).toBeVisible();
 
-  // Fast-forward time to complete the building
-  // Duration is 4 ticks (40 seconds default msPerIteration)
-  await page.clock.fastForward(50000); // Fast forward 50 seconds
+  await page.clock.fastForward(5 * tick);
+  await expect(queue).toHaveCount(0);
 
-  // expect the queue to be empty (unqueued)
-  await expect(page.locator('.buildingQueue li')).toHaveCount(0);
-
-  // then fast-forward past completion and expect 'Metal Mine Level 2' in .buildingList after another reload
   await page.reload();
   await page.clock.install();
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 2' }),
+    page.locator('.buildingList li').filter({ hasText: 'Laboratory Level 1' }),
   ).toBeVisible();
 });
 
@@ -39,8 +38,7 @@ test('a cancelled build stays cancelled after a reload', async ({ page }) => {
   await expect(page.locator('#planet h2')).toBeVisible();
 
   const queue = page.locator('.buildingQueue li');
-  // the server's clock goes on, and a laboratory takes it several ticks
-  await page.getByRole('button', { name: 'Build Laboratory' }).click();
+  await orderLaboratory(page);
   await expect(queue.filter({ hasText: 'Laboratory' })).toBeVisible();
   await page.getByRole('button', { name: 'Upgrade Metal Mine' }).click();
   await expect(queue.filter({ hasText: 'Metal Mine' })).toBeVisible();
