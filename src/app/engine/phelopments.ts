@@ -184,6 +184,14 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
 /** how many times as fast as the original it goes; balancing, and shown in the menu */
 export const pace = { building: 5, research: 5 };
 
+/** which part of a price takes time; what does not is paid all the same (ADR 0027, 0028) */
+export const takesTime: Record<'building' | 'research', Record<ResourceTypes, boolean>> = {
+  building: { metallic: true, crystalline: true, liquid: false },
+  research: { metallic: true, crystalline: true, liquid: false },
+};
+const untimed = (counts: Record<ResourceTypes, boolean>) =>
+  Object.values(ResourceTypes).filter((type) => !counts[type]);
+
 /** what the original builds in an hour, which is 60 ticks here */
 const buildTimeDivisor = (2500 / 60) * pace.building;
 
@@ -196,7 +204,7 @@ const buildSpeed = {
 /** ADR 0028 */
 const researchTime = {
   divisor: (1000 / 60) * pace.research,
-  untimed: [ResourceTypes.Liquid],
+  untimed: untimed(takesTime.research),
   speed: { lab: Phormula.linear(1, 1) },
   interruptedBy: ['lab'],
   network: { technology: 'tech-network', laboratory: 'lab' },
@@ -233,6 +241,7 @@ export const phormulae = resourcePhormulae
     buildTimeDivisor,
     minBuildTime: 1,
     buildSpeed,
+    untimedToBuild: untimed(takesTime.building),
     researchTime,
     productionBoosts,
     colonies,

@@ -18,6 +18,9 @@ anything but resources.
 - **A planet builds as fast as its own factories allow.** They do not help another planet.
 - **A research is not faster for it.** It belongs to the empire, whose queue knows no factory. A
   higher laboratory shortens it (ADR 0028).
+- **Which part of a price takes time is a rule**, `untimedToBuild`, one switch for each resource. Research has
+  its own (ADR 0028). In the game metal and crystal take time and liquid takes none, as in the original
+  (2026-12-31). All of it is paid.
 - **The shortest time stays** what `minBuildTime` says.
 - **A build keeps its time.** A factory takes its place in the queue like any building, so its next level
   can only stand once no other build runs.

@@ -198,7 +198,8 @@ export class Economy<
   }
 
   protected buildTime(costs: ResourceCollection<ResourceType>): TimeUnit {
-    return this.timeFor(costs, this.phormulae.buildTimeDivisor * this.buildSpeed);
+    const { buildTimeDivisor, untimedToBuild } = this.phormulae;
+    return this.timeFor(costs, buildTimeDivisor * this.buildSpeed, untimedToBuild);
   }
 
   protected researchTime(costs: ResourceCollection<ResourceType>, payer: Built): TimeUnit {
