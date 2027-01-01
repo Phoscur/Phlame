@@ -174,7 +174,8 @@ export class Sandbox {
       });
     } else {
       // commands enter through the empire's trusted log (ADR 0012)
-      this.empire.command(planet.id, { type: ActionTypes.UPDATE, payload, at: queueAt }, queueAt);
+      const command = { type: ActionTypes.UPDATE, payload, at: queueAt, interrupts: true } as const;
+      this.empire.command(planet.id, command, queueAt);
     }
 
     return { id, at, duration, wait, cost: cost.prettyAmount };

@@ -3,7 +3,7 @@ import type { I18n, Language } from './i18n';
 import { EyeIcon, SwitchIcon } from './icons.svg';
 import { LanguageSelect } from './language.dropdown.element';
 import { menuFillsTheScreen, menuIsOpen, setMenu, watchMenu } from './menu';
-import { farBuildings, sandbox } from './page-setting';
+import { farBuildings, interruptions, sandbox } from './page-setting';
 import type { TickSliderElement } from './tick/slider.element';
 
 interface MenuProps {
@@ -100,6 +100,14 @@ export const Menu = ({ t, language, offersSandbox }: MenuProps) => (
             <ph-tick-slider class="menu-sandbox block" />
           </>
         )}
+        <button
+          type="button"
+          aria-pressed="false"
+          class="interruptions-toggle group -mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center justify-between gap-2 rounded px-3 text-left text-ink hover:bg-hover"
+        >
+          {t('nav.interruptions')}
+          <SwitchIcon className="size-7 shrink-0 text-muted group-aria-pressed:text-action" />
+        </button>
         <Pace t={t} />
         <app-clock class="block" />
         <ph-tick class="block" />
@@ -136,6 +144,7 @@ export class MenuElement extends HTMLElement {
     for (const [toggle, setting] of [
       ['.far-buildings-toggle', farBuildings],
       ['.sandbox-toggle', sandbox],
+      ['.interruptions-toggle', interruptions],
     ] as const)
       this.querySelector(toggle)?.setAttribute('aria-pressed', `${setting.isOn()}`);
     this.#toggle.setAttribute('aria-expanded', `${menuIsOpen()}`);
@@ -155,6 +164,9 @@ export class MenuElement extends HTMLElement {
       sandbox.toggle();
       if (!sandbox.isOn())
         this.querySelector<TickSliderElement>('ph-tick-slider')!.returnToThePresent();
+      this.#show();
+    } else if (target.closest('.interruptions-toggle')) {
+      interruptions.toggle();
       this.#show();
     } else if (target.closest('a') && menuFillsTheScreen()) {
       setMenu(false);

@@ -1,5 +1,13 @@
 import { SPEEDS } from '@phlame/engine';
-import { Cost, duration, foldId, inSeconds, isQueueFull, nameOfBuilding } from './building.element';
+import {
+  Cost,
+  duration,
+  foldId,
+  inSeconds,
+  isInterruption,
+  isQueueFull,
+  nameOfBuilding,
+} from './building.element';
 import type { PhlameEntity } from './engine';
 import {
   boostsOf,
@@ -169,6 +177,7 @@ const Output = ({ t, planet, type }: DetailsProps) => {
 /** what keeps an order from starting at once, and the mines from their full yield */
 const Shortages = ({ t, planet, type }: DetailsProps) => {
   const next = nextLevel(planet, type);
+  const refused = isInterruption(planet, type);
   const share = energyShare(planet);
   const taken = scaling(planet, type, 0)[0]
     .rates.filter(([, rate]) => rate < 0)
@@ -198,7 +207,10 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
           )}
         </p>
       ))}
-      {next?.rests && <p class="building-rests mt-2 text-muted">{t('research.rests.why')}</p>}
+      {refused && <p class="building-refused mt-2 text-muted">{t('research.interruption.off')}</p>}
+      {!refused && next?.rests && (
+        <p class="building-rests mt-2 text-muted">{t('research.rests.why')}</p>
+      )}
       {next?.lacksStock && (
         <p class="building-missing mt-2 text-short">
           {amounts.length > 0 ? t('building.short', amounts.join(', ')) : t('building.short.ahead')}
@@ -213,11 +225,14 @@ const Shortages = ({ t, planet, type }: DetailsProps) => {
 const Down = ({ t, planet, type }: DetailsProps) => {
   const ordered = orderedLevel(planet, type);
   if (ordered === 0 || isTechnology(type)) return null;
-  const full = isQueueFull(planet, type);
+  const interrupts = isInterruption(planet, type);
+  const refused = isQueueFull(planet, type)
+    ? t('building.queue.full.short')
+    : interrupts && t('building.after.research');
   const order = { 'data-type': type, 'data-direction': 'down', 'data-planet': planet.id };
   const { cost, duration: build } = downgrade(planet, type);
   const word = t(ordered === 1 ? 'building.action.destroy' : 'building.action.downgrade');
-  const label = full ? `${t('building.queue.full.short')}: ${word}` : undefined;
+  const label = refused ? `${refused}: ${word}` : undefined;
   const text = <span class="sr-only @min-[45rem]:not-sr-only">{word}</span>;
   const question = `destroy-${planet.id}-${type}`;
   return (
@@ -235,7 +250,7 @@ const Down = ({ t, planet, type }: DetailsProps) => {
           type="button"
           {...order}
           data-vanishes={ordered === 2 ? '' : undefined}
-          aria-disabled={`${full}`}
+          aria-disabled={`${!!refused}`}
           aria-label={label}
           class={`${quiet} phlame-grade-btn`}
         >
@@ -247,7 +262,7 @@ const Down = ({ t, planet, type }: DetailsProps) => {
           <button
             key="destroy"
             type="button"
-            aria-disabled={`${full}`}
+            aria-disabled={`${!!refused}`}
             aria-label={label}
             aria-expanded="false"
             aria-controls={question}
@@ -269,7 +284,7 @@ const Down = ({ t, planet, type }: DetailsProps) => {
                 type="button"
                 {...order}
                 data-vanishes=""
-                aria-disabled={`${full}`}
+                aria-disabled={`${!!refused}`}
                 class={`${quiet} phlame-grade-btn text-action ring-1 ring-inset ring-edge`}
               >
                 <DestroyIcon className="size-5 shrink-0" />

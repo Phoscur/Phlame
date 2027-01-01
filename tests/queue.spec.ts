@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { arrive, later, own, tick, wider } from './game';
-import { closeMenu, openMenu } from './menu';
+import { allowInterruptions, closeMenu, openMenu } from './menu';
 import { staticGame } from '../playwright.config';
 
 const queue = (page: Page) => page.locator('ph-queue');
@@ -380,6 +380,30 @@ test('a research waits for its laboratory, then takes the place beside the build
   await next.click();
   await page.clock.fastForward(60 * tick);
   await expect(page.locator('.technologyList .building-level').first()).toHaveText('Level 1');
+});
+
+test('a laboratory keeps its level during a research until the player allows both', async ({
+  page,
+}) => {
+  await arrive(page, 1280);
+  await own(page, 10_000);
+  const laboratory = page.locator('.buildingList .phlame-grade-btn[data-type=lab]');
+  await laboratory.click();
+  await page.clock.fastForward(40 * tick);
+  await page.locator('.technologyList .phlame-grade-btn[data-type=tech-energy]').click();
+  await expect(laboratory).toHaveAccessibleName('In research: Upgrade Laboratory to level 2');
+  await expect(laboratory).toHaveAttribute('aria-disabled', 'true');
+
+  await allowInterruptions(page);
+  await expect(laboratory).toHaveAccessibleName('Upgrade Laboratory to level 2');
+  await laboratory.click();
+  await expect(shown(page)).toHaveText(/Laboratory/);
+  await expect(page.locator('.researchQueue > li')).toContainText('Waits for the laboratory');
+
+  await page.reload();
+  await expect(page.locator('.researchQueue > li')).toContainText('Energy Technology');
+  await openMenu(page);
+  await expect(page.locator('.interruptions-toggle')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('on a wide screen the research stands below the build queue', async ({ page }) => {

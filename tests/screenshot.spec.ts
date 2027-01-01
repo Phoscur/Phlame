@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import { components, previewWidths, showComponent, showWidth } from './catalog';
 import { arrive, know, later, own, tick, visitPlanets } from './game';
-import { openMenu, openSandbox, sandboxToggle } from './menu';
+import { allowInterruptions, openMenu, openSandbox, sandboxToggle } from './menu';
 
 /* The screens a reviewer looks at — the checked-in, reviewable replacement for ad-hoc
  * screenshot scripts (see PLAN-CONTAINERS.md). CI uploads these files as the
@@ -193,6 +193,12 @@ for (const width of [390, 1440]) {
     await page.clock.fastForward(30 * tick);
     await order(/^Research Energy Technology/);
     await page.clock.fastForward(2 * tick);
+    const refused = page.getByRole('button', { name: /^In research: .*Laboratory/ });
+    await expect(refused).toHaveCount(1);
+    await refused.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `screenshots/lab-during-research-off-${width}.png` });
+    await allowInterruptions(page);
+    await expect(refused).toHaveCount(0);
     await order(/^(Build|Upgrade) Laboratory/);
     await order(/^Upgrade Metal Mine/);
     await page.clock.fastForward(tick);

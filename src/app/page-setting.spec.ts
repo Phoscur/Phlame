@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { Signal } from 'signal-polyfill';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as settings from './page-setting';
 
@@ -33,6 +34,13 @@ describe.each(Object.entries(settings))('the setting %s', (_, setting) => {
     setting.toggle();
     await paint();
     expect(setting.isOn()).toBe(false);
+  });
+
+  it('tells whoever depends on it', () => {
+    const asked = new Signal.Computed(() => setting.isOn());
+    expect(asked.get()).toBe(false);
+    setting.toggle();
+    expect(asked.get()).toBe(true);
   });
 
   it('changes nothing about the others', async () => {

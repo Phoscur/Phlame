@@ -214,6 +214,22 @@ export class Phlame<
     return this.economy.interruptsResearch(payload['phelopmentID'] as PhelopmentIdentifier);
   }
 
+  /**
+   * Whether an order given here would interrupt a research that this planet pays for, or be a research
+   * that the laboratory holds up: as long as an order for the one is open, the other gets in its way
+   */
+  wouldInterrupt(type: PhelopmentIdentifier): boolean {
+    if (this.economy.interruptsResearch(type)) {
+      return this.crew.some(
+        (member) => member !== this && member.open.some((order) => member.payerOf(order) === this),
+      );
+    }
+    const isResearch = this.levelOf(type) === undefined;
+    return (
+      isResearch && this.open.some((order) => this.economy.interruptsResearch(gradeOf(order).type))
+    );
+  }
+
   /** whether a research that this planet pays for stands still at present */
   get interruptsResearch(): boolean {
     const [head] = this.open;

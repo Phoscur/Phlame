@@ -25,6 +25,16 @@ export async function openSandbox(page: Page) {
   await expect(sandboxToggle(page)).toHaveAttribute('aria-pressed', 'true');
 }
 
+export const interruptionsToggle = (root: Page | Locator) =>
+  root.getByRole('button', { name: 'Extend laboratory during research' });
+
+export async function allowInterruptions(page: Page) {
+  await openMenu(page);
+  await interruptionsToggle(page).click();
+  await expect(interruptionsToggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await closeMenu(page);
+}
+
 export const languageChoice = (root: Page | Locator) =>
   root.getByRole('combobox', { name: /^(Language|Sprache)$/ });
 

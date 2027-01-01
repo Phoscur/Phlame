@@ -18,6 +18,7 @@ import {
   NotCancellable,
   NothingToDowngrade,
   NothingToRegulate,
+  ResearchInterrupted,
   SPEEDS,
   StockTooSmall,
   TickObserved,
@@ -217,6 +218,9 @@ export class Empire<
     }
     const unmet = grade === 'up' ? this.unmet(planet.id, phelopmentID) : [];
     if (unmet.length > 0) throw new DependenciesUnmet(phelopmentID, unmet);
+    if (!command.interrupts && planet.wouldInterrupt(phelopmentID)) {
+      throw new ResearchInterrupted(phelopmentID, planet.id);
+    }
   }
 
   /**

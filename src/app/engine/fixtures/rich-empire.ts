@@ -43,6 +43,7 @@ export function empireWith(levels: Levels, planets = ['P']) {
       {
         type: 'update',
         payload: { id: `A-${empire.log.length}`, phelopmentID, grade: 'up' },
+        interrupts: true,
       },
       empire.lastTick,
     );

@@ -16,6 +16,7 @@ export const actionSchema = z.discriminatedUnion('type', [
       phelopmentID: z.string(),
       grade: z.enum(['up', 'down']),
     }),
+    interrupts: z.boolean().optional(),
     at: orderedAt,
   }),
   z.object({

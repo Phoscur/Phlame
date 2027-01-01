@@ -80,7 +80,8 @@ function playDue<R extends ResourceIdentifier, P extends PhelopmentIdentifier>(
     if (isBeyondMeans(empire, planet, entry)) continue;
     try {
       const { type, payload } = entry;
-      empire.command(planet, { type, payload } as Command, now);
+      // the log does not say what the player had switched on, and it was let through once
+      empire.command(planet, { type, payload, interrupts: true } as Command, now);
     } catch (e) {
       if (!(e instanceof CommandRefused)) throw e;
       if (e.passes) {
