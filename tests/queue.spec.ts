@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { arrive, own, tick, wider } from './game';
+import { arrive, later, own, tick, wider } from './game';
 import { closeMenu, openMenu } from './menu';
 import { staticGame } from '../playwright.config';
 
@@ -98,11 +98,12 @@ test('on a phone the queue is one strip with a slot for every order the planet c
 
 test('a slot opens one line below the strip, and only one at a time', async ({ page }) => {
   await arrive(page, 390);
+  await later(page);
   await build(page, 0, 3);
   await page.clock.fastForward(tick);
   const [metal, solar] = [slots(page).nth(0), slots(page).nth(1)];
-  await expect(metal).toHaveAccessibleName('Metal Mine to level 2, done in 10s');
-  await expect(solar).toHaveAccessibleName('Solar Plant to level 2, done in 40s');
+  await expect(metal).toHaveAccessibleName('Metal Mine to level 6, done in 10s');
+  await expect(solar).toHaveAccessibleName('Solar Plant to level 6, done in 40s');
   await expect(opened(page)).toHaveCount(0);
 
   await metal.click();
@@ -114,7 +115,7 @@ test('a slot opens one line below the strip, and only one at a time', async ({ p
   await solar.click();
   await expect(metal).toHaveAttribute('aria-expanded', 'false');
   await expect(opened(page)).toHaveCount(1);
-  await expect(opened(page)).toContainText(/Solar Plant.*Level 2.*Waiting.*done in.*40s/s);
+  await expect(opened(page)).toContainText(/Solar Plant.*Level 6.*Waiting.*done in.*40s/s);
   const row = await strip(page).boundingBox();
   expect((await opened(page).boundingBox())!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
   expect((await cancel(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -151,6 +152,7 @@ test('Escape and leaving close the line below the strip', async ({ page }) => {
 
 test('a tick leaves the opened order open and the focus where it is', async ({ page }) => {
   await arrive(page, 390);
+  await later(page);
   await build(page, 0, 3, 2);
   const liquid = slots(page).filter({ has: page.locator('[data-type=mine-liquid]') });
   await liquid.click();
@@ -171,6 +173,7 @@ test('an opened order that starts stays open without Cancel and keeps the focus'
   page,
 }) => {
   await arrive(page, 390);
+  await later(page);
   await build(page, 0, 3);
   await slots(page).nth(1).click();
   await page.keyboard.press('Tab');
@@ -186,6 +189,7 @@ test('when the opened order ends, its line closes and the next slot has the focu
   page,
 }) => {
   await arrive(page, 390);
+  await later(page);
   await build(page, 0, 3);
   await page.clock.fastForward(tick);
   await slots(page).first().click();
@@ -218,6 +222,7 @@ test('a slot has the colour of its resource, and the running one says so by its 
   page,
 }) => {
   await arrive(page, 390);
+  await later(page);
   await build(page, 0, 3, 0);
   await page.clock.fastForward(tick);
   const looks = () =>
@@ -277,6 +282,7 @@ test('a started order shows its progress and no cancel, the next one takes its p
   page,
 }) => {
   await arrive(page, 1280);
+  await later(page);
   await build(page, 2, 3);
   await page.clock.fastForward(tick);
   const [first, second] = [orders(page).nth(0), orders(page).nth(1)];
@@ -297,14 +303,15 @@ test('a started order shows its progress and no cancel, the next one takes its p
 
 test('an order that lacks stock says so and when it is done', async ({ page }) => {
   await arrive(page, 390);
+  await later(page);
   await own(page, 0);
   await build(page, 0);
   const slot = slots(page).first();
-  await expect(slot).toHaveAccessibleName('Metal Mine to level 2, lacks stock, done in 50s');
+  await expect(slot).toHaveAccessibleName('Metal Mine to level 6, lacks stock, done in 1m');
   await slot.click();
-  await expect(opened(page)).toContainText(/Lacks stock.*50s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*1m/s);
   await page.clock.fastForward(tick);
-  await expect(opened(page)).toContainText(/Lacks stock.*40s/s);
+  await expect(opened(page)).toContainText(/Lacks stock.*50s/s);
 });
 
 test('after a cancel no other order holds the focus', async ({ page }) => {
@@ -359,7 +366,7 @@ test('a research waits for its laboratory, then takes the place beside the build
 
   await next.click();
   const research = page.locator('.research-strip').getByRole('button');
-  await expect(research).toHaveAccessibleName('Energy Technology to level 1, done in 4m');
+  await expect(research).toHaveAccessibleName('Energy Technology to level 1, done in 40s');
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await build(page, 0);
   const [mine, energy] = [await slots(page).first().boundingBox(), await research.boundingBox()];
@@ -386,8 +393,9 @@ test('on a wide screen the research stands below the build queue', async ({ page
 
 test('a focused cancel stays with its order when the one before is done', async ({ page }) => {
   await arrive(page, 1280);
+  await later(page);
   await build(page, 0, 3, 2);
-  const cancel = queue(page).getByRole('button', { name: 'Cancel Liquid Synthesizer, level 1' });
+  const cancel = queue(page).getByRole('button', { name: 'Cancel Liquid Synthesizer, level 5' });
   await cancel.focus();
   await page.clock.fastForward(3 * tick);
   await expect(orders(page)).toHaveCount(2);
@@ -401,6 +409,7 @@ test('the order that fills the queue leaves the focus where it is, and says why 
   page,
 }) => {
   await arrive(page, 1280);
+  await later(page);
   await build(page, 0, 0, 0, 0);
   const next = upgrades(page).first();
   await next.focus();
@@ -417,6 +426,7 @@ test('the order that fills the queue leaves the focus where it is, and says why 
 
 test('a second click while an order is on its way orders nothing', async ({ page }) => {
   await arrive(page, 1280);
+  await later(page);
   await upgrades(page)
     .first()
     .evaluate((button: HTMLElement) => {

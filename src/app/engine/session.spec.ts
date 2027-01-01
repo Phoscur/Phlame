@@ -103,16 +103,16 @@ describe('both command ports', () => {
     const entries: LogEntryJSON[] = [];
     entries.push(await give(upgrade('A-1', BIRTH)));
     entries.push(await give(upgrade('A-2', BIRTH)));
-    atTick(BIRTH + 5);
-    entries.push(await give(upgrade('A-3', BIRTH + 3))); // into the unobserved window
+    atTick(BIRTH + 2);
+    entries.push(await give(upgrade('A-3', BIRTH + 1))); // into the unobserved window
     entries.push(await give(cancel('A-3', BIRTH + 99))); // clamped to the clock's tick
-    entries.push(await give(regulate(70, BIRTH + 5)));
+    entries.push(await give(regulate(70, BIRTH + 2)));
     entries.push(await give(rename(' Alpha ')));
     const refusals: string[] = [];
     for (const command of [
-      upgrade('A-4', BIRTH + 4),
-      cancel('nobody', BIRTH + 5),
-      regulate(75, BIRTH + 5),
+      upgrade('A-4', BIRTH + 1),
+      cancel('nobody', BIRTH + 2),
+      regulate(75, BIRTH + 2),
       rename('a'.repeat(21)),
       colonize,
     ]) {
@@ -133,10 +133,10 @@ describe('both command ports', () => {
     expect(inBrowser.entries.map(({ seq, tick, type }) => [seq, tick, type])).toEqual([
       [0, BIRTH, ActionTypes.UPDATE],
       [1, BIRTH, ActionTypes.UPDATE],
-      [2, BIRTH + 3, ActionTypes.UPDATE],
-      [3, BIRTH + 5, ActionTypes.CANCEL],
-      [4, BIRTH + 5, ActionTypes.REGULATE],
-      [5, BIRTH + 5, ActionTypes.RENAME],
+      [2, BIRTH + 1, ActionTypes.UPDATE],
+      [3, BIRTH + 2, ActionTypes.CANCEL],
+      [4, BIRTH + 2, ActionTypes.REGULATE],
+      [5, BIRTH + 2, ActionTypes.RENAME],
     ]);
     for (const { refusals } of [inBrowser, onServer]) {
       expect(refusals).toEqual([

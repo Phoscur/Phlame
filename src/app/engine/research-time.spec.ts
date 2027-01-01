@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { empireWith } from './fixtures/rich-empire';
 import { nextLevel, scaling, speedOf } from './next-level';
+import { pace, phormulae } from './phelopments';
 
 const later = 100_000;
 
@@ -8,16 +9,20 @@ const timeWith = (lab: number, factories = {}) =>
   nextLevel(empireWith({ lab, ...factories }).planet, 'tech-energy')!.duration;
 
 describe('the time of a research', () => {
-  it.each([1, 2, 5, 12])('is that of the original with a laboratory at level %d', (lab) => {
-    const { planet } = empireWith({ lab });
-    const { cost, duration } = nextLevel(planet, 'tech-energy')!;
-    const [metal, crystal] = ['metallic', 'crystalline'].map(
-      (type) => cost.asArray.find((resource) => resource.type === type)?.amount ?? 0,
-    );
-    const hours = (metal + crystal) / (1000 * (1 + lab));
+  it.each([1, 2, 5, 12])(
+    'is that of the original, by the pace of this universe, with a laboratory at level %d',
+    (lab) => {
+      const { planet } = empireWith({ lab });
+      const { cost, duration } = nextLevel(planet, 'tech-energy')!;
+      const [metal, crystal] = ['metallic', 'crystalline'].map(
+        (type) => cost.asArray.find((resource) => resource.type === type)?.amount ?? 0,
+      );
+      const hours = (metal + crystal) / (1000 * (1 + lab));
 
-    expect(duration).toBe(Math.floor(hours * 60));
-  });
+      const ticks = Math.floor((hours * 60) / pace.research);
+      expect(duration).toBe(Math.max(phormulae.minBuildTime, ticks));
+    },
+  );
 
   it('is not shortened by the factories', () => {
     expect(timeWith(1, { robotics: 9, nanites: 2 })).toBe(timeWith(1));

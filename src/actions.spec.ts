@@ -4,7 +4,7 @@ import { createActionsRoute } from './actions';
 import type { EmpireEnv } from './empire.middleware';
 import { ActionTypes, QueueFull, TickObserved } from '@phlame/engine';
 import type { EngineService } from './engine.server';
-import { emptyEmpire } from './app/engine/universe';
+import { emptyEmpire, sandboxUniverse } from './app/engine/universe';
 
 // the route runs behind empireMiddleware, which stashes the session's empire on the
 // context (see empire.middleware.ts) - fake that here
@@ -212,7 +212,7 @@ describe('actionsRoute cancel', () => {
   const command = (id: string) =>
     empire.enqueue(
       ActionTypes.UPDATE,
-      { id, phelopmentID: 'mine-metallic', grade: 'up' },
+      { id, phelopmentID: 'lab', grade: 'up' },
       [empire.entity('P1')],
       0,
     );
@@ -224,7 +224,7 @@ describe('actionsRoute cancel', () => {
     });
 
   beforeEach(() => {
-    empire = emptyEmpire('E', 'P1', 0);
+    empire = sandboxUniverse.birth(sandboxUniverse.genesis('E', ['P1'], 0));
     fakeEngine = {
       time: { tick: 1, timeMS: 1000 },
       saveSession: vi.fn(),

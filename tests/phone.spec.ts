@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { later } from './game';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { staticGame as game } from '../playwright.config';
 import {
@@ -161,6 +162,7 @@ for (const lang of ['en', 'de'] as const) {
 
   test(`only a waiting build offers Cancel (${lang})`, async ({ page }, testInfo) => {
     await open(page, lang);
+    await later(page);
     const upgrade = page.getByRole('button', { name: word.upgrade });
     const slots = page.locator('.queue-strip').getByRole('button');
     await upgrade.first().click();
@@ -182,6 +184,6 @@ for (const lang of ['en', 'de'] as const) {
     await picture(page, testInfo, `one build runs, one waits (${lang})`);
     await cancel.click();
     await expect(slots).toHaveCount(1);
-    await expect(slots).toHaveAccessibleName(new RegExp(`${word.level} 2`, 'i'));
+    await expect(slots).toHaveAccessibleName(new RegExp(`${word.level} 6`, 'i'));
   });
 }

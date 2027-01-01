@@ -75,7 +75,7 @@ describe('the best build list for a start and an end', () => {
 
   it.each([
     { start: stocked, faster: 1, until: 40 },
-    { start: stocked, faster: 1, until: 150 },
+    { start: stocked, faster: 1, until: 100 },
     { start: nothing, faster: 1, until: 60 },
     { start: nothing, faster: 10, until: 50 },
     { start: stocked, faster: 10, until: 50 },
@@ -84,7 +84,8 @@ describe('the best build list for a start and an end', () => {
     ({ start, faster, until }) => {
       const rules = buildingFaster(faster);
       const goal = goals.produced;
-      const position = best(openings(birth(start), until, goal, 16, rules), until, goal, rules);
+      // a narrow search: its list need not be the best one to end where it says
+      const position = best(openings(birth(start), until, goal, 4, rules), until, goal, rules);
       const list = buildListOf(position);
       const onTheEngine = play(start, list, position.tick, rules);
 

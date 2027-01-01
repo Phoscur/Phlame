@@ -181,6 +181,12 @@ export const prosumptions: ProsumptionLookup<Resources, PhelopmentIdentifier> = 
   'tech-astrophysics': {},
 };
 
+/** how many times as fast as the original it goes; balancing, and shown in the menu */
+export const pace = { building: 5, research: 5 };
+
+/** what the original builds in an hour, which is 60 ticks here */
+const buildTimeDivisor = (2500 / 60) * pace.building;
+
 /** ADR 0027 */
 const buildSpeed = {
   robotics: Phormula.linear(1, 1),
@@ -189,7 +195,7 @@ const buildSpeed = {
 
 /** ADR 0028 */
 const researchTime = {
-  divisor: 1000 / 60,
+  divisor: (1000 / 60) * pace.research,
   untimed: [ResourceTypes.Liquid],
   speed: { lab: Phormula.linear(1, 1) },
   interruptedBy: ['lab'],
@@ -223,7 +229,14 @@ const colonies = {
 export const phormulae = resourcePhormulae
   .withRequirements(requirements)
   .withProsumptions(prosumptions)
-  .with({ buildSpeed, researchTime, productionBoosts, colonies });
+  .with({
+    buildTimeDivisor,
+    minBuildTime: 1,
+    buildSpeed,
+    researchTime,
+    productionBoosts,
+    colonies,
+  });
 
 const phelopment =
   <Type extends string>(type: Type) =>

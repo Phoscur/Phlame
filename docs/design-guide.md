@@ -94,6 +94,8 @@ appearance, session, clock and tick. The time slider is a development tool and s
   the state. Escape closes the menu and gives the focus back to the button. A question that is open
   in the menu closes first.
 - A closed menu is not displayed, so Tab does not reach it.
+- At its foot stands how many times as fast as the original this universe builds and researches, above
+  the clock.
 - The links to the planet and to its buildings lead to the planet in view.
 
 The state is `data-menu` on `<html>` ([`menu.ts`](../src/app/menu.ts)). The variant `menu-open:`

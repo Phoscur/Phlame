@@ -44,13 +44,13 @@ import { queueToJSX } from './queue.element';
 import { stockToJSX } from './resources.element';
 import { TechnologyPicture } from './technology.element';
 import storedBeforeTheOriginalNumbers from './engine/fixtures/before-the-original-numbers.json?raw';
+import { atOriginalPace } from './engine/fixtures/original-pace';
 import { empireWith, type Levels } from './engine/fixtures/rich-empire';
 import { levelOf } from './engine/next-level';
 import { emptyEmpire, sandboxUniverse, universe } from './engine/universe';
 import {
   defaultTechnologies,
   phelopments,
-  phormulae,
   requirements,
   type PhelopmentIdentifier,
 } from './engine/phelopments';
@@ -130,14 +130,15 @@ const collected = ([metallic, crystalline, liquid]: Amounts) =>
     new LiquidResource(liquid),
   ]);
 
-const withQueueSlots = (slots: number) => phormulae.with({ queueSlots: Phormula.constant(slots) });
+const withQueueSlots = (slots: number) =>
+  atOriginalPace.with({ queueSlots: Phormula.constant(slots) });
 
 function planetFixture(
   id: string,
   amounts: Amounts,
   levels: Levels,
   limits?: Amounts,
-  rules = phormulae,
+  rules = atOriginalPace,
 ) {
   const stock = new Stock<ResourceIdentifier>(collected(amounts), limits && collected(limits));
   const built = Object.entries(levels).map(([type, level]) =>

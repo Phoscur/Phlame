@@ -29,20 +29,25 @@ interface Hand {
   /** what every resource of every planet stands at */
   amount?: number;
   technology?: { type: string; level: number };
+  /** the levels of buildings, on every planet */
+  buildings?: Record<string, number>;
 }
 
 /** changes the stored game by hand, and starts it again */
 async function tamper(page: Page, hand: Hand) {
-  await page.evaluate(({ amount, technology }) => {
+  await page.evaluate(({ amount, technology, buildings = {} }) => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('phlame:'))!;
     return navigator.locks.request(key, () => {
       const { empire, ...save } = JSON.parse(localStorage.getItem(key)!);
-      for (const planet of empire.entities)
-        if (amount !== undefined)
-          planet.stock.resources = ['metallic', 'crystalline', 'liquid'].map((type) => ({
-            type,
-            amount,
-          }));
+      for (const planet of empire.entities) {
+        for (const building of planet.phelopments)
+          building.level = buildings[building.type] ?? building.level;
+        if (amount === undefined) continue;
+        planet.stock.resources = ['metallic', 'crystalline', 'liquid'].map((type) => ({
+          type,
+          amount,
+        }));
+      }
       for (const known of empire.research.phelopments)
         if (known.type === technology?.type) known.level = technology!.level;
       localStorage.setItem(key, JSON.stringify({ ...save, empire }));
@@ -58,6 +63,13 @@ export const own = (page: Page, amount: number) => tamper(page, { amount });
 /** the stored game with a technology at a level */
 export const know = (page: Page, type: string, level: number) =>
   tamper(page, { technology: { type, level } });
+
+/** the stored game some levels later, where the next one takes a mine more than a tick */
+export const later = (page: Page) =>
+  tamper(page, {
+    amount: 10_000,
+    buildings: { 'mine-metallic': 5, 'mine-crystalline': 5, 'mine-liquid': 4, 'power-solar': 5 },
+  });
 
 /** how far the page can be moved to the side */
 export const wider = (page: Page) =>

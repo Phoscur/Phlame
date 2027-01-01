@@ -338,6 +338,11 @@ export class Phlame<
     return this.tick;
   }
 
+  /** the rules it goes by */
+  get phormulae() {
+    return this.economy.phormulae;
+  }
+
   get productionTable() {
     return this.economy.resources.productionTable;
   }

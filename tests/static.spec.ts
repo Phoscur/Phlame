@@ -5,6 +5,7 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
  * playwright.config.ts builds and serves it. */
 import { staticGame as game } from '../playwright.config';
 import { components, showComponent } from './catalog';
+import { later } from './game';
 import { openMenu, sandboxToggle, speak } from './menu';
 
 const buildFolder = 'dist/static';
@@ -74,30 +75,34 @@ test('a page whose scripts a deploy has replaced says so instead of staying blan
   await expect(hint).toHaveCount(0);
 });
 
-test('a new player upgrades a mine, leaves, and finds it where the ticks put it', async ({
+/** no tick passes in any tab, so no order is done before the test has looked at it */
+const standStill = (page: Page) => page.clock.setFixedTime(start);
+
+test('a player upgrades a mine, leaves, and finds it where the ticks put it', async ({
   page,
 }, testInfo) => {
   await page.clock.install({ time: start });
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
+  await later(page);
 
   await upgrade(page).click();
   await page.clock.fastForward(3 * tick);
   await expect(queue(page)).toHaveCount(0);
 
   await upgrade(page).click();
-  await expect(queue(page).filter({ hasText: /Level 3.*Starts now/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 7.*Starts now/ })).toBeVisible();
   // the build fetches its cost with the first tick
   await page.clock.fastForward(tick);
-  await expect(queue(page).filter({ hasText: /Level 3.*Building.*30s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 7.*Building.*30s/ })).toBeVisible();
   const building = await metal(page);
-  expect(building.amount).toBeLessThan(500 + 4 * building.rate);
+  expect(building.amount).toBeLessThan(10_000 + 4 * building.rate);
   expect(building.rate).toBeGreaterThan(0);
 
   await page.goto('about:blank');
   await page.clock.fastForward(2 * tick);
   await page.goto(game);
-  await expect(queue(page).filter({ hasText: /Level 3.*Building.*10s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 7.*Building.*10s/ })).toBeVisible();
   expect((await metal(page)).amount).toBe(building.amount + 2 * building.rate);
   await picture(page, testInfo, 'the game from static files');
 
@@ -105,7 +110,7 @@ test('a new player upgrades a mine, leaves, and finds it where the ticks put it'
   await page.clock.fastForward(3 * tick);
   await page.goto(game);
   await expect(
-    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 3' }),
+    page.locator('.buildingList li').filter({ hasText: 'Metal Mine Level 7' }),
   ).toBeVisible();
   await expect(queue(page)).toHaveCount(0);
   const built = await metal(page);
@@ -134,6 +139,7 @@ test('the catalog ships beside the game', async ({ page }) => {
 });
 
 test('a cancelled build stays cancelled after a reload', async ({ page }) => {
+  await standStill(page);
   await page.goto(game);
   await upgrade(page).click();
   await expect(queue(page)).toHaveCount(1);
@@ -164,6 +170,7 @@ const hearNothing = () =>
   window.addEventListener('storage', (event) => event.stopImmediatePropagation());
 
 test('two tabs that order at once lose no command', async ({ page, context }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -195,6 +202,7 @@ test('a tab that still sees the save from before a command keeps that command', 
   page,
   context,
 }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -220,6 +228,7 @@ test('a command shows in the other tab at once, and neither is loaded again', as
   page,
   context,
 }) => {
+  await standStill(page);
   await page.goto(game);
   await expect(planet(page)).toBeVisible();
   const other = await context.newPage();
@@ -232,8 +241,8 @@ test('a command shows in the other tab at once, and neither is loaded again', as
   await upgrade(page).click();
   await expect(queue(other)).toHaveCount(1);
   await upgrade(other).click();
-  await expect(queue(page)).toHaveCount(2);
   await expect(queue(other)).toHaveCount(2);
+  await expect(queue(page)).toHaveCount(2);
   await expect.poll(() => loads).toEqual({ page: 0, other: 0 });
 });
 

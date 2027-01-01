@@ -3,6 +3,7 @@ import { empireWith, type Levels } from './fixtures/rich-empire';
 import { boostsOf, nextLevel, rates, unmetFor } from './next-level';
 import {
   defaultTechnologies,
+  pace,
   phormulae,
   requirements,
   type PhelopmentIdentifier,
@@ -111,7 +112,7 @@ describe('the research network', () => {
     )!.duration;
   const crystalOfLevel4 = 800 * 2 ** 3;
   const timeOf = (laboratories: number) =>
-    Math.floor((crystalOfLevel4 / (1000 * (1 + laboratories))) * 60);
+    Math.floor(((crystalOfLevel4 / (1000 * (1 + laboratories))) * 60) / pace.research);
 
   it('adds the level of one more laboratory with each level', () => {
     expect([0, 1, 2, 3, 4].map((level) => timeWith(level))).toEqual(

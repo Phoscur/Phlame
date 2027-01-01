@@ -43,10 +43,10 @@ describe('Sandbox (console/MCP)', () => {
 
   it('shows which build runs since when, and which one waits', () => {
     const sandbox = Sandbox.create('Running');
-    sandbox.grade('mine-metallic', 'up');
+    sandbox.grade('lab', 'up');
     sandbox.grade('power-solar', 'up');
     sandbox.advance(1);
-    expect(sandbox.state()).toContain('mine-metallic up ordered@0 (building since 0)');
+    expect(sandbox.state()).toContain('lab up ordered@0 (building since 0)');
     expect(sandbox.state()).toContain('power-solar up ordered@0 (waiting)');
   });
 

@@ -53,9 +53,12 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await page.clock.pauseAt(new Date(start.getTime() + tick / 10));
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
-  await page.getByRole('button', { name: 'Upgrade' }).first().click();
+  for (const orders of [1, 2]) {
+    await page.getByRole('button', { name: 'Upgrade' }).first().click();
+    await expect(queue(page)).toHaveCount(orders);
+  }
   await page.clock.fastForward(tick);
-  await expect(queue(page).filter({ hasText: /Level 2.*10s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 3.*10s/ })).toBeVisible();
   const amount = (await metal(page).textContent())!;
 
   await openMenu(page);
@@ -69,12 +72,12 @@ test('a save leaves as a file and the planet comes back as it left', async ({ pa
   await openMenu(page);
   await importSave(page, file.text);
   await expect(question(page)).toContainText(other);
-  await expect(question(page)).toContainText(`${id} (1 order`);
+  await expect(question(page)).toContainText(`${id} (2 orders`);
   await picture(page, testInfo, 'an import asks before it replaces');
   await question(page).getByRole('button', { name: 'Confirm' }).click();
 
   await expect(empire(page)).toHaveAttribute('id', id);
-  await expect(queue(page).filter({ hasText: /Level 2.*10s/ })).toBeVisible();
+  await expect(queue(page).filter({ hasText: /Level 3.*10s/ })).toBeVisible();
   await expect(metal(page)).toHaveText(amount);
 
   // it is a game again, not a picture of one
@@ -141,6 +144,8 @@ test('an import asks again when another tab went on playing', async ({ page, con
   await page.addInitScript(() =>
     window.addEventListener('storage', (event) => event.stopImmediatePropagation()),
   );
+  // no tick passes in either tab, or the order would be done
+  await page.clock.setFixedTime(start);
   await page.goto(game);
   const id = (await empire(page).getAttribute('id'))!;
   await openMenu(page);

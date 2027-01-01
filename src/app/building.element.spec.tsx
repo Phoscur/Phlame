@@ -11,24 +11,19 @@ import {
 import { BuildingPicture, buildingState, duration } from './building.element';
 import type { PhlameEntity } from './engine';
 import { nextLevel } from './engine/next-level';
-import {
-  defaultPhelopments,
-  phelopments,
-  phormulae,
-  type PhelopmentIdentifier,
-} from './engine/phelopments';
+import { defaultPhelopments, phelopments, type PhelopmentIdentifier } from './engine/phelopments';
 import { CrystallineResource, MetallicResource, type ResourceIdentifier } from './engine/resources';
-import { emptyEmpire } from './engine/universe';
+import { atOriginalPace } from './engine/fixtures/original-pace';
 import { useTranslations } from './i18n';
 import { planetToJSX } from './planet.element';
 
 const born = 7;
-const fresh = () => emptyEmpire('E-row', 'P-row', born).entities[0];
+const fresh = () => poor(500);
 function poor(amount = 1, built = defaultPhelopments) {
   const stock = new Stock<ResourceIdentifier>(
     ResourceCollection.fromArray([new MetallicResource(amount), new CrystallineResource(amount)]),
   );
-  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(phormulae, {
+  const universe = new Universe<ResourceIdentifier, PhelopmentIdentifier>(atOriginalPace, {
     stock,
     phelopments: built,
   });

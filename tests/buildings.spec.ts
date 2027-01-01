@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { arrive, own, tick, wider } from './game';
+import { arrive, later, own, tick, wider } from './game';
 
 const rows = (page: Page) => page.locator('.buildingList > li:visible');
 const rowOf = (page: Page, name: string) =>
@@ -69,30 +69,32 @@ const spilling = (page: Page) =>
 
 test('a picture follows the queue, and a tick leaves the others alone', async ({ page }) => {
   await arrive(page, 1280);
+  await later(page);
   await mark(page);
   await rowOf(page, 'Metal Mine').getByRole('button', { name: 'Upgrade' }).click();
-  await expect(rowOf(page, 'Metal Mine')).toContainText('Level 1 → 2');
-  await expect(picture(page, 'Metal Mine, level 1, running')).toBeVisible();
+  await expect(rowOf(page, 'Metal Mine')).toContainText('Level 5 → 6');
+  await expect(picture(page, 'Metal Mine, level 5, running')).toBeVisible();
 
   await page.clock.fastForward(tick);
-  await expect(picture(page, 'Metal Mine, level 1, under construction')).toBeVisible();
+  await expect(picture(page, 'Metal Mine, level 5, under construction')).toBeVisible();
   const [ordered, ...others] = await marked(page);
   expect(ordered).toBe(false);
   expect(others).not.toContain(false);
 
   await page.clock.fastForward(5 * tick);
-  await expect(picture(page, 'Metal Mine, level 2, running')).toBeVisible();
+  await expect(picture(page, 'Metal Mine, level 6, running')).toBeVisible();
   expect((await marked(page)).slice(1)).not.toContain(false);
 });
 
 test('the button of the next level keeps the focus over a click and a tick', async ({ page }) => {
   await arrive(page, 1280);
+  await later(page);
   const next = rowOf(page, 'Metal Mine').locator('.phlame-grade-btn');
   await next.focus();
   await page.keyboard.press('Enter');
-  await expect(next).toHaveAccessibleName('Upgrade Metal Mine to level 3');
+  await expect(next).toHaveAccessibleName('Upgrade Metal Mine to level 7');
   await page.clock.fastForward(tick);
-  await expect(picture(page, 'Metal Mine, level 1, under construction')).toBeVisible();
+  await expect(picture(page, 'Metal Mine, level 5, under construction')).toBeVisible();
   await expect(next).toBeFocused();
 });
 
@@ -100,7 +102,7 @@ test('the button says when the level would be done, and marks a stock that is to
   page,
 }) => {
   await arrive(page, 390);
-  await own(page, 10_000);
+  await later(page);
   const done = rows(page).locator('.building-done');
   const short = rows(page).locator('.building-done.text-short');
   await expect(short).toHaveCount(0);
