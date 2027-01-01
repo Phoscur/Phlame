@@ -7,12 +7,12 @@ import {
   ResourceCollection,
   Stock,
   Universe,
-} from "@phlame/engine";
+} from '@phlame/engine';
 import {
   phelopments,
   phormulae,
   type PhelopmentIdentifier,
-} from "../../src/app/engine/phelopments";
+} from '../../src/app/engine/phelopments';
 import {
   CrystallineResource,
   EnergyTypes,
@@ -20,34 +20,34 @@ import {
   MetallicResource,
   ResourceTypes,
   type ResourceIdentifier,
-} from "../../src/app/engine/resources";
+} from '../../src/app/engine/resources';
 
 export const buildables = [
-  "mine-metallic",
-  "mine-crystalline",
-  "mine-liquid",
-  "power-solar",
+  'mine-metallic',
+  'mine-crystalline',
+  'mine-liquid',
+  'power-solar',
 ] as const satisfies readonly PhelopmentIdentifier[];
 export type Buildable = (typeof buildables)[number];
 
 export const buildableLetters: Record<Buildable, string> = {
-  "mine-metallic": "M",
-  "mine-crystalline": "C",
-  "mine-liquid": "L",
-  "power-solar": "S",
+  'mine-metallic': 'M',
+  'mine-crystalline': 'C',
+  'mine-liquid': 'L',
+  'power-solar': 'S',
 };
 
 const letterToBuildable: Record<string, Buildable> = {
-  M: "mine-metallic",
-  C: "mine-crystalline",
-  L: "mine-liquid",
-  S: "power-solar",
+  M: 'mine-metallic',
+  C: 'mine-crystalline',
+  L: 'mine-liquid',
+  S: 'power-solar',
 };
 
 export function parseBuildList(text: string): Buildable[] {
   const list: Buildable[] = [];
   for (const ch of text.trim().toUpperCase()) {
-    if (ch === " " || ch === ",") continue;
+    if (ch === ' ' || ch === ',') continue;
     const buildable = letterToBuildable[ch];
     if (!buildable) throw new Error(`Unknown build letter: ${ch} (use M, C, L, S)`);
     list.push(buildable);
@@ -56,7 +56,7 @@ export function parseBuildList(text: string): Buildable[] {
 }
 
 export function formatBuildList(list: readonly Buildable[]): string {
-  return list.map((type) => buildableLetters[type]).join("");
+  return list.map((type) => buildableLetters[type]).join('');
 }
 
 const stocked = [ResourceTypes.Metallic, ResourceTypes.Crystalline, ResourceTypes.Liquid] as const;
@@ -125,17 +125,17 @@ export const buildingFaster = (times: number, base: Phormulae = phormulae) =>
 
 const scalePhormula = (phormula: Phormula, factor: number): Phormula => {
   const json = phormula.toJSON();
-  if (json.kind !== "compound") return phormula;
+  if (json.kind !== 'compound') return phormula;
   return Phormula.fromJSON({ ...json, coefficient: json.coefficient * factor });
 };
 
 const scaleSolar = (rules: Phormulae, factor: number): Phormulae => {
-  const solar = rules.prosumptionFor("power-solar");
+  const solar = rules.prosumptionFor('power-solar');
   const energy = solar[EnergyTypes.Electricity];
   if (!energy) return rules;
   return rules.withProsumptions({
     ...rules.prosumptions,
-    "power-solar": {
+    'power-solar': {
       ...solar,
       [EnergyTypes.Electricity]: scalePhormula(energy, factor),
     },
@@ -161,10 +161,10 @@ const scaleCosts = (rules: Phormulae, factor: number): Phormulae => {
 };
 
 export const officers = {
-  metal: "mine-metallic",
-  crystal: "mine-crystalline",
-  liquid: "mine-liquid",
-  energy: "power-solar",
+  metal: 'mine-metallic',
+  crystal: 'mine-crystalline',
+  liquid: 'mine-liquid',
+  energy: 'power-solar',
   builds: undefined,
 } as const satisfies Record<string, Buildable | undefined>;
 export type Officer = keyof typeof officers;
@@ -179,7 +179,7 @@ export function withOfficer(
   const raisedProsumption = Object.entries(base.prosumptionFor(building)).map(
     ([type, phormula]) => {
       const json = phormula!.toJSON();
-      if (json.kind !== "compound" || json.coefficient < 0) return [type, phormula];
+      if (json.kind !== 'compound' || json.coefficient < 0) return [type, phormula];
       return [type, Phormula.fromJSON({ ...json, coefficient: json.coefficient * (1 + share) })];
     },
   );
@@ -189,41 +189,41 @@ export function withOfficer(
   });
 }
 
-export const doctrines = ["none", "overdrive", "regenerative", "industrial"] as const;
+export const doctrines = ['none', 'overdrive', 'regenerative', 'industrial'] as const;
 export type Doctrine = (typeof doctrines)[number];
 
 export function withDoctrine(doctrine: Doctrine, base: Phormulae = phormulae): Phormulae {
-  if (doctrine === "none") return base;
-  if (doctrine === "overdrive") {
-    const mines = ["mine-metallic", "mine-crystalline", "mine-liquid"] as const;
+  if (doctrine === 'none') return base;
+  if (doctrine === 'overdrive') {
+    const mines = ['mine-metallic', 'mine-crystalline', 'mine-liquid'] as const;
     const prosumptions = { ...base.prosumptions };
     for (const mine of mines) {
       const entries = { ...base.prosumptionFor(mine) };
       for (const [resource, phormula] of Object.entries(entries)) {
         if (!phormula) continue;
         const json = phormula.toJSON();
-        if (json.kind !== "compound") continue;
+        if (json.kind !== 'compound') continue;
         entries[resource] = scalePhormula(phormula, json.coefficient > 0 ? 1.4 : 1.6);
       }
-      if (mine !== "mine-metallic") {
+      if (mine !== 'mine-metallic') {
         entries[ResourceTypes.Metallic] = Phormula.compound(-6, 1.1);
       }
       prosumptions[mine] = entries;
     }
     return buildingFaster(1.5, base.withProsumptions(prosumptions));
   }
-  if (doctrine === "regenerative") {
-    const mines = ["mine-metallic", "mine-crystalline", "mine-liquid"] as const;
+  if (doctrine === 'regenerative') {
+    const mines = ['mine-metallic', 'mine-crystalline', 'mine-liquid'] as const;
     const prosumptions = { ...base.prosumptions };
     for (const mine of mines) {
       const entries = { ...base.prosumptionFor(mine) };
       for (const [resource, phormula] of Object.entries(entries)) {
         if (!phormula) continue;
         const json = phormula.toJSON();
-        if (json.kind !== "compound") continue;
+        if (json.kind !== 'compound') continue;
         if (json.coefficient > 0) {
           entries[resource] = scalePhormula(phormula, 1.1);
-        } else if (mine !== "mine-metallic") {
+        } else if (mine !== 'mine-metallic') {
           entries[resource] = scalePhormula(phormula, 0.7);
         }
       }
@@ -261,7 +261,7 @@ function rulebook(rules: Phormulae) {
     const cached = known.get(key);
     if (cached) return cached;
     const economy = new Economy<ResourceIdentifier, PhelopmentIdentifier>(
-      "strategies",
+      'strategies',
       stockOf([1, 1, 1]),
       phelopmentsAt(levels),
       rules,
@@ -271,7 +271,7 @@ function rulebook(rules: Phormulae) {
     const read: Rules = {
       rates: [rateOf(stocked[0]), rateOf(stocked[1]), rateOf(stocked[2])],
       builds: buildables.map((phelopment) => {
-        const upgrade = economy.estimate(phelopment, "up");
+        const upgrade = economy.estimate(phelopment, 'up');
         if (!upgrade) return { cost: [Infinity, Infinity, Infinity], duration: Infinity };
         const { cost, duration } = upgrade;
         const costOf = (type: ResourceTypes) =>
@@ -560,13 +560,13 @@ export function play(
     stock: stockOf(start),
     phelopments: phelopmentsAt(levelsAtBirth),
   });
-  const empire = universe.birth(universe.genesis("empire", ["planet"]));
-  const planet = empire.entity("planet");
+  const empire = universe.birth(universe.genesis('empire', ['planet']));
+  const planet = empire.entity('planet');
   const spent: number[] = [0, 0, 0];
   const rulesOf = rulebook(rules);
   let levels = levelsAtBirth;
   for (const [n, phelopmentID] of list.entries()) {
-    const payload = { id: `build-${n}`, phelopmentID, grade: "up" };
+    const payload = { id: `build-${n}`, phelopmentID, grade: 'up' };
     empire.enqueue(ActionTypes.UPDATE, payload, [planet], empire.lastTick);
     const [open] = planet.queue;
     if (!open || open.startAt >= until) break;
